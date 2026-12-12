@@ -595,6 +595,11 @@ details.rcard>summary .meta{font-weight:400}
 <section id="v-verwaltung" hidden>
   <div class="atabs" id="admTabs" role="tablist" aria-label="Bereiche der Verwaltung"></div>
   <div class="admin">
+    <div id="secWarns" data-tab="verwarnungen">
+      <div class="fhead"><h3>Verwarnungen</h3><label class="chk"><input type="checkbox" id="wShowOld">Verfallene zeigen</label></div>
+      <div class="bar" style="margin-bottom:8px"><input type="search" id="wSearch" placeholder="Nach Person oder Grund filtern …" aria-label="Verwarnungen filtern" style="flex:1 1 200px"></div>
+      <div class="assign" id="wList"></div>
+    </div>
     <div id="secReports" data-tab="meldungen">
       <div class="fhead"><h3>Meldungen</h3><label class="chk"><input type="checkbox" id="repShowDone">Erledigte zeigen</label></div>
       <div class="assign" id="repList"></div>
@@ -974,20 +979,20 @@ function gates(){
   $('#evBtn').hidden=!can('events_create');
   $('#pAvCtl').hidden=!assets;
   $('#navAdmin').hidden=!canAdm();
-  $('#secAnn').hidden=!can('announce');$('#secEmoji').hidden=!can('emojis');$('#secWarnCfg').hidden=!can('warn');$('#secSite').hidden=!isAdmin;$('#secAuto').hidden=!can('manage_roles');$('#secCats').hidden=!can('manage_channels');$('#secInv').hidden=!can('invite');$('#secBackup').hidden=!can('backup');$('#secReports').hidden=!can('reports');$('#secCh').hidden=!can('manage_channels');$('#secRoles').hidden=!can('manage_roles');
+  $('#secAnn').hidden=!can('announce');$('#secEmoji').hidden=!can('emojis');$('#secWarnCfg').hidden=!can('warn');$('#secSite').hidden=!isAdmin;$('#secAuto').hidden=!can('manage_roles');$('#secCats').hidden=!can('manage_channels');$('#secInv').hidden=!can('invite');$('#secBackup').hidden=!can('backup');$('#secReports').hidden=!can('reports');$('#secWarns').hidden=!can('warn');$('#secCh').hidden=!can('manage_channels');$('#secRoles').hidden=!can('manage_roles');
   $('#secAssign').hidden=!can('assign_roles');$('#secBanned').hidden=!(can('remove_members')||can('purge_members'));$('#secLog').hidden=!can('view_log');
   $('#pForm').hidden=!!(banned[me]&&!isAdmin);
   if(location.hash==='#verwaltung'&&!canAdm())location.hash='chat';
   renderAdmTabs();
 }
-const ATABS=[['mitglieder','Mitglieder'],['rollen','Rollen'],['kanaele','Kanäle & Forum'],['einladungen','Einladungen'],['inhalte','Ankündigung & Regeln'],['meldungen','Meldungen'],['protokoll','Protokoll'],['daten','Sicherung']];
+const ATABS=[['mitglieder','Mitglieder'],['verwarnungen','Verwarnungen'],['rollen','Rollen'],['kanaele','Kanäle & Forum'],['einladungen','Einladungen'],['inhalte','Ankündigung & Regeln'],['meldungen','Meldungen'],['protokoll','Protokoll'],['daten','Sicherung']];
 function renderAdmTabs(){
   const secs=[...document.querySelectorAll('.admin [data-tab]')];
   const avail=ATABS.filter(([t])=>secs.some(x=>x.dataset.tab===t&&!x.hidden));
   if(!avail.find(([t])=>t===admTab))admTab=avail[0]?.[0]||'';
   const pending=can('assign_roles')?Object.keys(rawProfiles).filter(id=>!assigns[id]&&!banned[id]&&!adminIds.has(id)).length:0;
   const openRep=can('reports')?reports.filter(x=>x.status==='open').length:0;
-  const cnt={mitglieder:pending,meldungen:openRep};
+  const cnt={mitglieder:pending,meldungen:openRep,verwarnungen:0};
   $('#admTabs').innerHTML=avail.map(([t,l])=>`<button type="button" role="tab" aria-selected="${t===admTab}" class="${t===admTab?'on':''}" data-atab="${t}">${l}${cnt[t]?` <span class="ndot n">${cnt[t]}</span>`:''}</button>`).join('');
   $('#admTabs').hidden=avail.length<2;
   for(const x of secs)x.classList.toggle('act',x.dataset.tab===admTab);
@@ -1552,8 +1557,8 @@ $('#saveRoles').addEventListener('click',async()=>{
 function renderChEdit(){
   if(!chDirty)chDraft=structuredClone(channels);
   if(chDirty&&$('#chEdit').contains(document.activeElement))return;
-  $('#chEdit').innerHTML=chDraft.map(c=>{const rn=(c.roles||[]).map(id=>cfg.roles.find(r=>r.id===id)?.name).filter(Boolean);return `<details class="card rcard" data-c="${esc(c.id)}" style="--c:${esc(c.color||'var(--line)')}"${openCh.has(c.id)?' open':''}>
-    <summary><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b># ${esc(c.name||'neuer-kanal')}</b><span class="meta">${c.archived?'🔒 archiviert · ':''}${c.slow?'🐢 '+c.slow+' Sek. · ':''}${rn.length||(c.users||[]).length?'nur '+esc([...rn,...(c.users||[]).map(nameOf)].join(', ')):'für alle sichtbar'}</span></summary>
+  $('#chEdit').innerHTML=chDraft.map((c,i)=>{const rn=(c.roles||[]).map(id=>cfg.roles.find(r=>r.id===id)?.name).filter(Boolean);return `<details class="card rcard" data-c="${esc(c.id)}" style="--c:${esc(c.color||'var(--line)')}"${openCh.has(c.id)?' open':''}>
+    <summary><span class="mv"><button type="button" class="ghost sm" data-cmv="-1" aria-label="Nach oben"${i===0?' disabled':''}>▲</button><button type="button" class="ghost sm" data-cmv="1" aria-label="Nach unten"${i===chDraft.length-1?' disabled':''}>▼</button></span><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b># ${esc(c.name||'neuer-kanal')}</b><span class="meta">${c.archived?'🔒 archiviert · ':''}${c.slow?'🐢 '+c.slow+' Sek. · ':''}${rn.length||(c.users||[]).length?'nur '+esc([...rn,...(c.users||[]).map(nameOf)].join(', ')):'für alle sichtbar'}</span></summary>
     <div class="rbody"><div class="row"><span style="font-weight:700">#</span><input data-f="name" maxlength="24" value="${esc(c.name)}" aria-label="Kanalname"><input type="color" data-f="color" value="${esc(c.color||'#a3172d')}" aria-label="Kanalfarbe"><button type="button" class="ghost" data-cdel>Entfernen</button></div>
     <div class="row"><span class="meta">Farbe</span><div class="sw">${COLORS.map(x=>`<button type="button" data-sw="${x}" style="background:${x}" aria-label="Farbe ${x}"></button>`).join('')}<button type="button" data-sw="" class="swnone" aria-label="Keine Farbe">✕</button></div></div>
     <div class="bar"><label class="chk">🐢 Langsamer Modus<select data-f="slow" style="width:auto">${[[0,'aus'],[5,'5 Sek.'],[30,'30 Sek.'],[60,'1 Min.'],[300,'5 Min.']].map(([v,l])=>`<option value="${v}"${(c.slow||0)===v?' selected':''}>${l}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" data-f="archived"${c.archived?' checked':''}>🔒 Archiviert (nur lesen)</label></div>
@@ -1574,7 +1579,8 @@ $('#chEdit').addEventListener('input',e=>{const el=e.target.closest('[data-c]');
   if(e.target.dataset.role){const s=new Set(c.roles||[]);e.target.checked?s.add(e.target.dataset.role):s.delete(e.target.dataset.role);c.roles=[...s]}
   if(e.target.matches('[data-uadd]')){const v=e.target.value;if(!v)return;c.users=[...new Set([...(c.users||[]),v])];chD();renderChEdit();return}
   chD()});
-$('#chEdit').addEventListener('click',e=>{const um=e.target.closest('[data-urm]');if(um){const c=chDraft.find(x=>x.id===um.closest('[data-c]').dataset.c);if(c){c.users=(c.users||[]).filter(u=>u!==um.dataset.urm);chD();renderChEdit()}return}
+$('#chEdit').addEventListener('click',e=>{const mvb=e.target.closest('[data-cmv]');if(mvb){e.preventDefault();const i=chDraft.findIndex(x=>x.id===mvb.closest('[data-c]').dataset.c),j=i+(+mvb.dataset.cmv);if(i<0||j<0||j>=chDraft.length)return;[chDraft[i],chDraft[j]]=[chDraft[j],chDraft[i]];chD();renderChEdit();return}
+  const um=e.target.closest('[data-urm]');if(um){const c=chDraft.find(x=>x.id===um.closest('[data-c]').dataset.c);if(c){c.users=(c.users||[]).filter(u=>u!==um.dataset.urm);chD();renderChEdit()}return}
   const sw=e.target.closest('[data-sw]');if(sw){const el=sw.closest('[data-c]'),c=chDraft.find(x=>x.id===el.dataset.c);if(!c)return;c.color=sw.dataset.sw||'';el.style.setProperty('--c',c.color||'var(--line)');el.querySelector('summary .cdot').style.background=c.color||'transparent';if(c.color)el.querySelector('[data-f=color]').value=c.color;chD();return}
   const b=e.target.closest('[data-cdel]');if(!b)return;if(chDraft.length<2){$('#chMsg').textContent='Mindestens ein Kanal muss bleiben.';return}
   if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sicher?';setTimeout(()=>{b.dataset.armed='';b.textContent='Entfernen'},3000);return}
@@ -1767,8 +1773,8 @@ function renderCatEdit(){
   if(!can('manage_channels'))return;if(!catDirty)catDraft=structuredClone(forumCats);
   if(catDirty&&$('#catEdit').contains(document.activeElement))return;
   const SW=`<div class="sw">${COLORS.map(x=>`<button type="button" data-sw="${x}" style="background:${x}" aria-label="Farbe ${x}"></button>`).join('')}<button type="button" data-sw="" class="swnone" aria-label="Keine Farbe">✕</button></div>`;
-  $('#catEdit').innerHTML=catDraft.length?catDraft.map(c=>{const rn=(c.roles||[]).map(id=>cfg.roles.find(r=>r.id===id)?.name).filter(Boolean);return `<details class="card rcard" data-k="${esc(c.id)}" style="--c:${esc(c.color||'var(--line)')}"${openCats.has(c.id)?' open':''}>
-    <summary><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b>${esc(c.name||'Neue Kategorie')}</b><span class="meta">${rn.length?'nur '+esc(rn.join(', ')):'für alle sichtbar'} · ${threads.filter(t=>t.cat===c.id).length} Themen</span></summary>
+  $('#catEdit').innerHTML=catDraft.length?catDraft.map((c,i)=>{const rn=(c.roles||[]).map(id=>cfg.roles.find(r=>r.id===id)?.name).filter(Boolean);return `<details class="card rcard" data-k="${esc(c.id)}" style="--c:${esc(c.color||'var(--line)')}"${openCats.has(c.id)?' open':''}>
+    <summary><span class="mv"><button type="button" class="ghost sm" data-kmv="-1" aria-label="Nach oben"${i===0?' disabled':''}>▲</button><button type="button" class="ghost sm" data-kmv="1" aria-label="Nach unten"${i===catDraft.length-1?' disabled':''}>▼</button></span><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b>${esc(c.name||'Neue Kategorie')}</b><span class="meta">${rn.length?'nur '+esc(rn.join(', ')):'für alle sichtbar'} · ${threads.filter(t=>t.cat===c.id).length} Themen</span></summary>
     <div class="rbody"><div class="row"><input data-f="name" maxlength="30" value="${esc(c.name)}" aria-label="Kategoriename"><input type="color" data-f="color" value="${esc(c.color||'#163a7a')}" aria-label="Kategoriefarbe"><button type="button" class="ghost" data-kdel>Entfernen</button></div>
     <div class="row"><span class="meta">Farbe</span>${SW}</div>
     <div class="meta">Sichtbar für</div>
@@ -1782,6 +1788,7 @@ $('#catEdit').addEventListener('input',e=>{const el=e.target.closest('[data-k]')
   if(e.target.dataset.role){const st=new Set(c.roles||[]);e.target.checked?st.add(e.target.dataset.role):st.delete(e.target.dataset.role);c.roles=[...st]}
   catD()});
 $('#catEdit').addEventListener('click',e=>{const el=e.target.closest('[data-k]');if(!el)return;const c=catDraft.find(x=>x.id===el.dataset.k);if(!c)return;
+  const mvb=e.target.closest('[data-kmv]');if(mvb){e.preventDefault();const i=catDraft.indexOf(c),j=i+(+mvb.dataset.kmv);if(j<0||j>=catDraft.length)return;[catDraft[i],catDraft[j]]=[catDraft[j],catDraft[i]];catD();renderCatEdit();return}
   const sw=e.target.closest('[data-sw]');if(sw){c.color=sw.dataset.sw||'';el.style.setProperty('--c',c.color||'var(--line)');el.querySelector('summary .cdot').style.background=c.color||'transparent';if(c.color)el.querySelector('[data-f=color]').value=c.color;catD();return}
   const d=e.target.closest('[data-kdel]');if(d){if(!armed(d,'Entfernen','Sicher? Themen bleiben (ohne Kategorie)',3500))return;catDraft=catDraft.filter(x=>x.id!==c.id);catD();document.activeElement?.blur();renderCatEdit()}});
 $('#addCat').addEventListener('click',()=>{const id=newId();openCats.add(id);catDraft.push({id,name:'Neue Kategorie',color:COLORS[(catDraft.length+1)%COLORS.length],roles:[]});catD();document.activeElement?.blur();renderCatEdit();const ins=$('#catEdit').querySelectorAll('[data-f=name]');ins[ins.length-1]?.select()});
@@ -2056,19 +2063,29 @@ $('#calSubRenew').addEventListener('click',async e=>{const b=e.currentTarget;if(
 $('#calSubBtn').hidden=false;
 
 /* Verwarnungen */
-const activeWarns=id=>{const days=+warnCfg.days||0,min=days?Date.now()-days*864e5:0;return warns.filter(w=>w.target===id&&(w.t||0)>=min).sort((a,b)=>b.t-a.t)};
+const wcLim=()=>Math.max(0,+(warnCfg.limit??3)||0),wcDays=()=>Math.max(0,+(warnCfg.days??90)||0);
+const activeWarns=id=>{const days=wcDays(),min=days?Date.now()-days*864e5:0;return warns.filter(w=>w.target===id&&(w.t||0)>=min).sort((a,b)=>b.t-a.t)};
 const warnBadge=id=>{if(!can('warn'))return '';const n=activeWarns(id).length;return n?` <span class="warnb" title="Aktive Verwarnungen">⚠️ ${n}</span>`:''};
 const warnBtn=id=>can('warn')&&id!==me&&!adminIds.has(id)?`<button type="button" class="del" data-warn="${esc(id)}">⚠️ Verwarnen</button>`:'';
 const warnRows=(list,del)=>list.map(w=>`<div class="wrow"><span>⚠️ ${esc(w.why||'Ohne Grund')}<span class="meta" style="display:block">${esc(new Date(w.t).toLocaleDateString('de-DE'))}${can('warn')?' · von '+esc(nameOf(w.by)):''}</span></span>${del?`<button type="button" class="ghost sm" data-wdel="${esc(w.id)}" aria-label="Verwarnung entfernen">✕</button>`:''}</div>`).join('');
-function warnSection(id){if(!can('warn'))return '';const l=activeWarns(id);if(!l.length)return '';return `<div class="wlist"><div class="meta">Verwarnungen (${l.length}${+warnCfg.limit?' von '+warnCfg.limit+' bis Timeout':''})</div>${warnRows(l,true)}</div>`}
-function renderMyWarns(){const el=$('#myWarns');if(!el)return;const l=activeWarns(me);el.hidden=!l.length;el.innerHTML=l.length?`<b>Deine Verwarnungen</b>${+warnCfg.limit?`<p class="meta" style="margin:0">Ab ${warnCfg.limit} Verwarnungen gibt es automatisch einen Timeout.</p>`:''}<div class="wlist">${warnRows(l,false)}</div>`:''}
+function warnSection(id){if(!can('warn'))return '';const l=activeWarns(id);if(!l.length)return '';return `<div class="wlist"><div class="meta">Verwarnungen (${l.length}${wcLim()?' von '+wcLim()+' bis Timeout':''})</div>${warnRows(l,true)}</div>`}
+function renderMyWarns(){const el=$('#myWarns');if(!el)return;const l=activeWarns(me);el.hidden=!l.length;el.innerHTML=l.length?`<b>Deine Verwarnungen</b>${wcLim()?`<p class="meta" style="margin:0">Ab ${wcLim()} Verwarnungen gibt es automatisch einen Timeout.</p>`:''}<div class="wlist">${warnRows(l,false)}</div>`:''}
 let warnTarget=null;
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-warn]');if(b&&can('warn')){warnTarget=b.dataset.warn;$('#warnT').textContent='Verwarnen: '+nameOf(warnTarget);$('#warnWhy').value='';const n=activeWarns(warnTarget).length,lim=+warnCfg.limit||0;$('#warnInfo').textContent=`Bisher ${n} aktive Verwarnung${n===1?'':'en'}.`+(lim&&(n+1)%lim===0?' Mit dieser gibt es automatisch einen Timeout.':'');$('#warnDlg').hidden=false;$('#warnWhy').focus();return}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-warn]');if(b&&can('warn')){warnTarget=b.dataset.warn;$('#warnT').textContent='Verwarnen: '+nameOf(warnTarget);$('#warnWhy').value='';const n=activeWarns(warnTarget).length,lim=wcLim();$('#warnInfo').textContent=`Bisher ${n} aktive Verwarnung${n===1?'':'en'}.`+(lim&&(n+1)%lim===0?' Mit dieser gibt es automatisch einen Timeout.':'');$('#warnDlg').hidden=false;$('#warnWhy').focus();return}
   const d=e.target.closest('[data-wdel]');if(d&&can('warn')){if(!armed(d,'✕','Löschen?',3000))return;try{await db.doc('warns/'+d.dataset.wdel).delete();warns=warns.filter(w=>w.id!==d.dataset.wdel);renderAll()}catch(err){fail(err)}}});
 $('#warnForm').addEventListener('submit',async e=>{e.preventDefault();const why=$('#warnWhy').value.trim();if(!why||!warnTarget)return;
   try{await db.doc('warns/'+newId()).set({target:warnTarget,by:me,why,t:Date.now()});log('hat verwarnt',warnTarget,why);$('#warnDlg').hidden=true;status('Verwarnung vergeben ✓');setTimeout(()=>status(''),2500)}catch(err){fail(err)}});
 function renderWarnCfg(){if($('#secWarnCfg').contains(document.activeElement))return;$('#wcLimit').value=warnCfg.limit??3;$('#wcDur').value=String(warnCfg.dur||86400000);$('#wcDays').value=warnCfg.days??90}
 $('#wcSave').addEventListener('click',async()=>{const v={limit:Math.max(0,Math.min(20,+$('#wcLimit').value||0)),dur:+$('#wcDur').value,days:Math.max(0,+$('#wcDays').value||0)};try{await db.doc('config/warncfg').set(v);warnCfg=v;$('#wcMsg').textContent='Gespeichert ✓';log('hat die Verwarnungs-Regeln geändert')}catch(err){fail(err)}setTimeout(()=>$('#wcMsg').textContent='',2500)});
+
+function renderWarnAdmin(){if(!can('warn'))return;const days=wcDays(),min=days?Date.now()-days*864e5:0,old=$('#wShowOld').checked,q=$('#wSearch').value.trim().toLowerCase();
+  const by={};for(const w of warns){if(!old&&(w.t||0)<min)continue;if(q&&!(nameOf(w.target).toLowerCase().includes(q)||(w.why||'').toLowerCase().includes(q)))continue;(by[w.target]=by[w.target]||[]).push(w)}
+  const ppl=Object.entries(by).sort((a,b)=>Math.max(...b[1].map(w=>w.t||0))-Math.max(...a[1].map(w=>w.t||0)));
+  const lim=wcLim();
+  $('#wList').innerHTML=ppl.length?ppl.map(([id,l])=>{const act=activeWarns(id).length;l.sort((a,b)=>b.t-a.t);return `<div class="card rep">
+    <div class="bar" style="justify-content:space-between">${av(id)}<div style="flex:1;min-width:0"><b class="nml" data-prof="${esc(id)}">${esc(nameOf(id))}</b> <span class="warnb">⚠️ ${act} aktiv${lim?' / '+lim:''}</span>${timedOut(id)?`<div class="away">⏳ Timeout bis ${esc(whenUntil(timeouts[id].until))}${timeouts[id].why?' – '+esc(timeouts[id].why):''}</div>`:''}</div><div class="bar">${toBtn(id)}<button type="button" class="ghost sm" data-warn="${esc(id)}">⚠️ Verwarnen</button></div></div>
+    <div class="wlist">${l.map(w=>`<div class="wrow"${(w.t||0)<min?' style="opacity:.55"':''}><span>${esc(w.why||'Ohne Grund')}<span class="meta" style="display:block">${esc(when(w.t))} · von ${esc(nameOf(w.by))}${(w.t||0)<min?' · verfallen':''}</span></span><button type="button" class="ghost sm" data-wdel="${esc(w.id)}" aria-label="Verwarnung löschen">✕</button></div>`).join('')}</div></div>`}).join(''):`<p class="empty">${q?'Nichts gefunden.':'Keine Verwarnungen. 🎉'}</p>`}
+$('#wShowOld').addEventListener('change',renderWarnAdmin);$('#wSearch').addEventListener('input',renderWarnAdmin);
 
 /* Mod-Notizen */
 function notesSection(id){if(!can('modnotes')||id===me)return '';const l=modnotes.filter(n=>n.target===id).sort((a,b)=>b.t-a.t);
@@ -2330,7 +2347,7 @@ function checkNotifyDms(){if(seenDm===null){seenDm=new Set(dms.map(d=>d.id));ret
   for(const d of dms){if(seenDm.has(d.id))continue;seenDm.add(d.id);if(d.to===me&&!dmSeen(d)&&!(dmPeer===d.from&&curView()==='nachrichten'&&!document.hidden))alertUser(`Nachricht von ${nameOf(d.from)}: ${d.text}`)}}
 
 /* ---------- Alles zeichnen ---------- */
-function renderAll(){renderPriv();renderWarnCfg();renderEmoAdmin();renderProfile();renderInvites();renderBookmarks();renderGames();renderSched();renderAuto();renderSiteForm();renderQuiet();updateGate();gates();renderWho();renderAnn();renderChannels();renderChat();renderThreads();renderThread();renderCal();renderMembers();renderDms();renderAdmin();renderDots();renderTyping();renderRemind();renderStats();renderRules();renderMute();renderReports()}
+function renderAll(){renderPriv();renderWarnCfg();renderWarnAdmin();renderEmoAdmin();renderProfile();renderInvites();renderBookmarks();renderGames();renderSched();renderAuto();renderSiteForm();renderQuiet();updateGate();gates();renderWho();renderAnn();renderChannels();renderChat();renderThreads();renderThread();renderCal();renderMembers();renderDms();renderAdmin();renderDots();renderTyping();renderRemind();renderStats();renderRules();renderMute();renderReports()}
 renderCal();
 route();
 
@@ -2592,6 +2609,8 @@ form.send[hidden],#dmForm[hidden],#replyForm[hidden]{display:none!important}
 .wrow{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--bg)}
 .wrow span{flex:1;min-width:0}
 .warnb{font-size:12px;font-weight:700;color:#c99a00}
+.mv{display:inline-flex;gap:2px;margin-right:6px}
+.mv button{min-height:26px;min-width:26px;padding:0;font-size:11px}
 .notes{display:grid;gap:6px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--hi) 10%,var(--panel));border:1px dashed color-mix(in srgb,var(--hi) 50%,var(--line))}
 .notes form{display:flex;gap:6px}
 .notes input{flex:1}
