@@ -1559,7 +1559,7 @@ function renderChEdit(){
   if(!chDirty)chDraft=structuredClone(channels);
   if(chDirty&&$('#chEdit').contains(document.activeElement))return;
   $('#chEdit').innerHTML=chDraft.map((c,i)=>{const rn=(c.roles||[]).map(id=>cfg.roles.find(r=>r.id===id)?.name).filter(Boolean);return `<details class="card rcard" data-c="${esc(c.id)}" style="--c:${esc(c.color||'var(--line)')}"${openCh.has(c.id)?' open':''}>
-    <summary><span class="mv"><button type="button" class="ghost sm" data-cmv="-1" aria-label="Nach oben"${i===0?' disabled':''}>▲</button><button type="button" class="ghost sm" data-cmv="1" aria-label="Nach unten"${i===chDraft.length-1?' disabled':''}>▼</button></span><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b># ${esc(c.name||'neuer-kanal')}</b><span class="meta">${c.archived?'🔒 archiviert · ':''}${c.slow?'🐢 '+c.slow+' Sek. · ':''}${rn.length||(c.users||[]).length?'nur '+esc([...rn,...(c.users||[]).map(nameOf)].join(', ')):'für alle sichtbar'}</span></summary>
+    <summary><span class="mv"><span class="grip" draggable="true" title="Ziehen zum Verschieben" aria-hidden="true">⠿</span><button type="button" class="ghost sm" data-cmv="-1" aria-label="Nach oben"${i===0?' disabled':''}>▲</button><button type="button" class="ghost sm" data-cmv="1" aria-label="Nach unten"${i===chDraft.length-1?' disabled':''}>▼</button></span><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b># ${esc(c.name||'neuer-kanal')}</b><span class="meta">${c.archived?'🔒 archiviert · ':''}${c.slow?'🐢 '+c.slow+' Sek. · ':''}${rn.length||(c.users||[]).length?'nur '+esc([...rn,...(c.users||[]).map(nameOf)].join(', ')):'für alle sichtbar'}</span></summary>
     <div class="rbody"><div class="row"><span style="font-weight:700">#</span><input data-f="name" maxlength="24" value="${esc(c.name)}" aria-label="Kanalname"><input type="color" data-f="color" value="${esc(c.color||'#a3172d')}" aria-label="Kanalfarbe"><button type="button" class="ghost" data-cdel>Entfernen</button></div>
     <div class="row"><span class="meta">Farbe</span><div class="sw">${COLORS.map(x=>`<button type="button" data-sw="${x}" style="background:${x}" aria-label="Farbe ${x}"></button>`).join('')}<button type="button" data-sw="" class="swnone" aria-label="Keine Farbe">✕</button></div></div>
     <div class="bar"><label class="chk">🐢 Langsamer Modus<select data-f="slow" style="width:auto">${[[0,'aus'],[5,'5 Sek.'],[30,'30 Sek.'],[60,'1 Min.'],[300,'5 Min.']].map(([v,l])=>`<option value="${v}"${(c.slow||0)===v?' selected':''}>${l}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" data-f="archived"${c.archived?' checked':''}>🔒 Archiviert (nur lesen)</label></div>
@@ -1570,6 +1570,12 @@ function renderChEdit(){
     <select data-uadd style="width:auto" aria-label="Mitglied freigeben"><option value="">+ Mitglied freigeben …</option>${Object.entries(profiles).filter(([id])=>!(c.users||[]).includes(id)).sort((a,b)=>(a[1].tag||'').localeCompare(b[1].tag||'')).map(([id,p])=>`<option value="${esc(id)}">${esc(p.tag)}</option>`).join('')}</select>
     <p class="meta" style="margin:0">Ohne Haken und ohne Mitglieder ist der Kanal für alle sichtbar.</p></div></details>`}).join('');
 }
+function flashMoved(box,sel,id,dir,attr){const el=[...document.querySelectorAll(box+' '+sel)].find(x=>(x.dataset.c||x.dataset.k)===id);if(!el)return;el.classList.add('moved');setTimeout(()=>el.classList.remove('moved'),700);el.querySelector(`[${attr}="${dir}"]:not([disabled])`)?.focus()}
+function dragSort(box,sel,key,getArr,after){let from=null;const c=$(box);
+  c.addEventListener('dragstart',e=>{const g=e.target.closest?.('.grip');const it=g?.closest(sel);if(!it){e.preventDefault();return}from=it.dataset[key];it.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',from);e.dataTransfer.setDragImage(it,20,20)}catch(_){}});
+  c.addEventListener('dragover',e=>{if(!from)return;const it=e.target.closest(sel);if(!it)return;e.preventDefault();c.querySelectorAll('.dropb,.dropa').forEach(x=>x.classList.remove('dropb','dropa'));if(it.dataset[key]===from)return;const r=it.getBoundingClientRect();it.classList.add(e.clientY<r.top+r.height/2?'dropb':'dropa')});
+  c.addEventListener('drop',e=>{if(!from)return;e.preventDefault();const it=e.target.closest(sel);const arr=getArr();const i=arr.findIndex(x=>x.id===from);if(it&&i>=0&&it.dataset[key]!==from){const r=it.getBoundingClientRect(),before=e.clientY<r.top+r.height/2;const [m]=arr.splice(i,1);let j=arr.findIndex(x=>x.id===it.dataset[key]);if(!before)j++;arr.splice(j,0,m);document.activeElement?.blur();after(from)}from=null});
+  c.addEventListener('dragend',()=>{from=null;c.querySelectorAll('.dragging,.dropb,.dropa').forEach(x=>x.classList.remove('dragging','dropb','dropa'))})}
 const chD=()=>{chDirty=true;$('#chMsg').textContent='Ungespeicherte Änderungen'};
 $('#chEdit').addEventListener('toggle',e=>{const d=e.target.closest?.('details[data-c]');if(d)d.open?openCh.add(d.dataset.c):openCh.delete(d.dataset.c)},true);
 $('#chEdit').addEventListener('input',e=>{const el=e.target.closest('[data-c]');if(!el)return;const c=chDraft.find(x=>x.id===el.dataset.c);if(!c)return;
@@ -1580,12 +1586,13 @@ $('#chEdit').addEventListener('input',e=>{const el=e.target.closest('[data-c]');
   if(e.target.dataset.role){const s=new Set(c.roles||[]);e.target.checked?s.add(e.target.dataset.role):s.delete(e.target.dataset.role);c.roles=[...s]}
   if(e.target.matches('[data-uadd]')){const v=e.target.value;if(!v)return;c.users=[...new Set([...(c.users||[]),v])];chD();renderChEdit();return}
   chD()});
-$('#chEdit').addEventListener('click',e=>{const mvb=e.target.closest('[data-cmv]');if(mvb){e.preventDefault();const i=chDraft.findIndex(x=>x.id===mvb.closest('[data-c]').dataset.c),j=i+(+mvb.dataset.cmv);if(i<0||j<0||j>=chDraft.length)return;[chDraft[i],chDraft[j]]=[chDraft[j],chDraft[i]];chD();renderChEdit();return}
+$('#chEdit').addEventListener('click',e=>{const mvb=e.target.closest('[data-cmv]');if(mvb){e.preventDefault();const i=chDraft.findIndex(x=>x.id===mvb.closest('[data-c]').dataset.c),j=i+(+mvb.dataset.cmv);if(i<0||j<0||j>=chDraft.length)return;[chDraft[i],chDraft[j]]=[chDraft[j],chDraft[i]];chD();document.activeElement?.blur();renderChEdit();flashMoved('#chEdit','[data-c]',chDraft[j].id,mvb.dataset.cmv,'data-cmv');return}
   const um=e.target.closest('[data-urm]');if(um){const c=chDraft.find(x=>x.id===um.closest('[data-c]').dataset.c);if(c){c.users=(c.users||[]).filter(u=>u!==um.dataset.urm);chD();renderChEdit()}return}
   const sw=e.target.closest('[data-sw]');if(sw){const el=sw.closest('[data-c]'),c=chDraft.find(x=>x.id===el.dataset.c);if(!c)return;c.color=sw.dataset.sw||'';el.style.setProperty('--c',c.color||'var(--line)');el.querySelector('summary .cdot').style.background=c.color||'transparent';if(c.color)el.querySelector('[data-f=color]').value=c.color;chD();return}
   const b=e.target.closest('[data-cdel]');if(!b)return;if(chDraft.length<2){$('#chMsg').textContent='Mindestens ein Kanal muss bleiben.';return}
   if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sicher?';setTimeout(()=>{b.dataset.armed='';b.textContent='Entfernen'},3000);return}
   chDraft=chDraft.filter(c=>c.id!==b.closest('[data-c]').dataset.c);chD();document.activeElement?.blur();renderChEdit()});
+dragSort('#chEdit','[data-c]','c',()=>chDraft,id=>{chD();renderChEdit();flashMoved('#chEdit','[data-c]',id,'','x')});
 $('#addCh').addEventListener('click',()=>{const cid=newId();openCh.add(cid);chDraft.push({id:cid,name:'neuer-kanal',roles:[]});chD();document.activeElement?.blur();renderChEdit();const ins=$('#chEdit').querySelectorAll('[data-f=name]');ins[ins.length-1]?.select()});
 $('#saveCh').addEventListener('click',async()=>{if(chDraft.some(c=>!c.name.trim())){$('#chMsg').textContent='Jeder Kanal braucht einen Namen.';return}
   try{await db.doc('config/channels').set({list:chDraft.map(c=>({id:c.id,name:c.name.trim(),roles:c.roles||[],...((c.users||[]).length?{users:c.users}:{}),...(c.color?{color:c.color}:{}),...(c.slow?{slow:c.slow}:{}),...(c.archived?{archived:true}:{})}))});chDirty=false;$('#chMsg').textContent='Gespeichert ✓';log('hat die Kanäle geändert')}catch(err){fail(err)}});
@@ -1775,13 +1782,14 @@ function renderCatEdit(){
   if(catDirty&&$('#catEdit').contains(document.activeElement))return;
   const SW=`<div class="sw">${COLORS.map(x=>`<button type="button" data-sw="${x}" style="background:${x}" aria-label="Farbe ${x}"></button>`).join('')}<button type="button" data-sw="" class="swnone" aria-label="Keine Farbe">✕</button></div>`;
   $('#catEdit').innerHTML=catDraft.length?catDraft.map((c,i)=>{const rn=(c.roles||[]).map(id=>cfg.roles.find(r=>r.id===id)?.name).filter(Boolean);return `<details class="card rcard" data-k="${esc(c.id)}" style="--c:${esc(c.color||'var(--line)')}"${openCats.has(c.id)?' open':''}>
-    <summary><span class="mv"><button type="button" class="ghost sm" data-kmv="-1" aria-label="Nach oben"${i===0?' disabled':''}>▲</button><button type="button" class="ghost sm" data-kmv="1" aria-label="Nach unten"${i===catDraft.length-1?' disabled':''}>▼</button></span><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b>${esc(c.name||'Neue Kategorie')}</b><span class="meta">${rn.length?'nur '+esc(rn.join(', ')):'für alle sichtbar'} · ${threads.filter(t=>t.cat===c.id).length} Themen</span></summary>
+    <summary><span class="mv"><span class="grip" draggable="true" title="Ziehen zum Verschieben" aria-hidden="true">⠿</span><button type="button" class="ghost sm" data-kmv="-1" aria-label="Nach oben"${i===0?' disabled':''}>▲</button><button type="button" class="ghost sm" data-kmv="1" aria-label="Nach unten"${i===catDraft.length-1?' disabled':''}>▼</button></span><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b>${esc(c.name||'Neue Kategorie')}</b><span class="meta">${rn.length?'nur '+esc(rn.join(', ')):'für alle sichtbar'} · ${threads.filter(t=>t.cat===c.id).length} Themen</span></summary>
     <div class="rbody"><div class="row"><input data-f="name" maxlength="30" value="${esc(c.name)}" aria-label="Kategoriename"><input type="color" data-f="color" value="${esc(c.color||'#163a7a')}" aria-label="Kategoriefarbe"><button type="button" class="ghost" data-kdel>Entfernen</button></div>
     <div class="row"><span class="meta">Farbe</span>${SW}</div>
     <div class="meta">Sichtbar für</div>
     <div class="perms" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">${cfg.roles.map(r=>`<label><input type="checkbox" data-role="${esc(r.id)}"${(c.roles||[]).includes(r.id)?' checked':''}>${esc(r.name)}</label>`).join('')}</div></div></details>`}).join(''):'<p class="meta" style="margin:0">Noch keine Kategorien. Ohne Kategorien sieht das Forum aus wie bisher.</p>';
 }
 const catD=()=>{catDirty=true;$('#catMsg').textContent='Ungespeicherte Änderungen'};
+dragSort('#catEdit','[data-k]','k',()=>catDraft,id=>{catD();renderCatEdit();flashMoved('#catEdit','[data-k]',id,'','x')});
 $('#catEdit').addEventListener('toggle',e=>{const d=e.target.closest?.('details[data-k]');if(d)d.open?openCats.add(d.dataset.k):openCats.delete(d.dataset.k)},true);
 $('#catEdit').addEventListener('input',e=>{const el=e.target.closest('[data-k]');if(!el)return;const c=catDraft.find(x=>x.id===el.dataset.k);if(!c)return;
   if(e.target.dataset.f==='name'){c.name=e.target.value;el.querySelector('summary b').textContent=c.name||'Neue Kategorie'}
@@ -1789,7 +1797,7 @@ $('#catEdit').addEventListener('input',e=>{const el=e.target.closest('[data-k]')
   if(e.target.dataset.role){const st=new Set(c.roles||[]);e.target.checked?st.add(e.target.dataset.role):st.delete(e.target.dataset.role);c.roles=[...st]}
   catD()});
 $('#catEdit').addEventListener('click',e=>{const el=e.target.closest('[data-k]');if(!el)return;const c=catDraft.find(x=>x.id===el.dataset.k);if(!c)return;
-  const mvb=e.target.closest('[data-kmv]');if(mvb){e.preventDefault();const i=catDraft.indexOf(c),j=i+(+mvb.dataset.kmv);if(j<0||j>=catDraft.length)return;[catDraft[i],catDraft[j]]=[catDraft[j],catDraft[i]];catD();renderCatEdit();return}
+  const mvb=e.target.closest('[data-kmv]');if(mvb){e.preventDefault();const i=catDraft.indexOf(c),j=i+(+mvb.dataset.kmv);if(j<0||j>=catDraft.length)return;[catDraft[i],catDraft[j]]=[catDraft[j],catDraft[i]];catD();document.activeElement?.blur();renderCatEdit();flashMoved('#catEdit','[data-k]',catDraft[j].id,mvb.dataset.kmv,'data-kmv');return}
   const sw=e.target.closest('[data-sw]');if(sw){c.color=sw.dataset.sw||'';el.style.setProperty('--c',c.color||'var(--line)');el.querySelector('summary .cdot').style.background=c.color||'transparent';if(c.color)el.querySelector('[data-f=color]').value=c.color;catD();return}
   const d=e.target.closest('[data-kdel]');if(d){if(!armed(d,'Entfernen','Sicher? Themen bleiben (ohne Kategorie)',3500))return;catDraft=catDraft.filter(x=>x.id!==c.id);catD();document.activeElement?.blur();renderCatEdit()}});
 $('#addCat').addEventListener('click',()=>{const id=newId();openCats.add(id);catDraft.push({id,name:'Neue Kategorie',color:COLORS[(catDraft.length+1)%COLORS.length],roles:[]});catD();document.activeElement?.blur();renderCatEdit();const ins=$('#catEdit').querySelectorAll('[data-f=name]');ins[ins.length-1]?.select()});
@@ -2610,7 +2618,15 @@ form.send[hidden],#dmForm[hidden],#replyForm[hidden]{display:none!important}
 .wrow{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--bg)}
 .wrow span{flex:1;min-width:0}
 .warnb{font-size:12px;font-weight:700;color:#c99a00}
-.mv{display:inline-flex;gap:2px;margin-right:6px}
+.mv{display:inline-flex;gap:2px;margin-right:6px;align-items:center}
+.grip{cursor:grab;color:var(--mute);font-size:16px;padding:0 4px;user-select:none}
+.grip:active{cursor:grabbing}
+@media(pointer:coarse){.grip{display:none}}
+.rcard.dragging{opacity:.4}
+.rcard.dropb{box-shadow:0 -3px 0 var(--hi)}
+.rcard.dropa{box-shadow:0 3px 0 var(--hi)}
+.rcard.moved{animation:mvflash .7s}
+@keyframes mvflash{from{background:color-mix(in srgb,var(--hi) 22%,var(--panel))}to{background:var(--panel)}}
 .mv button{min-height:26px;min-width:26px;padding:0;font-size:11px}
 .notes{display:grid;gap:6px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--hi) 10%,var(--panel));border:1px dashed color-mix(in srgb,var(--hi) 50%,var(--line))}
 .notes form{display:flex;gap:6px}
