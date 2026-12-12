@@ -115,6 +115,7 @@ nav a[hidden]{display:none}
   <svg width="32" height="32" viewBox="0 0 46 46" aria-hidden="true"><rect x="2" y="10" width="42" height="26" rx="13" fill="#f5c518"/><rect x="11" y="20" width="10" height="4" rx="1" fill="#163a7a"/><rect x="14" y="17" width="4" height="10" rx="1" fill="#163a7a"/><circle cx="31" cy="19" r="2.6" fill="#a3172d"/><circle cx="35" cy="25" r="2.6" fill="#a3172d"/></svg>
   <b id="mName">Squad Hub</b><span class="sp"></span><span id="mTitle" style="font-size:14px;color:var(--soft)"></span>
 </div>
+<div id="viewBar" hidden role="status"><span>👁 <b>Ansicht als <span id="viewName"></span></b> <span id="viewRole" class="meta"></span> · Nur Vorschau, nichts wird gespeichert</span><button type="button" id="viewEnd">Vorschau beenden</button></div>
 <div id="scrim" hidden></div>
 <aside id="side" aria-label="Hauptmenü">
   <a class="logo" href="#chat"><svg width="40" height="40" viewBox="0 0 46 46" aria-hidden="true"><rect x="2" y="10" width="42" height="26" rx="13" fill="#f5c518"/><rect x="11" y="20" width="10" height="4" rx="1" fill="#163a7a"/><rect x="14" y="17" width="4" height="10" rx="1" fill="#163a7a"/><circle cx="31" cy="19" r="2.6" fill="#a3172d"/><circle cx="35" cy="25" r="2.6" fill="#a3172d"/></svg><h1>Squad Hub</h1></a>
@@ -501,7 +502,7 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
 #saved{color:var(--mute);font-size:14px}
 </style>
 <section id="v-profil" hidden>
-  <div class="fhead"><h2>Mein Profil</h2></div>
+  <div class="fhead"><h2 id="pHead">Mein Profil</h2><button type="button" class="ghost" id="pBack" hidden>← Zurück</button></div>
   <form class="card pform" id="pForm">
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
       <span id="pAv"></span>
@@ -526,6 +527,13 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
     <div><b style="font-size:15px">Farbe (wenn kein Bild)</b><div class="colors" id="pColors"></div></div>
     <div style="display:flex;gap:12px;align-items:center"><button>Profil speichern</button><span id="saved"></span></div>
   </form>
+  <form class="card" id="pwForm" style="padding:14px;margin-top:14px;max-width:640px;display:grid;gap:8px" autocomplete="on"><b id="pwHead">Passwort ändern</b>
+    <p class="meta" id="pwInfo" style="margin:0"></p>
+    <input type="email" id="pwMail" autocomplete="username" hidden readonly>
+    <input type="password" id="pwOld" autocomplete="current-password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort">
+    <input type="password" id="pwNew" autocomplete="new-password" minlength="8" placeholder="Neues Passwort (mindestens 8 Zeichen)" aria-label="Neues Passwort" required>
+    <input type="password" id="pwNew2" autocomplete="new-password" minlength="8" placeholder="Neues Passwort wiederholen" aria-label="Neues Passwort wiederholen" required>
+    <div class="bar"><button id="pwBtn">Passwort speichern</button><span class="smsg" id="pwMsg"></span></div></form>
   <div class="card" style="padding:14px;margin-top:14px;max-width:640px;display:grid;gap:8px"><b>Privatsphäre</b>
     <label class="chk"><input type="checkbox" id="prRcpt">Lesebestätigungen senden und sehen</label>
     <label class="chk"><input type="checkbox" id="prLast">„Zuletzt online“ anzeigen und sehen</label>
@@ -723,6 +731,7 @@ details.rcard>summary .meta{font-weight:400}
 </style>
 <div id="emojiPanel" class="card" hidden role="dialog" aria-label="Emoji auswählen"></div>
 <aside id="thPanel" class="card" hidden aria-label="Thread"><div class="thhead"><b>💬 Thread</b><span class="meta" id="thCh"></span><button type="button" class="ghost sm" id="thClose" aria-label="Thread schließen">✕</button></div><div id="thRoot"></div><div id="thLog"></div><form class="send" id="thForm"><button type="button" class="ibtn ghost ebtn" data-emo-for="thIn" title="Emoji einfügen" aria-label="Emoji einfügen" style="padding:0">🙂</button><input type="text" id="thIn" maxlength="800" placeholder="Im Thread antworten …" autocomplete="off" aria-label="Im Thread antworten"><button>Senden</button></form></aside>
+<div id="cropDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="cropT"><div class="card" style="width:min(400px,100%);padding:18px;display:grid;gap:10px;justify-items:center"><h3 id="cropT" style="font-size:18px;justify-self:start">Profilbild zuschneiden</h3><canvas id="cropCv" width="320" height="320" style="width:min(320px,80vw);height:auto;aspect-ratio:1;border-radius:12px;touch-action:none;cursor:grab" aria-label="Bildausschnitt verschieben"></canvas><label class="bar" style="width:100%"><span aria-hidden="true">🔍</span><input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom" style="flex:1"></label><p class="meta" style="margin:0;justify-self:start">Bild ziehen zum Verschieben, Regler, Mausrad oder zwei Finger zum Zoomen.</p><div class="bar" style="justify-self:end"><button type="button" class="ghost" id="cropNo">Abbrechen</button><button type="button" id="cropOk">Übernehmen</button></div></div></div>
 <div id="warnDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="warnT"><form class="card" id="warnForm"><h3 id="warnT" style="font-size:18px">Verwarnen</h3><input id="warnWhy" maxlength="160" required placeholder="Grund, z. B. Beleidigung im Chat" aria-label="Grund"><p class="meta" style="margin:0" id="warnInfo"></p><div class="bar"><button>Verwarnung geben</button><button type="button" class="ghost" data-close>Abbrechen</button></div></form></div>
 <div id="calSubDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="calSubT"><div class="card" style="width:min(480px,100%);padding:18px;display:grid;gap:10px"><h3 id="calSubT" style="font-size:18px">Kalender abonnieren</h3><p class="meta" style="margin:0">Dein persönlicher Link. Alle Termine erscheinen damit automatisch in deinem Kalender. Gib ihn nicht weiter.</p><input id="calSubUrl" readonly aria-label="Kalender-Link"><div class="bar"><button type="button" id="calSubCopy">Link kopieren</button><a class="btnlink" id="calSubApple" href="#">Apple / Outlook</a><a class="btnlink" id="calSubGoogle" href="#" target="_blank" rel="noopener">Google Kalender</a></div><div class="bar"><button type="button" class="ghost sm danger" id="calSubRenew">Link erneuern</button><span class="smsg" id="calSubMsg"></span><span style="flex:1"></span><button type="button" class="ghost" data-close>Schließen</button></div><p class="meta" style="margin:0">Google aktualisiert Abos nur alle paar Stunden, Apple und Outlook meist schneller.</p></div></div>
 <div id="keysDlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="keysT"><div class="card" style="width:min(420px,100%);padding:18px;display:grid;gap:8px"><h3 id="keysT" style="font-size:18px">Tastenkürzel</h3><div class="keys"><kbd>Strg</kbd>+<kbd>K</kbd><span>Chat durchsuchen</span><kbd>↑</kbd><span>Letzte eigene Nachricht bearbeiten (leeres Eingabefeld)</span><kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd><span>Kanal wechseln</span><kbd>Esc</kbd><span>Menüs, Fenster und Thread schließen</span><kbd>?</kbd><span>Diese Übersicht</span></div><div class="bar"><button type="button" data-close>Schließen</button></div></div></div>
@@ -744,13 +753,13 @@ const COLORS=['#a3172d','#2e6bd6','#19b36b','#f28c00','#8a5cf6','#e5484d','#163a
 const PLATS=['PC','PlayStation','Xbox','Switch','Mobile'];
 const EMO=['👍','👎','❤️','😂','🤣','😮','😢','😡','🔥','🎉','💯','👀','🙏','💀','🤝','🎮'];
 const EMOJI_SET='😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 😎 🤓 🥳 😏 😒 🙄 😬 😌 😔 😪 😴 🤒 🤕 🤢 🤮 🥵 🥶 😵 🤯 🤠 😕 😟 🙁 😮 😯 😲 😳 🥺 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 💀 💩 🤡 👻 👽 🤖 👋 👌 ✌️ 🤞 🤟 🤘 👈 👉 👆 👇 👍 👎 👏 🙌 🤝 🙏 💪 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 💥 🔥 ✨ ⭐ 🎉 🎊 🏆 🥇 🎮 🕹️ 👾 🎯 🎲 ♟️ 🖥️ 🎧 🍕 🍔 🍟 🌭 🍿 🍺 🍻 ☕ 🥤 ⚽ 🏀 🚀 💤 👀 ✅ ❌ ❓ ❗'.split(' ');
-const PERMS=[['chat_read','Chat lesen'],['chat_write','Im Chat schreiben'],['polls','Abstimmungen erstellen'],['dm','Direktnachrichten schreiben'],['mention_all','@alle und @Rolle erwähnen'],['react','Reagieren'],['upload_images','Bilder hochladen'],['voice','Sprachnachrichten senden'],['forum_read','Forum lesen'],['forum_new','Neue Themen erstellen'],['forum_reply','Im Forum antworten'],['view_archive','Archive ansehen'],['events_view','Kalender sehen'],['events_create','Termine erstellen'],['members_view','Mitgliederliste sehen'],['pin','Beiträge anpinnen'],['edit_others','Beiträge anderer bearbeiten'],['moderate','Beiträge anderer löschen'],['timeout','Timeout vergeben'],['warn','Verwarnungen geben'],['modnotes','Mod-Notizen'],['clear_chat','Chat-Kanal leeren'],['clear_forum','Forum leeren'],['announce','Ankündigungen schreiben'],['manage_channels','Kanäle verwalten'],['assign_roles','Rollen zuweisen'],['manage_roles','Rollen & Rechte bearbeiten'],['remove_members','Mitglieder entfernen'],['purge_members','Mitglieder endgültig löschen'],['reports','Meldungen bearbeiten'],['manage_rules','Regeln bearbeiten'],['view_log','Protokoll sehen'],['invite','Einladungen erstellen'],['emojis','Crew-Emojis verwalten'],['backup','Datensicherung herunterladen']];
-const PGROUPS=[['Chat',['chat_read','chat_write','react','upload_images','voice','polls','dm','mention_all']],['Forum',['forum_read','forum_new','forum_reply']],['Kalender & Mitglieder',['events_view','events_create','members_view']],['Moderation',['pin','edit_others','moderate','timeout','warn','modnotes','clear_chat','clear_forum','reports','announce','view_archive']],['Verwaltung',['manage_channels','assign_roles','manage_roles','remove_members','purge_members','manage_rules','view_log','invite','emojis','backup']]];
+const PERMS=[['chat_read','Chat lesen'],['chat_write','Im Chat schreiben'],['polls','Abstimmungen erstellen'],['dm','Direktnachrichten schreiben'],['mention_all','@alle und @Rolle erwähnen'],['react','Reagieren'],['upload_images','Bilder hochladen'],['voice','Sprachnachrichten senden'],['forum_read','Forum lesen'],['forum_new','Neue Themen erstellen'],['forum_reply','Im Forum antworten'],['games_view','Spiele ansehen'],['stats_view','Statistik ansehen'],['bookmarks','Lesezeichen nutzen'],['rules_view','Regeln ansehen'],['view_archive','Archive ansehen'],['events_view','Kalender sehen'],['events_create','Termine erstellen'],['members_view','Mitgliederliste sehen'],['pin','Beiträge anpinnen'],['edit_others','Beiträge anderer bearbeiten'],['moderate','Beiträge anderer löschen'],['timeout','Timeout vergeben'],['warn','Verwarnungen geben'],['modnotes','Mod-Notizen'],['clear_chat','Chat-Kanal leeren'],['clear_forum','Forum leeren'],['announce','Ankündigungen schreiben'],['manage_channels','Kanäle verwalten'],['assign_roles','Rollen zuweisen'],['manage_roles','Rollen & Rechte bearbeiten'],['remove_members','Mitglieder entfernen'],['purge_members','Mitglieder endgültig löschen'],['reports','Meldungen bearbeiten'],['manage_rules','Regeln bearbeiten'],['view_log','Protokoll sehen'],['invite','Einladungen erstellen'],['emojis','Crew-Emojis verwalten'],['backup','Datensicherung herunterladen']];
+const PGROUPS=[['Chat',['chat_read','chat_write','react','upload_images','voice','polls','dm','mention_all']],['Forum',['forum_read','forum_new','forum_reply']],['Bereiche',['events_view','events_create','members_view','games_view','stats_view','bookmarks','rules_view']],['Moderation',['pin','edit_others','moderate','timeout','warn','modnotes','clear_chat','clear_forum','reports','announce','view_archive']],['Verwaltung',['manage_channels','assign_roles','manage_roles','remove_members','purge_members','manage_rules','view_log','invite','emojis','backup']]];
 const PNAME=Object.fromEntries(PERMS.map(([k,l])=>[k,l]));
 const ADMIN_PERMS=['reports','manage_rules','announce','manage_channels','assign_roles','manage_roles','remove_members','purge_members','view_log','invite','emojis','warn','backup'];
 const ALL=Object.fromEntries(PERMS.map(p=>[p[0],true]));
 const BASIC={chat_read:true,forum_read:true,events_view:true,members_view:true};
-const MEMBER={...BASIC,chat_write:true,polls:true,dm:true,react:true,upload_images:true,forum_new:true,forum_reply:true,events_create:true};
+const MEMBER={...BASIC,chat_write:true,polls:true,dm:true,react:true,upload_images:true,forum_new:true,forum_reply:true,events_create:true,games_view:true,stats_view:true,bookmarks:true,rules_view:true};
 const DEFAULT_CFG={def:'member',roles:[{id:'guest',name:'Gast',color:'#6b8583',perms:BASIC},{id:'member',name:'Mitglied',color:'#2e9cff',perms:MEMBER},{id:'mod',name:'Moderator',color:'#19b36b',perms:ALL}]};
 const DEFAULT_CH=[{id:'allgemein',name:'allgemein',roles:[]}];
 
@@ -780,7 +789,9 @@ const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDa
 const roleOf=id=>{const rid=assigns[id]?.role||cfg.def;return cfg.roles.find(r=>r.id===rid)||null};
 const WRITE_P=new Set(['chat_write','forum_new','forum_reply','dm','polls','events_create','upload_images','voice']);
 const timedOut=id=>{const t=timeouts[id];return !!t&&(t.until||0)>Date.now()&&!adminIds.has(id)};
-const can=p=>isAdmin||(!!me&&!banned[me]&&!!roleOf(me)?.perms?.[p]&&!(WRITE_P.has(p)&&timedOut(me)));
+let viewAs=null,pTarget=null,authUser=null;
+const vAdmin=()=>viewAs?adminIds.has(viewAs):isAdmin;
+const can=p=>{if(viewAs){const u=viewAs;return adminIds.has(u)||(!banned[u]&&!!roleOf(u)?.perms?.[p]&&!(WRITE_P.has(p)&&timedOut(u)))}return isAdmin||(!!me&&!banned[me]&&!!roleOf(me)?.perms?.[p]&&!(WRITE_P.has(p)&&timedOut(me)))};
 const hhmm=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const whenUntil=t=>{const d=new Date(t),td=new Date();return dk(d)===dk(td)?hhmm(t)+' Uhr':dk(d)===dk(new Date(Date.now()+864e5))?'morgen '+hhmm(t)+' Uhr':d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})+' '+hhmm(t)+' Uhr'};
 const todayMD=()=>{const d=new Date();return `${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
@@ -803,7 +814,7 @@ const need=()=>{if(!db||!me){status('Bitte melde dich zuerst an.');return false}
 const fail=e=>{const m=String(e?.message||e||'');console.warn(e);status(/unsupported_type|mime type|not supported/i.test(m)?'Dieses Dateiformat geht nicht. Erlaubt sind PNG, JPG, GIF und WebP.':/exceeded|too large|maximum allowed size/i.test(m)?'Die Datei ist zu groß (höchstens 10 MB).':/row-level security|permission|denied|forbid|JWT/i.test(m)?'Dafür fehlt dir die Berechtigung.':/[äöüß]|Keine Berechtigung|Nur die eigene|Fremde|Umfrage|Autor/.test(m)?m:'Das hat nicht geklappt. Versuch es nochmal.')};
 const log=(act,target,detail)=>{if(db&&me)db.doc('log/'+newId()).set({t:Date.now(),by:me,act,target:target||'',detail:detail||''}).catch(()=>{})};
 const chRestr=c=>!!(c?.roles?.length||c?.users?.length),chSees=(c,id)=>!chRestr(c)||adminIds.has(id)||(c.roles||[]).includes(roleOf(id)?.id)||(c.users||[]).includes(id);
-const chVisible=c=>isAdmin||chSees(c,me);
+const chVisible=c=>vAdmin()||chSees(c,viewAs||me);
 const canArch=()=>can('view_archive');
 const visCh=()=>channels.filter(c=>chVisible(c)&&(!c.archived||canArch()));
 
@@ -824,9 +835,9 @@ function refreshAll(){for(const w of watchers)w.schedule(200)}
 function sbDoc(path){
   const get=async()=>{const {data,error}=await sb.from('docs').select('data').eq('path',path).maybeSingle();if(error)throw error;return{exists:!!data,id:path.split('/').pop(),data:()=>data?data.data:undefined}};
   return{get,
-    async set(v){const row={path,data:v};const {error}=INSERT_ONLY.test(path)?await sb.from('docs').insert(row):await sb.from('docs').upsert(row,{onConflict:'path'});if(error)throw error;touch(path)},
-    async update(v){const {error}=await sb.rpc('merge_doc',{p:path,patch:v});if(error)throw error;touch(path)},
-    async delete(){const {error}=await sb.from('docs').delete().eq('path',path);if(error)throw error;touch(path)},
+    async set(v){if(viewAs)throw new Error('Vorschau: In der Ansicht als andere Person wird nichts gespeichert.');const row={path,data:v};const {error}=INSERT_ONLY.test(path)?await sb.from('docs').insert(row):await sb.from('docs').upsert(row,{onConflict:'path'});if(error)throw error;touch(path)},
+    async update(v){if(viewAs)throw new Error('Vorschau: In der Ansicht als andere Person wird nichts gespeichert.');const {error}=await sb.rpc('merge_doc',{p:path,patch:v});if(error)throw error;touch(path)},
+    async delete(){if(viewAs)throw new Error('Vorschau: In der Ansicht als andere Person wird nichts gespeichert.');const {error}=await sb.from('docs').delete().eq('path',path);if(error)throw error;touch(path)},
     onSnapshot(fn,err){return mkWatcher({path},get,fn,err)}};
 }
 function sbCollection(path){let ord=null,lim=1000;
@@ -863,6 +874,33 @@ async function shrinkImage(file,max=1600){
   if(!blob||blob.type!=='image/webp'){const c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const x2=c2.getContext('2d');x2.fillStyle='#fff';x2.fillRect(0,0,c2.width,c2.height);x2.drawImage(c,0,0);blob=await new Promise(r=>c2.toBlob(r,'image/jpeg',0.82))}
   if(!blob||blob.size>=file.size)return file;
   const ext=blob.type==='image/webp'?'webp':'jpg';return new File([blob],(file.name.replace(/\.[^.]+$/,'')||'bild')+'.'+ext,{type:blob.type})}
+/* Bild zuschneiden (quadratisch, rund angezeigt) */
+function cropImage(file){return new Promise(async res=>{
+  let img;try{img=await createImageBitmap(file)}catch(_){try{img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}catch(__){res(file);return}}
+  const W=img.width,H=img.height,dlg=$('#cropDlg'),cv=$('#cropCv'),ctx=cv.getContext('2d'),zoom=$('#cropZoom');
+  const S=cv.width,base=S/Math.min(W,H);let z=1,cx=W/2,cy=H/2;
+  const clamp=()=>{const half=S/(2*base*z);cx=Math.min(Math.max(cx,half),W-half);cy=Math.min(Math.max(cy,half),H-half)};
+  const draw=()=>{clamp();const k=base*z;ctx.fillStyle='#000';ctx.fillRect(0,0,S,S);ctx.drawImage(img,S/2-cx*k,S/2-cy*k,W*k,H*k);
+    ctx.save();ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.rect(0,0,S,S);ctx.arc(S/2,S/2,S/2-2,0,Math.PI*2,true);ctx.fill('evenodd');ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(S/2,S/2,S/2-2,0,Math.PI*2);ctx.stroke();ctx.restore()};
+  zoom.value=1;draw();dlg.hidden=false;
+  const pts=new Map();let last=null,pinch=null;
+  const pos=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*S/r.width,y:(e.clientY-r.top)*S/r.height}};
+  const down=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e));last=pos(e);if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z}}};
+  const move=e=>{if(!pts.has(e.pointerId))return;const p=pos(e);pts.set(e.pointerId,p);
+    if(pts.size===2&&pinch){const [a,b]=[...pts.values()];z=Math.min(4,Math.max(1,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));zoom.value=z;draw();return}
+    if(last){cx-=(p.x-last.x)/(base*z);cy-=(p.y-last.y)/(base*z);last=p;draw()}};
+  const up=e=>{pts.delete(e.pointerId);pinch=null;last=pts.size?[...pts.values()][0]:null};
+  const wheel=e=>{e.preventDefault();z=Math.min(4,Math.max(1,z*(e.deltaY<0?1.1:1/1.1)));zoom.value=z;draw()};
+  const zin=()=>{z=+zoom.value;draw()};
+  const done=async ok=>{cv.removeEventListener('pointerdown',down);cv.removeEventListener('pointermove',move);cv.removeEventListener('pointerup',up);cv.removeEventListener('pointercancel',up);cv.removeEventListener('wheel',wheel);zoom.removeEventListener('input',zin);$('#cropOk').onclick=$('#cropNo').onclick=null;dlg.hidden=true;
+    if(!ok){res(null);return}
+    const O=512,o=document.createElement('canvas');o.width=o.height=O;const k=O/(S/(base*z))*1;const sz=S/(base*z);
+    o.getContext('2d').drawImage(img,cx-sz/2,cy-sz/2,sz,sz,0,0,O,O);img.close?.();
+    let b=await new Promise(r=>o.toBlob(r,'image/webp',0.85));if(!b||b.type!=='image/webp')b=await new Promise(r=>o.toBlob(r,'image/jpeg',0.88));
+    res(b?new File([b],'avatar.'+(b.type==='image/webp'?'webp':'jpg'),{type:b.type}):file)};
+  cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('wheel',wheel,{passive:false});zoom.addEventListener('input',zin);
+  $('#cropOk').onclick=()=>done(true);$('#cropNo').onclick=()=>done(false);
+})}
 async function upload(file,max=1600){
   if(!assets)throw new Error('Bilder hochladen ist hier nicht verfügbar.');
   if(!file.type.startsWith('image/'))throw Object.assign(new Error('Bitte nur Bilder auswählen.'),{code:'unsupported_type'});
@@ -931,13 +969,23 @@ $('#gate').addEventListener('submit',async e=>{e.preventDefault();const f=e.targ
 });
 
 /* ---------- Routing ---------- */
+const VIEW_PERM={chat:'chat_read',forum:'forum_read',nachrichten:'dm',lesezeichen:'bookmarks',kalender:'events_view',mitglieder:'members_view',spieler:'members_view',spiele:'games_view',statistik:'stats_view',regeln:'rules_view'};
+const viewOk=v=>!VIEW_PERM[v]||can(VIEW_PERM[v]);
+const VIEW_ORDER=['chat','forum','nachrichten','kalender','mitglieder','spiele','statistik','lesezeichen','benachrichtigungen','profil'];
+function navGates(){for(const a of document.querySelectorAll('#nav a')){const v=a.getAttribute('href').slice(1);if(VIEW_PERM[v]&&v!=='regeln')a.hidden=!viewOk(v)}
+  $('#onl').style.pointerEvents=viewOk('mitglieder')?'':'none';
+  const want=wantedView();if(curView()&&curView()!==want)route()}
 const VIEWS=['chat','forum','nachrichten','benachrichtigungen','lesezeichen','spiele','spieler','kalender','mitglieder','statistik','profil','regeln','verwaltung'];
+function wantedView(){const h=location.hash.slice(1)||'chat',th=h.startsWith('thread-'),pid=h.startsWith('spieler-');
+  let v=th?'forum':pid?'spieler':(VIEWS.includes(h)&&h!=='spieler'?h:'chat');
+  if(v==='verwaltung'&&!canAdm())v='chat';
+  if(me&&!viewOk(v))v=VIEW_ORDER.find(viewOk)||'profil';
+  return v}
 function route(){
   const h=location.hash.slice(1)||'chat';
   const th=h.startsWith('thread-')?h.slice(7):null;
   profId=h.startsWith('spieler-')?h.slice(8):null;
-  let v=th?'forum':profId?'spieler':(VIEWS.includes(h)&&h!=='spieler'?h:'chat');
-  if(v==='verwaltung'&&!canAdm())v='chat';
+  let v=wantedView();
   for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='v-'+v;
   for(const a of document.querySelectorAll('#nav a'))a.getAttribute('href')==='#'+(v==='spieler'?'mitglieder':v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   $('#forumList').hidden=!!th;$('#forumThread').hidden=!th;
@@ -968,8 +1016,8 @@ function gates(){
   show('#lkForum','#forumList',can('forum_read'));$('#forumThread').style.display=can('forum_read')?'':'none';
   show('#lkCal','#calWrap',can('events_view'));
   show('#lkMembers','#membersWrap',can('members_view'));
-  show('#lkStats','#statsWrap',can('members_view'));
-  $('#navRules').hidden=!rules?.text;$('#secRules').hidden=!can('manage_rules');$('#secWelcome').hidden=!can('announce');
+  show('#lkStats','#statsWrap',can('stats_view'));
+  $('#navRules').hidden=!rules?.text||!can('rules_view');navGates();$('#secRules').hidden=!can('manage_rules');$('#secWelcome').hidden=!can('announce');
   const up=!!assets&&can('upload_images');
   $('#chatForm').hidden=!can('chat_write')||!curCh;$('#chatImgL').hidden=!up;$('#pollBtn').hidden=!can('polls');
   for(const b of document.querySelectorAll('[data-mic]'))b.hidden=!(canRec()&&can('voice')&&assets);
@@ -1041,7 +1089,7 @@ function acts(path,o,{pin,edit,reply,rep,nodel,fwd,bm,thread}={}){
   const ed=edit&&(mine||can('edit_others'))?`<button type="button" class="del" data-edit>bearbeiten</button>`:'';
   const dl=!nodel&&(mine||can('moderate'))?`<button type="button" class="del" data-del data-owner="${esc(o.by)}">löschen</button>`:'';
   const fw=fwd&&can('dm')?`<button type="button" class="del" data-fwd>weiterleiten</button>`:'';
-  const bk=bm&&me?`<button type="button" class="del" data-bm>${isBm(path)?'🔖 gemerkt':'merken'}</button>`:'';
+  const bk=bm&&me&&can('bookmarks')?`<button type="button" class="del" data-bm>${isBm(path)?'🔖 gemerkt':'merken'}</button>`:'';
   const tb=thread&&can('chat_read')?`<button type="button" class="del" data-thstart>💬 Im Thread antworten</button>`:'';
   const menu=tb+rp+fw+bk+pn+ed+dl+rpt;
   return `<div class="acts" data-path="${esc(path)}">${chips}${add}${menu?moreMenu(menu):''}</div>`;
@@ -1495,7 +1543,7 @@ function paintAv(){
 }
 paintAv();
 function fillForm(){
-  const p=rawProfiles[me];if(!p||formDirty)return;
+  const p=rawProfiles[pid()];if(!p||formDirty)return;
   $('#pTag').value=p.tag||'';$('#pName').value=p.name||'';$('#pGames').value=p.games||'';$('#pHandle').value=p.handle||'';$('#pBio').value=p.bio||'';$('#pPlaying').value=p.playing||'';$('#pAway').value=p.away||'';$('#pAwayUntil').value=p.awayUntil||'';
   {const sel=$('#pAwayDur');sel.querySelector('[value=keep]')?.remove();if(p.awayEnd&&p.awayEnd>Date.now()){sel.insertAdjacentHTML('afterbegin',`<option value="keep">bis ${esc(whenUntil(p.awayEnd))} (aktuell)</option>`);sel.value='keep'}else sel.value=p.awayUntil&&p.awayUntil>=dk(new Date())?'date':'';$('#pAwayUntilL').hidden=sel.value!=='date'}
   {const [bm,bd]=(p.bday||'-').split('-');$('#pBdD').value=bd?String(+bd):'';$('#pBdM').value=bm?String(+bm):''}
@@ -1505,16 +1553,47 @@ function fillForm(){
 }
 $('#pColors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;pColor=b.dataset.c;formDirty=true;paintAv()});
 $('#pForm').addEventListener('input',e=>{if(e.target.id==='pAvIn')return;formDirty=true;$('#saved').textContent='';paintAv()});
-$('#pAvIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#pAvMsg').textContent='Lädt hoch …';
+$('#pAvIn').addEventListener('change',async e=>{const f0=e.target.files[0];e.target.value='';if(!f0)return;
+  if(!f0.type.startsWith('image/')){$('#pAvMsg').textContent='Bitte nur Bilder auswählen.';return}
+  const f=await cropImage(f0);if(!f)return;$('#pAvMsg').textContent='Lädt hoch …';
   try{pAvatar=await upload(f,512);formDirty=true;paintAv();$('#pAvMsg').textContent='Hochgeladen. Jetzt „Profil speichern“ tippen.'}catch(err){$('#pAvMsg').textContent=err?.code==='unsupported_type'?String(err.message):'Hochladen hat nicht geklappt.';status('')}});
 $('#pAvDel').addEventListener('click',()=>{pAvatar=null;formDirty=true;paintAv();$('#pAvMsg').textContent='Jetzt „Profil speichern“ tippen.'});
 $('#pForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||(banned[me]&&!isAdmin))return;const tag=$('#pTag').value.trim();if(!tag)return;
-  const base={...(rawProfiles[me]||{})};delete base.avatar;
+  const target=pid(),base={...(rawProfiles[target]||{})};delete base.avatar;
   const dur=$('#pAwayDur').value;let awayEnd=null,awayUntil='';
   if(dur==='date')awayUntil=$('#pAwayUntil').value;else if(dur==='keep')awayEnd=base.awayEnd||null;else if(dur==='morgen'){const d=new Date();d.setDate(d.getDate()+1);d.setHours(8,0,0,0);awayEnd=d.getTime()}else if(dur)awayEnd=Date.now()+(+dur)*60e3;
   const bD=+$('#pBdD').value,bM=+$('#pBdM').value;delete base.awayEnd;
   const data={...base,tag,away:$('#pAway').value.trim(),awayUntil,...(awayEnd?{awayEnd}:{}),bday:bD&&bM?`${pad(bM)}-${pad(bD)}`:'',lib:pLib,name:$('#pName').value.trim(),playing:$('#pPlaying').value.trim(),games:pLib.map(g=>g.n).join(', '),handle:$('#pHandle').value.trim(),bio:$('#pBio').value.trim(),color:pColor,plats:[...$('#pPlats').querySelectorAll('input:checked')].map(c=>c.value),t:Date.now(),...(pAvatar?{avatar:pAvatar}:{})};
-  try{await db.doc('profiles/'+me).set(data);formDirty=false;$('#saved').textContent='Gespeichert ✓';$('#pAvMsg').textContent=''}catch(err){fail(err)}});
+  try{await db.doc('profiles/'+target).set(data);formDirty=false;$('#saved').textContent='Gespeichert ✓';$('#pAvMsg').textContent='';if(target!==me)log('hat das Profil bearbeitet von',target)}catch(err){fail(err)}});
+
+/* ---------- Passwort ändern ---------- */
+const hasPw=()=>!!authUser&&((authUser.identities||[]).some(i=>i.provider==='email')||authUser.app_metadata?.provider==='email'||(authUser.app_metadata?.providers||[]).includes('email'));
+function renderPw(){if(!authUser)return;const pw=hasPw(),prov=(authUser.app_metadata?.providers||[authUser.app_metadata?.provider]).filter(x=>x&&x!=='email').map(x=>x==='discord'?'Discord':x==='google'?'Google':x);
+  $('#pwMail').value=authUser.email||'';$('#pwOld').hidden=!pw;$('#pwOld').required=pw;
+  $('#pwHead').textContent=pw?'Passwort ändern':'Passwort festlegen';
+  $('#pwInfo').textContent=pw?'Gib zuerst dein aktuelles Passwort ein.':`Du meldest dich bisher mit ${prov.join(' / ')||'einem anderen Dienst'} an. Mit einem Passwort kannst du dich zusätzlich mit deiner E-Mail ${authUser.email||''} anmelden.`}
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();if(viewAs)return;const msg=$('#pwMsg'),n1=$('#pwNew').value,n2=$('#pwNew2').value;msg.textContent='';
+  if(n1.length<8){msg.textContent='Mindestens 8 Zeichen.';return}if(n1!==n2){msg.textContent='Die beiden neuen Passwörter sind nicht gleich.';return}
+  const btn=$('#pwBtn');btn.disabled=true;
+  try{if(hasPw()){if(!$('#pwOld').value){msg.textContent='Bitte aktuelles Passwort eingeben.';return}if($('#pwOld').value===n1){msg.textContent='Das neue Passwort ist dasselbe wie das alte.';return}
+      const {error:e1}=await sb.auth.signInWithPassword({email:authUser.email,password:$('#pwOld').value});if(e1){msg.textContent='Das aktuelle Passwort stimmt nicht.';return}}
+    const {data,error}=await sb.auth.updateUser({password:n1});if(error)throw error;if(data?.user)authUser=data.user;
+    $('#pwForm').reset();$('#pwMail').value=authUser.email||'';msg.textContent='Passwort gespeichert ✓';renderPw()}
+  catch(err){msg.textContent=/should be different|same/i.test(err?.message||'')?'Das neue Passwort ist dasselbe wie das alte.':/weak|Password should/i.test(err?.message||'')?'Das Passwort ist zu schwach. Nimm mindestens 8 Zeichen, gemischt aus Buchstaben und Zahlen.':/reauth|nonce/i.test(err?.message||'')?'Aus Sicherheitsgründen bitte einmal ab- und wieder anmelden, dann nochmal versuchen.':'Das hat nicht geklappt: '+(err?.message||err)}
+  finally{btn.disabled=false}});
+
+/* ---------- Owner: fremdes Profil bearbeiten, Ansicht als ---------- */
+const pid=()=>pTarget||me;
+function setPTarget(id){pTarget=id&&id!==me?id:null;formDirty=false;$('#saved').textContent='';$('#pAvMsg').textContent='';
+  $('#v-profil').classList.toggle('other',!!pTarget);$('#pHead').textContent=pTarget?'Profil von '+nameOf(pTarget)+' bearbeiten':'Mein Profil';$('#pBack').hidden=!pTarget;fillForm()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-editprof]');if(b&&isAdmin&&!viewAs){const id=b.dataset.editprof;setPTarget(id);location.hash='profil';return}
+  const v=e.target.closest('[data-viewas]');if(v&&isAdmin&&!viewAs){startViewAs(v.dataset.viewas);return}
+  if(e.target.closest('#nav a[href="#profil"]')&&pTarget)setPTarget(null)});
+$('#pBack').addEventListener('click',()=>{const id=pTarget;setPTarget(null);location.hash=id?'spieler-'+id:'profil'});
+addEventListener('hashchange',()=>{if(pTarget&&location.hash!=='#profil')setPTarget(null)});
+function startViewAs(id){viewAs=id;closeThread?.();$('#viewName').textContent=nameOf(id);$('#viewRole').textContent='('+(adminIds.has(id)?'Admin':roleOf(id)?.name||'ohne Rolle')+(banned[id]?', entfernt':'')+')';$('#viewBar').hidden=false;document.body.classList.add('viewas');
+  showArch=false;curCh='';location.hash='chat';renderAll();route()}
+$('#viewEnd').addEventListener('click',()=>{const id=viewAs;viewAs=null;$('#viewBar').hidden=true;document.body.classList.remove('viewas');curCh='';renderAll();location.hash=id?'spieler-'+id:'chat';route()});
 
 /* ---------- Verwaltung ---------- */
 function renderAdmin(){
@@ -1770,7 +1849,7 @@ function checkNotifyGroups(){if(gNotified===null){gNotified=Object.fromEntries(g
   for(const g of groups){if((g.last||0)>(gNotified[g.id]||0)){if(gUnread(g)&&!(dmGroup===g.id&&curView()==='nachrichten'&&!document.hidden))alertUser(`${nameOf(g.lastBy)} in „${g.name}“: ${g.lastText||''}`)}gNotified[g.id]=g.last||0}}
 
 /* ---------- Forum-Kategorien ---------- */
-const visCats=()=>forumCats.filter(c=>isAdmin||!c.roles?.length||c.roles.includes(roleOf(me)?.id));
+const visCats=()=>forumCats.filter(c=>vAdmin()||!c.roles?.length||c.roles.includes(roleOf(viewAs||me)?.id));
 const catTag=id=>{const c=id&&forumCats.find(x=>x.id===id);return c?`<span class="ctag" style="--cc:${esc(c.color||'var(--field)')}">${esc(c.name)}</span> `:''};
 function renderCatbar(){const vc=visCats(),na=canArch()?threads.filter(t=>t.archived).length:0;if(curCat&&curCat!=='__arch'&&!vc.find(c=>c.id===curCat))curCat='';if(curCat==='__arch'&&!na)curCat='';
   $('#catbar').hidden=!vc.length&&!na;
@@ -1838,7 +1917,7 @@ function renderProfile(){
     ${(p.plats||[]).length?`<div><div class="meta">Plattformen</div>${esc(p.plats.join(' · '))}</div>`:''}
     ${p.handle?`<div><div class="meta">Discord / Steam / PSN</div>${esc(p.handle)}</div>`:''}
     <div class="kpis pk">${[[mc,'Nachrichten'],[rc,'Reaktionen bekommen'],[tc,'Forenthemen'],[ec,'Events dabei']].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
-    <div class="bar">${id===me?'<a class="btnlink" href="#profil">Profil bearbeiten</a>':''}${can('dm')&&id!==me?`<button type="button" data-dmto="${esc(id)}">Nachricht senden</button>`:''}${id!==me&&me?`<button type="button" class="ghost" data-mute="${esc(id)}">${isMutedU(id)?'Stumm aufheben':'Stummschalten'}</button>`:''}${toBtn(id)}${warnBtn(id)}${rmBtn(id)}</div>${toInfo(id)}${warnSection(id)}${notesSection(id)}</div>`;
+    <div class="bar">${id===me?'<a class="btnlink" href="#profil">Profil bearbeiten</a>':''}${can('dm')&&id!==me?`<button type="button" data-dmto="${esc(id)}">Nachricht senden</button>`:''}${id!==me&&me?`<button type="button" class="ghost" data-mute="${esc(id)}">${isMutedU(id)?'Stumm aufheben':'Stummschalten'}</button>`:''}${toBtn(id)}${warnBtn(id)}${rmBtn(id)}</div>${isAdmin&&!viewAs&&id!==me?`<div class="bar"><button type="button" class="ghost sm" data-editprof="${esc(id)}">✏️ Profil bearbeiten</button><button type="button" class="ghost sm" data-viewas="${esc(id)}">👁 Seite als ${esc(p.tag)} ansehen</button></div>`:''}${toInfo(id)}${warnSection(id)}${notesSection(id)}</div>`;
 }
 $('#profBack').addEventListener('click',()=>{history.length>1?history.back():location.hash='mitglieder'});
 document.addEventListener('click',e=>{const pf=e.target.closest('[data-prof]');if(!pf||pf.closest('button,a,label,#gate,#pAv,#who,#profView,.gme'))return;if(!can('members_view')&&pf.dataset.prof!==me)return;location.hash='spieler-'+pf.dataset.prof});
@@ -2380,7 +2459,7 @@ route();
 async function start(sess){
   const timer=setTimeout(()=>status('Das Laden dauert länger als gedacht …'),10000);
   try{
-    me=sess.user.id;db={doc:sbDoc,collection:sbCollection};assets=sbAssets;
+    me=sess.user.id;authUser=sess.user;renderPw();db={doc:sbDoc,collection:sbCollection};assets=sbAssets;
     user={id:async()=>me,profiles:async()=>({})};
     const {data:own}=await sb.rpc('claim_owner');isOwner=!!own;
     let inv='';try{inv=localStorage.getItem('sh-invite')||''}catch(_){}
@@ -2588,6 +2667,13 @@ form.send[hidden],#dmForm[hidden],#replyForm[hidden]{display:none!important}
 .chtop .more .mmenu{min-width:230px}
 #chGear{flex:none;font-size:17px}
 .dmsched{margin:0 12px 6px;padding:6px 10px;background:var(--bg);border-radius:10px;font-size:13px}
+</style>
+<style id="batch10">
+#viewBar{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#c99a00;color:#1a1300;font-size:14px}
+#viewBar[hidden]{display:none}
+#viewBar .meta{color:inherit;opacity:.8}
+#viewBar button{min-height:32px;background:#1a1300;color:#fff}
+#v-profil.other > :not(.fhead):not(#pForm){display:none!important}
 </style>
 <style id="batch7">
 #thPanel{position:fixed;top:12px;right:12px;bottom:12px;width:min(420px,calc(100vw - 24px));z-index:50;display:grid;grid-template-rows:auto auto 1fr auto;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35)}
