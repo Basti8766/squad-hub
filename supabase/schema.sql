@@ -67,7 +67,7 @@ language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}},
     {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true}},
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true}}
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true}}
   ]}'::jsonb
 $$;
 
@@ -282,6 +282,9 @@ begin
       end if;
     elsif k = 'pinned' then
       if not private.has_perm('pin') then raise exception 'Keine Berechtigung zum Anpinnen'; end if;
+    elsif k in ('text', 'body', 'title', 'edited', 'editedBy') and s1 in ('chat', 'threads') then
+      if not private.has_perm('edit_others') then raise exception 'Keine Berechtigung, fremde Beiträge zu bearbeiten'; end if;
+      if k = 'editedBy' and new.data->>'editedBy' is distinct from u then raise exception 'editedBy muss die eigene Kennung sein'; end if;
     elsif k = 'poll' then
       if not private.has_perm('moderate')
          or (new.data->'poll') - 'end' is distinct from (old.data->'poll') - 'end' then
@@ -310,10 +313,22 @@ begin
   return new;
 end $$;
 
+-- Wird ein Forenthema gelöscht, verschwinden auch seine Antworten
+create or replace function private.docs_after_delete() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.path ~ '^threads/[^/]+$' then
+    delete from public.docs where parent = old.path || '/replies';
+  end if;
+  return old;
+end $$;
+
 drop trigger if exists docs_bi on public.docs;
 create trigger docs_bi before insert on public.docs for each row execute function private.docs_before_insert();
 drop trigger if exists docs_bu on public.docs;
 create trigger docs_bu before update on public.docs for each row execute function private.docs_before_update();
+drop trigger if exists docs_ad on public.docs;
+create trigger docs_ad after delete on public.docs for each row execute function private.docs_after_delete();
 
 -- ---------- Row Level Security ----------
 alter table public.docs enable row level security;
