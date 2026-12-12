@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squad Hub</title>
+<meta name="description" content="Squad Hub – Lobby, Chat, Forum und Kalender für unsere Gaming-Crew.">
+<meta name="theme-color" content="#0f3d3e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#0b1f20);--panel:light-dark(#ffffff,#123334);--line:light-dark(#cfdcda,#1f4a4b);--ink:light-dark(#0b1f20,#eaf4f2);--mute:light-dark(#4b6463,#9db8b5);--field:#0f3d3e;--acc:#ff3d7f;--on:#2bd46a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Russo One",Inter,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;background:var(--acc);color:#fff;font-weight:700}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#gate{position:fixed;inset:0;z-index:50;background:var(--field);color:#eaf4f2;display:grid;place-items:center;padding:24px 16px;overflow:auto}
+#gate[hidden]{display:none}
+.gbox{width:min(100%,440px);display:grid;gap:18px;justify-items:center;text-align:center}
+.gbox h2{font-size:clamp(34px,9vw,52px);color:#fff}
+.gbox p{margin:0;color:#cfe3e0;max-width:34ch}
+.gbox form{display:grid;gap:10px;width:100%}
+.gbox input{background:#0b2a2b;color:#fff;border-color:#2c6667;text-align:center}
+.gbox button{width:100%;min-height:52px;font-size:17px}
+.gme{display:flex;gap:12px;align-items:center;background:#0b2a2b;border-radius:14px;padding:12px 16px;width:100%}
+.gme b{font-size:18px;color:#fff}
+.gsmall{font-size:13px;color:#9db8b5}
+.gsmall a,.glink{color:#fff;font-weight:600}
+.glink{background:none;min-height:36px;padding:0 4px;font-size:14px;text-decoration:underline;width:auto!important}
+.gor{display:flex;align-items:center;gap:10px;width:100%;color:#9db8b5;font-size:13px}
+.gor::before,.gor::after{content:"";flex:1;height:1px;background:#2c6667}
+.gbox .oauth{background:#0b2a2b;border:1px solid #2c6667;display:flex;align-items:center;justify-content:center;gap:10px}
+.gerr{color:#ffb3c9;font-size:14px;min-height:20px;margin:0}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid #2c6667;border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+</style>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="gbox">
+    <svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true"><rect x="6" y="22" width="138" height="72" rx="36" fill="#ff3d7f"/><rect x="34" y="51" width="30" height="12" rx="3" fill="#fff"/><rect x="43" y="42" width="12" height="30" rx="3" fill="#fff"/><circle cx="102" cy="48" r="7" fill="#fff"/><circle cx="116" cy="64" r="7" fill="#fff"/><rect x="62" y="10" width="26" height="14" rx="5" fill="#ff3d7f"/></svg>
+    <h2 id="gTitle">Squad Hub</h2>
+    <div id="gBody" style="display:grid;gap:14px;justify-items:center;width:100%"><div class="spin" role="status" aria-label="Anmeldung wird geprüft"></div><p>Anmeldung wird geprüft …</p></div>
+  </div>
+</div>
+
+<style>
+header{background:var(--field);color:#eaf4f2}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;padding-bottom:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+header h1{font-size:clamp(26px,6vw,40px);color:#fff}
+.who{display:flex;align-items:center;gap:10px;font-size:14px;color:#cfe3e0}
+.onl{display:inline-flex;align-items:center;gap:6px;background:#0b2a2b;border-radius:99px;padding:4px 12px;font-weight:600;color:#fff;text-decoration:none}
+.hbtn{display:inline-flex;align-items:center;gap:6px;background:#0b2a2b;color:#fff;border-radius:99px;min-height:34px;padding:0 12px;font-size:14px;font-weight:600}
+.hbtn[hidden]{display:none}
+.onl::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--on)}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;color:#cfe3e0;text-decoration:none;padding:12px 14px;border-radius:12px 12px 0 0;font-weight:600;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a[hidden]{display:none}
+.ndot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:2px}
+.ndot.n{width:auto;height:auto;min-width:20px;padding:0 6px;font-size:12px;color:#fff;line-height:20px;text-align:center;border-radius:99px}
+.ndot[hidden]{display:none}
+#rem{background:var(--on);color:#06220f}
+#rem[hidden]{display:none}
+#rem .wrap{display:flex;gap:12px;align-items:center;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+#remText{flex:1 1 200px}
+#rem a{color:#06220f;font-weight:700}
+#rem button{background:transparent;border:1px solid #06220f55;color:#06220f;min-height:36px;padding:0 12px}
+#ann{background:var(--acc);color:#fff}
+#ann[hidden]{display:none}
+#ann .wrap{display:flex;gap:12px;align-items:center;padding-top:10px;padding-bottom:10px}
+#ann b{flex:none}
+#annText{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+#ann button{background:transparent;border:1px solid #ffffff88;min-height:36px;padding:0 12px;flex:none}
+#status{font-size:14px;color:var(--mute);padding:10px 0 0;margin:0}
+#status:empty{display:none}
+</style>
+<header>
+  <div class="wrap top">
+    <div class="logo">
+      <svg width="44" height="44" viewBox="0 0 46 46" aria-hidden="true"><rect x="2" y="10" width="42" height="26" rx="13" fill="#ff3d7f"/><rect x="11" y="20" width="10" height="4" rx="1" fill="#fff"/><rect x="14" y="17" width="4" height="10" rx="1" fill="#fff"/><circle cx="31" cy="19" r="2.6" fill="#fff"/><circle cx="35" cy="25" r="2.6" fill="#fff"/></svg>
+      <h1>Squad Hub</h1>
+    </div>
+    <div class="who"><button type="button" class="hbtn" id="installBtn" hidden>Als App installieren</button><button type="button" class="hbtn" id="themeBtn" aria-label="Design wechseln"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span id="themeL">Auto</span></button><a class="onl" href="#mitglieder" id="onl">1 online</a><button type="button" class="hbtn" id="logoutBtn" hidden>Abmelden</button><span id="who" style="display:flex;gap:8px;align-items:center"></span></div>
+  </div>
+  <nav class="wrap" id="nav">
+    <a href="#chat">Chat<span class="ndot" id="chatDot" hidden></span><span class="ndot n" id="mentDot" hidden></span></a>
+    <a href="#forum">Forum<span class="ndot" id="forumDot" hidden></span></a>
+    <a href="#nachrichten">Nachrichten<span class="ndot n" id="dmDot" hidden></span></a>
+    <a href="#kalender">Kalender</a>
+    <a href="#mitglieder">Mitglieder</a>
+    <a href="#statistik" id="navStats">Statistik</a>
+    <a href="#profil">Mein Profil</a>
+    <a href="#regeln" id="navRules" hidden>Regeln</a>
+    <a href="#verwaltung" id="navAdmin" hidden>Verwaltung<span class="ndot n" id="repDot" hidden></span></a>
+  </nav>
+</header>
+<div id="ann" role="status"><div class="wrap"><b>Ankündigung</b><span id="annText"></span><button type="button" id="annClose">Schließen</button></div></div>
+<div id="rem" role="status" hidden><div class="wrap"><b>Erinnerung</b><span id="remText"></span><a href="#kalender" id="remGo">Zum Termin</a><button type="button" id="remClose">Ausblenden</button></div></div>
+<div class="wrap"><p id="status">Lade die Lobby …</p></div>
+
+<style>
+main section{padding:16px 0 48px}
+main section[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.avw{position:relative;display:inline-flex;flex:none}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;object-fit:cover}
+.av.big{width:64px;height:64px;font-size:24px}
+.avw.on::after{content:"";position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:var(--on);border:2px solid var(--panel)}
+.meta{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);text-align:center;padding:28px 12px;margin:0}
+.del{background:none;color:var(--mute);min-height:32px;padding:0 6px;font-weight:600;font-size:13px}
+.locked{padding:28px 16px;text-align:center;color:var(--mute);margin:0}
+.locked[hidden]{display:none}
+.rb{display:inline-block;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;vertical-align:1px}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.fhead h2{font-size:clamp(24px,5vw,34px)}
+.pic{display:block;max-width:min(100%,360px);max-height:300px;border-radius:10px;margin-top:6px;cursor:zoom-in;object-fit:cover}
+.acts{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px}
+.rx{min-height:30px;padding:0 9px;border-radius:99px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:14px}
+.rx.me{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.pick{display:inline-flex;gap:4px;flex-wrap:wrap}
+.pick[hidden]{display:none}
+.ibtn{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);cursor:pointer;color:var(--ink)}
+.ibtn[hidden]{display:none}
+.att{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.att[hidden]{display:none}
+.pinned{background:color-mix(in srgb,var(--acc) 12%,var(--panel));border-bottom:1px solid var(--line);padding:8px 14px;display:grid;gap:4px;font-size:14px;border-radius:16px 16px 0 0}
+.pinned[hidden]{display:none}
+.pinned button{background:none;color:var(--ink);min-height:30px;padding:0;text-align:start;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pintag{font-size:12px;font-weight:700;color:var(--acc)}
+</style>
+<main class="wrap">
+
+<style>
+.chbar{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.chp{flex:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);min-height:40px;border-radius:99px}
+.chp.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.hint{background:var(--acc);color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+.hint a{color:#fff;font-weight:700}
+.hint[hidden]{display:none}
+#log{height:min(60vh,600px);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;gap:10px;align-items:flex-start}
+.msg .bub{background:var(--bg);border-radius:4px 14px 14px 14px;padding:8px 12px;max-width:100%}
+.msg.mine{flex-direction:row-reverse}
+.msg.mine .bub{border-radius:14px 4px 14px 14px;background:color-mix(in srgb,var(--acc) 16%,var(--bg))}
+.msg.hl .bub{outline:3px solid var(--acc)}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.send input[type=text],.send textarea{flex:1 1 180px;width:auto}
+#typing{min-height:22px;padding:0 14px;font-size:13px;color:var(--mute)}
+.poll{display:grid;gap:6px;margin-top:6px;min-width:min(260px,62vw)}
+.popt{position:relative;overflow:hidden;background:var(--panel);color:var(--ink);border:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;text-align:start;font-weight:600;min-height:42px;padding:0 12px}
+.popt.me{border-color:var(--acc)}
+.pbar{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.pl,.pc{position:relative}
+.pc{font-size:13px;color:var(--mute);flex:none}
+.sres{display:block;width:100%;text-align:start;background:var(--bg);color:var(--ink);font-weight:400;padding:10px 12px;min-height:44px}
+.edited{font-style:italic}
+.cnt{flex:none;display:inline-block;background:var(--acc);color:#fff;border-radius:99px;min-width:22px;padding:0 7px;font-size:12px;font-weight:700;text-align:center;line-height:22px}
+.chp.on .cnt{background:#fff;color:var(--acc)}
+#pollForm{border-top:1px solid var(--line);margin:0;border-radius:0}
+.ment{color:var(--acc);font-weight:700}
+.ment.me{background:var(--acc);color:#fff;border-radius:5px;padding:0 4px}
+.msg.mentme .bub{box-shadow:inset 4px 0 0 var(--acc)}
+.quote{display:block;width:100%;text-align:start;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);border-left:3px solid var(--acc);border-radius:6px;min-height:0;padding:4px 8px;font-weight:400;font-size:13px;margin:4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.popt:disabled{opacity:1;cursor:default}
+.popt.win{border-color:var(--on);border-width:2px}
+.pend{color:var(--acc);font-weight:700}
+.mutedmsg{align-self:stretch}
+.mutedmsg button{background:none;color:var(--mute);font-weight:600;font-size:13px;min-height:32px;padding:0;text-align:start}
+.rep{padding:14px;display:grid;gap:8px}
+.rep.done{opacity:.6}
+.rep q{display:block;background:var(--bg);border-radius:8px;padding:8px 10px;quotes:none;overflow-wrap:anywhere}
+.sys{align-self:center;text-align:center;background:color-mix(in srgb,var(--on) 18%,var(--panel));border-radius:12px;padding:8px 14px;font-weight:600;max-width:100%}
+.sys .acts{justify-content:center}
+#replyBar{flex-basis:100%;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);border-left:3px solid var(--acc);padding-left:8px}
+#replyBar[hidden]{display:none}
+#replyBar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mentBox{position:absolute;left:12px;right:12px;bottom:calc(100% - 4px);z-index:6;display:grid;padding:4px;max-height:240px;overflow:auto}
+#mentBox[hidden]{display:none}
+#mentBox button{background:none;color:var(--ink);display:flex;gap:10px;align-items:center;text-align:start;font-weight:600;padding:4px 8px}
+</style>
+<section id="v-chat">
+  <p class="hint" id="hintProfile" hidden>Leg zuerst dein <a href="#profil">Spielerprofil</a> an, damit die anderen sehen, wer schreibt.</p>
+  <p class="card locked" id="lkChat" hidden>Deine Rolle hat keinen Zugriff auf den Chat.</p>
+  <div id="chatWrap">
+    <div style="display:flex;gap:8px;margin-bottom:10px"><input type="search" id="chatSearch" placeholder="Im Chat suchen …" aria-label="Im Chat suchen"><button type="button" class="ghost" id="muteCh" style="flex:none">Kanal stummschalten</button></div>
+    <div class="chbar" id="chbar"></div>
+    <div class="card">
+      <div class="pinned" id="pinned" hidden></div>
+      <div id="log"><p class="empty">Noch keine Nachrichten. Sag Hallo!</p></div>
+      <div id="typing" aria-live="polite"></div>
+      <form id="pollForm" class="newt" hidden>
+        <input id="pollQ" maxlength="140" placeholder="Frage, z. B. „Was zocken wir Freitag?“" aria-label="Frage" required>
+        <div id="pollOpts" style="display:grid;gap:8px"><input data-po maxlength="80" placeholder="Option 1" aria-label="Option 1"><input data-po maxlength="80" placeholder="Option 2" aria-label="Option 2"></div>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px">Endet<select id="pollDur" style="width:auto"><option value="0">Kein Ende</option><option value="3600000">nach 1 Stunde</option><option value="86400000" selected>nach 24 Stunden</option><option value="259200000">nach 3 Tagen</option><option value="604800000">nach 1 Woche</option></select></label>
+        <div class="bar"><button type="button" class="ghost" id="pollAdd">+ Option</button><button>Umfrage starten</button><button type="button" class="ghost" id="pollCancel">Abbrechen</button><span class="smsg" id="pollMsg"></span></div>
+      </form>
+      <form class="send" id="chatForm" style="position:relative">
+        <div class="card" id="mentBox" hidden></div>
+        <div id="replyBar" hidden><span id="replyText"></span><button type="button" class="del" id="replyX">abbrechen</button></div>
+        <label class="ibtn" id="chatImgL" title="Bild anhängen" hidden><input type="file" accept="image/*" id="chatImg" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><span style="position:absolute;width:1px;height:1px;overflow:hidden">Bild anhängen</span></label>
+        <button type="button" class="ibtn ghost" id="pollBtn" title="Umfrage erstellen" aria-label="Umfrage erstellen" hidden style="padding:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></button>
+        <input type="text" id="chatIn" maxlength="800" placeholder="Nachricht …" autocomplete="off" aria-label="Nachricht">
+        <button id="chatSend">Senden</button>
+        <span class="att" id="chatAtt" hidden><span id="chatAttN"></span><button type="button" class="del" data-unatt="chat">entfernen</button></span>
+      </form>
+    </div>
+  </div>
+</section>
+
+<style>
+.threads{display:grid;gap:10px}
+.thread{display:flex;gap:12px;align-items:center;padding:14px;text-decoration:none;color:inherit}
+.thread h3{font-family:Inter,sans-serif;font-weight:700;font-size:17px}
+.newt{padding:16px;display:grid;gap:10px;margin-bottom:14px}
+.newt[hidden]{display:none}
+.post{padding:16px;display:flex;gap:12px;align-items:flex-start}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px}
+.replies{display:grid;gap:10px;margin:12px 0}
+.op{border-left:6px solid var(--acc)}
+#tTitle{font-size:clamp(24px,5vw,36px);margin:6px 0 14px}
+</style>
+<section id="v-forum" hidden>
+  <p class="card locked" id="lkForum" hidden>Deine Rolle hat keinen Zugriff auf das Forum.</p>
+  <div id="forumList">
+    <div class="fhead"><h2>Forum</h2><button id="newBtn">Neues Thema</button></div>
+    <input type="search" id="forumSearch" placeholder="Themen durchsuchen …" aria-label="Themen durchsuchen" style="margin-bottom:12px">
+    <form class="card newt" id="newForm" hidden>
+      <input id="ntTitle" maxlength="120" placeholder="Titel, z. B. „Wer zockt Freitag?“" required aria-label="Titel">
+      <textarea id="ntBody" rows="4" maxlength="4000" placeholder="Worum geht's?" aria-label="Text"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label class="ibtn" id="ntImgL" title="Bild anhängen" hidden><input type="file" accept="image/*" id="ntImg" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></label>
+        <span class="att" id="ntAtt" hidden><span id="ntAttN"></span><button type="button" class="del" data-unatt="nt">entfernen</button></span>
+        <button>Veröffentlichen</button><button type="button" class="ghost" id="ntCancel">Abbrechen</button>
+      </div>
+    </form>
+    <div class="threads" id="threads"><p class="empty">Noch keine Themen.</p></div>
+  </div>
+  <div id="forumThread" hidden>
+    <a href="#forum" style="color:var(--mute)">← Alle Themen</a>
+    <h2 id="tTitle"></h2>
+    <div id="tOp"></div>
+    <div class="replies" id="replies"></div>
+    <form class="card send" id="replyForm">
+      <label class="ibtn" id="rpImgL" title="Bild anhängen" hidden><input type="file" accept="image/*" id="rpImg" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></label>
+      <textarea id="replyIn" rows="2" maxlength="4000" placeholder="Antworten …" aria-label="Antwort"></textarea>
+      <button>Antworten</button>
+      <span class="att" id="rpAtt" hidden><span id="rpAttN"></span><button type="button" class="del" data-unatt="rp">entfernen</button></span>
+    </form>
+  </div>
+</section>
+
+<style>
+.dmwrap{display:grid;gap:10px}
+.conv{display:flex;gap:12px;align-items:center;padding:12px 14px;width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;text-align:start;font-weight:400;min-height:64px}
+.conv b{display:block}
+.conv .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dmLog{height:min(55vh,560px);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+#dmNewBar[hidden],#dmConv[hidden]{display:none}
+</style>
+<section id="v-nachrichten" hidden>
+  <p class="card locked" id="lkDm" hidden>Leg zuerst ein Profil an, um Direktnachrichten zu nutzen.</p>
+  <div id="dmHome">
+    <div class="fhead"><h2>Nachrichten</h2></div>
+    <div id="dmNewBar" style="margin-bottom:12px"><select id="dmNew" aria-label="Neue Nachricht an"></select></div>
+    <div class="dmwrap" id="dmList"></div>
+    <p class="meta" style="margin-top:14px">Direktnachrichten können nur Absender und Empfänger lesen.</p>
+  </div>
+  <div id="dmConv" hidden>
+    <button type="button" class="ghost" id="dmBack" style="margin-bottom:10px">← Alle Nachrichten</button>
+    <div class="card">
+      <div style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)" id="dmHead"></div>
+      <div id="dmLog"></div>
+      <form class="send" id="dmForm"><input type="text" id="dmIn" maxlength="800" placeholder="Nachricht …" autocomplete="off" aria-label="Direktnachricht"><button>Senden</button></form>
+    </div>
+  </div>
+</section>
+
+<style>
+.cal{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:900px){.cal{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.calbox{padding:14px}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calnav h3{font-size:22px;text-transform:capitalize}
+.calnav button{min-width:44px;padding:0}
+.wd,.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.wd span{font-size:12px;color:var(--mute);font-weight:600}
+.day{position:relative;background:var(--bg);color:var(--ink);border:1px solid transparent;min-height:46px;padding:0;font-weight:600;border-radius:10px}
+.day.today{border-color:var(--acc)}
+.day.sel{background:var(--acc);color:#fff}
+.day i{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);min-width:7px;height:7px;border-radius:99px;background:var(--acc);font-size:0}
+.day.sel i{background:#fff}
+.evs{display:grid;gap:10px}
+.ev{display:flex;gap:14px;padding:14px;align-items:flex-start}
+.evd{flex:none;width:58px;border-radius:12px;background:var(--field);color:#fff;text-align:center;padding:8px 0;display:grid}
+.evd b{font-family:"Russo One",sans-serif;font-size:24px;line-height:1}
+.evd span{font-size:12px;text-transform:uppercase}
+.ev h3{font-family:Inter,sans-serif;font-weight:700;font-size:18px}
+.rsvp{display:flex;gap:6px;flex-wrap:wrap}
+.rsvp button{background:var(--bg);color:var(--ink);border:1px solid var(--line);min-height:38px;padding:0 12px}
+.rsvp button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.avs{display:flex;gap:4px;flex-wrap:wrap}
+.avs .av{width:30px;height:30px;font-size:12px}
+.evf{padding:16px;display:grid;gap:10px;margin-bottom:14px}
+.evf[hidden]{display:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+</style>
+<section id="v-kalender" hidden>
+  <p class="card locked" id="lkCal" hidden>Deine Rolle hat keinen Zugriff auf den Kalender.</p>
+  <div id="calWrap">
+    <div class="fhead"><h2>Kalender</h2><button id="evBtn">Neuer Termin</button></div>
+    <form class="card evf" id="evForm" hidden>
+      <input id="evTitle" maxlength="80" required placeholder="Titel, z. B. „Valorant-Abend“" aria-label="Titel">
+      <div class="two"><input type="date" id="evDate" required aria-label="Datum"><input type="time" id="evTime" value="20:00" required aria-label="Uhrzeit"></div>
+      <div class="two"><input id="evGame" maxlength="60" placeholder="Spiel (optional)" aria-label="Spiel"><select id="evRep" aria-label="Wiederholung"><option value="">Einmalig</option><option value="w">Jede Woche</option><option value="2w">Alle 2 Wochen</option><option value="m">Jeden Monat</option></select></div>
+      <textarea id="evDesc" rows="2" maxlength="600" placeholder="Details (optional)" aria-label="Details"></textarea>
+      <div style="display:flex;gap:8px"><button>Termin speichern</button><button type="button" class="ghost" id="evCancel">Abbrechen</button></div>
+    </form>
+    <div class="cal">
+      <div class="card calbox">
+        <div class="calnav"><button type="button" class="ghost" id="calPrev" aria-label="Vorheriger Monat">‹</button><h3 id="calTitle"></h3><button type="button" class="ghost" id="calNext" aria-label="Nächster Monat">›</button></div>
+        <div class="wd"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+        <div class="grid7" id="calGrid" style="margin-top:4px"></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h3 id="calListTitle" style="font-size:20px">Kommende Termine</h3><button type="button" class="ghost" id="calAll" hidden>Alle zeigen</button></div>
+        <div class="evs" id="calList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.pcard{padding:16px;display:grid;gap:10px;align-content:start}
+.pcard .row{display:flex;gap:12px;align-items:center}
+.pcard h3{font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px}
+.playing{font-size:14px;font-weight:600;color:var(--on)}
+.away{font-size:14px;font-weight:600;color:#c27c00}
+.avw.away::after{content:"";position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:#f2b100;border:2px solid var(--panel)}
+.subh{font-size:15px;font-family:Inter,sans-serif;font-weight:700;color:var(--mute);margin:18px 0 10px}
+</style>
+<section id="v-mitglieder" hidden>
+  <p class="card locked" id="lkMembers" hidden>Deine Rolle darf die Mitgliederliste nicht sehen.</p>
+  <div id="membersWrap">
+    <div class="fhead"><h2>Die Crew</h2><span class="meta" id="count"></span></div>
+    <div id="members"><p class="empty">Noch hat niemand ein Profil angelegt.</p></div>
+  </div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--field);color:#fff;border-radius:16px;padding:14px 16px}
+.kpi b{display:block;font-family:"Russo One",sans-serif;font-size:34px;line-height:1.1}
+.kpi span{font-size:14px;color:#cfe3e0}
+.sbox{padding:16px}
+.sbox h3{font-family:Inter,sans-serif;font-weight:700;font-size:17px;margin-bottom:10px}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
+.srow .av{width:30px;height:30px;font-size:12px}
+.sbar{height:10px;border-radius:99px;background:var(--acc)}
+.sname{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rulesbox{white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;background:#0b2a2b;border-radius:12px;padding:14px;max-height:45vh;overflow:auto;width:100%;color:#eaf4f2}
+</style>
+<section id="v-statistik" hidden>
+  <p class="card locked" id="lkStats" hidden>Deine Rolle darf die Statistik nicht sehen.</p>
+  <div id="statsWrap">
+    <div class="fhead"><h2>Statistik</h2></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="stats" id="stats"></div>
+    <p class="meta" style="margin-top:12px">Nachrichten und Reaktionen zählen aus den letzten 1000 Chat-Nachrichten.</p>
+  </div>
+</section>
+<section id="v-regeln" hidden>
+  <div class="fhead"><h2>Crew-Regeln</h2></div>
+  <div class="card" style="padding:18px;max-width:760px"><div id="rulesView" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><p class="meta" id="rulesMeta" style="margin:14px 0 0"></p></div>
+</section>
+
+<style>
+.pform{padding:18px;display:grid;gap:14px;max-width:640px}
+.pform label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.plats{display:flex;flex-wrap:wrap;gap:8px}
+.plats label{display:flex;align-items:center;gap:6px;font-weight:400;border:1px solid var(--line);border-radius:99px;padding:6px 12px;min-height:44px}
+.plats input{width:auto}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:var(--ink)}
+.upl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);cursor:pointer;font-weight:600}
+#saved{color:var(--mute);font-size:14px}
+</style>
+<section id="v-profil" hidden>
+  <div class="fhead"><h2>Mein Profil</h2></div>
+  <form class="card pform" id="pForm">
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <span id="pAv"></span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="pAvCtl">
+        <label class="upl" id="pAvUp">Profilbild hochladen<input type="file" accept="image/*" id="pAvIn" hidden></label>
+        <button type="button" class="ghost" id="pAvDel" hidden>Bild entfernen</button>
+      </div>
+      <span class="meta" id="pAvMsg"></span>
+    </div>
+    <label>Gamertag *<input id="pTag" maxlength="24" required placeholder="z. B. NightOwl"></label>
+    <label>Spielt gerade<input id="pPlaying" maxlength="60" placeholder="z. B. Minecraft – Survival-Welt"></label>
+    <div class="two"><label>Abwesend (optional)<input id="pAway" maxlength="60" placeholder="z. B. Urlaub"></label><label>Abwesend bis<input type="date" id="pAwayUntil"></label></div>
+    <label>Vollständiger Name<input id="pName" maxlength="60" placeholder="Vor- und Nachname"></label>
+    <label>Lieblingsspiele<input id="pGames" maxlength="200" placeholder="Mit Komma trennen, z. B. Valorant, Minecraft"></label>
+    <div><b style="font-size:15px">Plattformen</b><div class="plats" id="pPlats"></div></div>
+    <label>Discord / Steam / PSN<input id="pHandle" maxlength="60" placeholder="Wo man dich findet"></label>
+    <label>Über mich<textarea id="pBio" rows="3" maxlength="400"></textarea></label>
+    <div><b style="font-size:15px">Farbe (wenn kein Bild)</b><div class="colors" id="pColors"></div></div>
+    <div style="display:flex;gap:12px;align-items:center"><button>Profil speichern</button><span id="saved"></span></div>
+  </form>
+  <div class="card" style="padding:16px;margin-top:14px;max-width:640px;display:grid;gap:10px"><b>Stummgeschaltet</b><p class="meta" style="margin:0">Stumme Kanäle zählen nicht mehr als ungelesen. Nachrichten stummer Personen werden eingeklappt.</p><div class="assign" id="muteList"></div></div>
+  <div class="card" id="notifBox" hidden style="padding:16px;margin-top:14px;max-width:640px;display:grid;gap:10px"><b>Benachrichtigungen</b><p class="meta" style="margin:0">Der Browser meldet sich, wenn dich jemand erwähnt oder dir schreibt, solange Squad Hub in einem Tab geöffnet ist.</p><div class="bar"><button type="button" id="notifBtn">Benachrichtigungen aktivieren</button><span class="smsg" id="notifMsg"></span></div></div>
+</section>
+
+<style>
+.admin{display:grid;gap:30px}
+.admin h3{font-size:22px;margin-bottom:10px}
+.admin [hidden]{display:none}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.rcard{padding:14px;display:grid;gap:10px;border-top:6px solid var(--c,#6b8583)}
+.rcard .row{display:flex;gap:8px;align-items:center}
+.rcard input[type=color]{width:48px;height:44px;padding:2px;flex:none}
+.perms{display:grid;gap:0}
+.perms label{display:flex;gap:10px;align-items:center;min-height:38px;font-size:15px}
+.perms input{width:20px;height:20px;flex:none}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar select{width:auto}
+.assign{display:grid;gap:8px}
+.arow{display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap}
+.arow b{flex:1}
+.arow select{width:auto;max-width:55%}
+.smsg{color:var(--mute);font-size:14px}
+.lrow{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+#logList{padding:4px 16px;max-height:480px;overflow:auto}
+</style>
+<section id="v-verwaltung" hidden>
+  <div class="admin">
+    <div id="secReports">
+      <div class="fhead"><h3 style="margin:0">Meldungen</h3><label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="repShowDone" style="width:20px;height:20px">Erledigte zeigen</label></div>
+      <div class="assign" id="repList"></div>
+    </div>
+    <div id="secAnn">
+      <h3>Ankündigung</h3>
+      <div class="card" style="padding:14px;display:grid;gap:10px">
+        <textarea id="annIn" rows="2" maxlength="300" placeholder="z. B. Turnier am Samstag um 18 Uhr!" aria-label="Ankündigung"></textarea>
+        <div class="bar"><button type="button" id="annPub">Veröffentlichen</button><button type="button" class="ghost" id="annDel">Ankündigung entfernen</button><span class="smsg" id="annMsg"></span></div>
+      </div>
+    </div>
+    <div id="secWelcome">
+      <h3>Willkommensnachricht</h3>
+      <div class="card" style="padding:14px;display:grid;gap:10px">
+        <label style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" id="welOn" style="width:20px;height:20px"> Neue Mitglieder automatisch im Chat begrüßen</label>
+        <input id="welText" maxlength="160" aria-label="Willkommenstext" placeholder="Willkommen in der Crew, {name}!">
+        <p class="meta" style="margin:0">{name} wird durch den Gamertag ersetzt.</p>
+        <div class="bar"><button type="button" id="welSave">Speichern</button><span class="smsg" id="welMsg"></span></div>
+      </div>
+    </div>
+    <div id="secRules">
+      <h3>Crew-Regeln</h3>
+      <div class="card" style="padding:14px;display:grid;gap:10px">
+        <textarea id="rulesIn" rows="7" maxlength="4000" aria-label="Regeln" placeholder="1. Respektvoll bleiben&#10;2. Kein Spam&#10;3. …"></textarea>
+        <p class="meta" style="margin:0">Nach jeder Änderung müssen alle Mitglieder die Regeln beim nächsten Besuch erneut bestätigen.</p>
+        <div class="bar"><button type="button" id="rulesSave">Regeln veröffentlichen</button><button type="button" class="ghost" id="rulesDel">Regeln entfernen</button><span class="smsg" id="rulesMsg"></span></div>
+      </div>
+    </div>
+    <div id="secCh">
+      <div class="fhead"><h3 style="margin:0">Kanäle</h3><button type="button" id="addCh">Neuer Kanal</button></div>
+      <p class="meta" style="margin:0 0 10px">Ohne Häkchen sehen alle den Kanal. Mit Häkchen nur die ausgewählten Rollen.</p>
+      <div class="roles" id="chEdit"></div>
+      <div class="bar" style="margin-top:12px"><button type="button" id="saveCh">Kanäle speichern</button><span class="smsg" id="chMsg"></span></div>
+    </div>
+    <div id="secRoles">
+      <div class="fhead"><h3 style="margin:0">Rollen &amp; Rechte</h3><button type="button" id="addRole">Neue Rolle</button></div>
+      <div class="roles" id="roles"></div>
+      <div class="bar" style="margin-top:14px">
+        <label for="defRole"><b>Standardrolle für neue Mitglieder</b></label>
+        <select id="defRole"></select>
+        <button type="button" id="saveRoles">Rollen speichern</button><span class="smsg" id="aSaved"></span>
+      </div>
+    </div>
+    <div id="secAssign">
+      <h3>Mitglieder freischalten &amp; Rollen</h3>
+      <p class="meta" style="margin:0 0 10px">Neue Leute registrieren sich selbst und warten dann hier. Wähle eine Rolle, um sie freizuschalten. Änderungen gelten sofort.</p>
+      <div style="position:relative;margin-bottom:10px">
+        <input id="pSearch" placeholder="Person suchen (Name) …" autocomplete="off" aria-label="Person suchen">
+        <div class="card" id="pHits" hidden style="position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;max-height:280px;overflow:auto"></div>
+      </div>
+      <div class="assign" id="assign"></div>
+    </div>
+    <div id="secBanned">
+      <h3>Entfernte Mitglieder</h3>
+      <p class="meta" style="margin:0 0 10px">Entfernte Mitglieder können nichts mehr lesen oder schreiben, bis sie wieder aufgenommen werden.</p>
+      <div class="assign" id="bannedList"></div>
+    </div>
+    <div id="secLog">
+      <h3>Protokoll</h3>
+      <div class="card" id="logList"><p class="empty">Noch keine Einträge.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+#lb{position:fixed;inset:0;z-index:60;background:#000c;display:grid;place-items:center;padding:16px;cursor:zoom-out}
+#lb[hidden]{display:none}
+#lb img{max-width:100%;max-height:90vh;border-radius:10px}
+</style>
+<div id="lb" hidden role="dialog" aria-label="Bild"><img id="lbImg" alt="Bild in groß"></div>
+<style>
+#editDlg{position:fixed;inset:0;z-index:60;background:#000a;display:grid;place-items:center;padding:16px}
+#editDlg[hidden]{display:none}
+#editForm{width:min(100%,520px);padding:16px;display:grid;gap:10px}
+</style>
+<style>
+#repDlg{position:fixed;inset:0;z-index:60;background:#000a;display:grid;place-items:center;padding:16px}
+#repDlg[hidden]{display:none}
+</style>
+<div id="repDlg" hidden role="dialog" aria-modal="true" aria-labelledby="repT"><form class="card" id="repForm" style="width:min(100%,480px);padding:16px;display:grid;gap:10px"><h3 id="repT" style="font-size:22px">Beitrag melden</h3><q id="repSnip" class="meta" style="display:block;overflow-wrap:anywhere"></q>
+<select id="repReason" aria-label="Grund"><option>Beleidigung oder Belästigung</option><option>Spam</option><option>Unangemessener Inhalt</option><option>Sonstiges</option></select>
+<textarea id="repNote" rows="3" maxlength="400" placeholder="Was ist los? (optional)" aria-label="Details"></textarea>
+<p class="meta" style="margin:0">Die Meldung geht an alle, die Meldungen bearbeiten dürfen.</p>
+<div class="bar"><button>Melden</button><button type="button" class="ghost" id="repCancel">Abbrechen</button></div></form></div>
+<div id="editDlg" hidden role="dialog" aria-modal="true" aria-labelledby="editT"><form class="card" id="editForm"><h3 id="editT" style="font-size:22px">Bearbeiten</h3><textarea id="editIn" rows="5" maxlength="4000" aria-label="Text"></textarea><div class="bar"><button>Speichern</button><button type="button" class="ghost" id="editCancel">Abbrechen</button></div></form></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const COLORS=['#ff3d7f','#2e9cff','#19b36b','#f28c00','#8a5cf6','#e5484d','#0f3d3e','#c2a400'];
+const PLATS=['PC','PlayStation','Xbox','Switch','Mobile'];
+const EMO=['👍','❤️','😂','🔥','😮','😢'];
+const PERMS=[['chat_read','Chat lesen'],['chat_write','Im Chat schreiben'],['polls','Abstimmungen erstellen'],['dm','Direktnachrichten schreiben'],['react','Reagieren'],['upload_images','Bilder hochladen'],['forum_read','Forum lesen'],['forum_new','Neue Themen erstellen'],['forum_reply','Im Forum antworten'],['events_view','Kalender sehen'],['events_create','Termine erstellen'],['members_view','Mitgliederliste sehen'],['pin','Beiträge anpinnen'],['moderate','Beiträge anderer löschen'],['announce','Ankündigungen schreiben'],['manage_channels','Kanäle verwalten'],['assign_roles','Rollen zuweisen'],['manage_roles','Rollen & Rechte bearbeiten'],['remove_members','Mitglieder entfernen'],['reports','Meldungen bearbeiten'],['manage_rules','Regeln bearbeiten'],['view_log','Protokoll sehen']];
+const ADMIN_PERMS=['reports','manage_rules','announce','manage_channels','assign_roles','manage_roles','remove_members','view_log'];
+const ALL=Object.fromEntries(PERMS.map(p=>[p[0],true]));
+const BASIC={chat_read:true,forum_read:true,events_view:true,members_view:true};
+const MEMBER={...BASIC,chat_write:true,polls:true,dm:true,react:true,upload_images:true,forum_new:true,forum_reply:true,events_create:true};
+const DEFAULT_CFG={def:'member',roles:[{id:'guest',name:'Gast',color:'#6b8583',perms:BASIC},{id:'member',name:'Mitglied',color:'#2e9cff',perms:MEMBER},{id:'mod',name:'Moderator',color:'#19b36b',perms:ALL}]};
+const DEFAULT_CH=[{id:'allgemein',name:'allgemein',roles:[]}];
+
+let db=null,user=null,assets=null,room=null,me=null,isOwner=false,isAdmin=false,adminIds=new Set(),session=null,gMode='login',gMsg='';
+let rawProfiles={},profiles={},banned={},assigns={},cfg=DEFAULT_CFG,channels=DEFAULT_CH,ann=null;
+let msgs=[],threads=[],replies=[],events=[],logs=[],online=new Set(),accNames={};
+let curThread=null,unsubReplies=null,curCh='allgemein',selDay=null;
+let draft=structuredClone(DEFAULT_CFG),draftDirty=false,chDraft=structuredClone(DEFAULT_CH),chDirty=false;
+let formDirty=false,pColor=COLORS[0],pAvatar=null,entered=false,profLoaded=false,gateState='';
+const files={chat:null,nt:null,rp:null};
+const picked=new Set();
+let prefs={mutedCh:[],mutedUsers:[]},revealed=new Set(),reports=[],repPath=null;
+const isMutedU=id=>(prefs.mutedUsers||[]).includes(id),isMutedCh=id=>(prefs.mutedCh||[]).includes(id);
+let rules=null,welcome=null,replyTo=null,desktop=null,notifOk=false,seenMsg=null,seenDm=null;
+const WEL_DEF='Willkommen in der Crew, {name}!';
+let reads={},readsLoaded=false,readsTimer=0,dms=[],dmPeer=null,peers=[],onlineKey='',typingOn=false,typingTimer=0,chatQ='',forumQ='',editPath=null;
+let calMonth=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)})();
+try{curCh=localStorage.getItem('sh-ch')||'allgemein'}catch(_){}
+try{entered=sessionStorage.getItem('sh-entered')==='1'}catch(_){}
+
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):d.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
+const roleOf=id=>{const rid=assigns[id]?.role||cfg.def;return cfg.roles.find(r=>r.id===rid)||null};
+const can=p=>isAdmin||(!!me&&!banned[me]&&!!roleOf(me)?.perms?.[p]);
+const canAdm=()=>ADMIN_PERMS.some(can);
+const isMemberId=id=>adminIds.has(id)||(!!assigns[id]&&!banned[id]);
+const syncProfiles=()=>{profiles={};for(const id in rawProfiles)if(!banned[id]&&isMemberId(id))profiles[id]=rawProfiles[id]};
+const nameOf=id=>rawProfiles[id]?.tag||accNames[id]||'Neuer Spieler';
+const colorOf=id=>rawProfiles[id]?.color||'#6b8583';
+const isAway=p=>!!p&&(p.awayUntil?p.awayUntil>=dk(new Date()):!!p.away);
+const awayTxt=p=>isAway(p)?`Abwesend${p.awayUntil?' bis '+new Date(p.awayUntil+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}):''}${p.away?' – '+p.away:''}`:'';
+const av=(id,big)=>{const p=rawProfiles[id],c=`av${big?' big':''}`;return `<span class="avw${isAway(p)?' away':online.has(id)?' on':''}"${isAway(p)?` title="${esc(awayTxt(p))}"`:''}>${p?.avatar?`<img class="${c}" src="${esc(blobUrl(p.avatar))}" alt="">`:`<span class="${c}" style="background:${esc(colorOf(id))}">${esc(nameOf(id).slice(0,1).toUpperCase())}</span>`}</span>`};
+const badge=id=>{if(adminIds.has(id)&&!assigns[id])return '<span class="rb" style="background:#0f3d3e">Admin</span>';const r=roleOf(id);return r?`<span class="rb" style="background:${esc(r.color)}">${esc(r.name)}</span>`:''};
+const pic=aid=>aid?`<img class="pic" src="${esc(blobUrl(aid))}" alt="Geteiltes Bild" loading="lazy" data-zoom>`:'';
+const status=t=>$('#status').textContent=t||'';
+const docs=s=>s.docs.map(d=>({id:d.id??d.ref?.id,...d.data()}));
+const need=()=>{if(!db||!me){status('Bitte melde dich zuerst an.');return false}return true};
+const fail=e=>{const m=String(e?.message||e||'');console.warn(e);status(/unsupported_type|mime type|not supported/i.test(m)?'Dieses Dateiformat geht nicht. Erlaubt sind PNG, JPG, GIF und WebP.':/exceeded|too large|maximum allowed size/i.test(m)?'Die Datei ist zu groß (höchstens 10 MB).':/row-level security|permission|denied|forbid|JWT/i.test(m)?'Dafür fehlt dir die Berechtigung.':/[äöüß]|Keine Berechtigung|Nur die eigene|Fremde|Umfrage|Autor/.test(m)?m:'Das hat nicht geklappt. Versuch es nochmal.')};
+const log=(act,target,detail)=>{if(db&&me)db.doc('log/'+newId()).set({t:Date.now(),by:me,act,target:target||'',detail:detail||''}).catch(()=>{})};
+const chVisible=c=>isAdmin||!c.roles?.length||c.roles.includes(roleOf(me)?.id);
+const visCh=()=>channels.filter(chVisible);
+
+/* =====================================================
+   Supabase-Anbindung
+   ===================================================== */
+const CFG=window.SQUADHUB_CONFIG||{};
+const sbConfigured=!!(CFG.supabaseUrl&&CFG.supabaseKey&&!/DEIN/i.test(CFG.supabaseUrl+CFG.supabaseKey));
+const sb=sbConfigured&&window.supabase?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{flowType:'pkce',persistSession:true,detectSessionInUrl:true}}):null;
+const parentOf=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+const INSERT_ONLY=/^(log|inbox|reports)\//;
+const watchers=new Set();
+function mkWatcher(key,fetcher,fn,err){const w={...key,t:0,busy:false,again:false,
+  async run(){if(w.busy){w.again=true;return}w.busy=true;try{fn(await fetcher())}catch(e){console.warn(e);err&&err(e)}w.busy=false;if(w.again){w.again=false;w.run()}},
+  schedule(ms=120){clearTimeout(w.t);w.t=setTimeout(()=>w.run(),ms)}};watchers.add(w);w.run();return()=>{watchers.delete(w);clearTimeout(w.t)}}
+function touch(path){const par=parentOf(path);for(const w of watchers)if(w.path===path||w.parent===par)w.schedule()}
+function refreshAll(){for(const w of watchers)w.schedule(200)}
+function sbDoc(path){
+  const get=async()=>{const {data,error}=await sb.from('docs').select('data').eq('path',path).maybeSingle();if(error)throw error;return{exists:!!data,id:path.split('/').pop(),data:()=>data?data.data:undefined}};
+  return{get,
+    async set(v){const row={path,data:v};const {error}=INSERT_ONLY.test(path)?await sb.from('docs').insert(row):await sb.from('docs').upsert(row,{onConflict:'path'});if(error)throw error;touch(path)},
+    async update(v){const {error}=await sb.rpc('merge_doc',{p:path,patch:v});if(error)throw error;touch(path)},
+    async delete(){const {error}=await sb.from('docs').delete().eq('path',path);if(error)throw error;touch(path)},
+    onSnapshot(fn,err){return mkWatcher({path},get,fn,err)}};
+}
+function sbCollection(path){let ord=null,lim=1000;
+  const get=async()=>{let q=sb.from('docs').select('id,data').eq('parent',path);if(ord)q=q.order('data->'+ord[0],{ascending:ord[1]!=='desc',nullsFirst:false});const {data,error}=await q.limit(lim);if(error)throw error;
+    return{docs:data.map(r=>({id:r.id,data:()=>r.data})),metadata:{fromCache:false}}};
+  const q={orderBy(f,d){ord=[f,d||'asc'];return q},limit(n){lim=n;return q},where(){return q},get,onSnapshot(fn,err){return mkWatcher({parent:path},get,fn,err)}};return q;
+}
+const blobUrl=id=>sb&&id?sb.storage.from('uploads').getPublicUrl(id).data.publicUrl:'';
+const sbAssets={async upload(file){const ext=(file.name.split('.').pop()||'png').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'png';const path=`${me}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const {error}=await sb.storage.from('uploads').upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;return{id:path}}};
+function sbRoom(){const ch=sb.channel('lobby',{config:{presence:{key:me}}});let state={uid:me,typing:''},cbs=[],live=false;
+  ch.on('presence',{event:'sync'},()=>{const ps=Object.values(ch.presenceState()).flat();for(const f of cbs)f(ps)});
+  ch.subscribe(st=>{if(st==='SUBSCRIBED'){live=true;ch.track(state)}});
+  return{onPeers(f){cbs.push(f)},presence(patch){state={...state,...patch};if(live)ch.track(state)}};
+}
+const authErr=e=>{const m=String(e?.message||e);
+  if(/Invalid login/i.test(m))return 'E-Mail oder Passwort stimmt nicht.';
+  if(/Email not confirmed/i.test(m))return 'Bitte bestätige zuerst deine E-Mail (Link im Postfach).';
+  if(/already registered|already been registered/i.test(m))return 'Für diese E-Mail gibt es schon ein Konto. Melde dich an.';
+  if(/Password should be|weak/i.test(m))return 'Das Passwort ist zu schwach (mindestens 8 Zeichen).';
+  if(/rate limit|too many/i.test(m))return 'Zu viele Versuche. Warte kurz und versuch es nochmal.';
+  if(/provider is not enabled|Unsupported provider/i.test(m))return 'Diese Anmeldeart ist noch nicht eingerichtet.';
+  return 'Das hat nicht geklappt: '+m;};
+
+async function upload(file){
+  if(!assets)throw new Error('Bilder hochladen ist hier nicht verfügbar.');
+  if(!file.type.startsWith('image/'))throw Object.assign(new Error('Bitte nur Bilder auswählen.'),{code:'unsupported_type'});
+  status('Bild wird hochgeladen …');
+  const r=await assets.upload(file);status('');return r.id;
+}
+
+/* ---------- Login ---------- */
+function setGate(state,html){if(gateState===state)return;gateState=state;$('#gate').hidden=false;$('#gBody').innerHTML=html;const f=$('#gBody input');if(f&&!('ontouchstart' in window))f.focus()}
+const isMember=()=>isAdmin||(!!me&&!!assigns[me]&&!banned[me]);
+const logoutLink=`<button type="button" class="glink" data-logout>Abmelden</button>`;
+function loginHTML(){
+  const m=gMode,email=esc(sessionStorage.getItem('sh-mail')||'');
+  if(m==='newpw')return `<p>Wähle ein neues Passwort.</p><form id="gPw"><input type="password" id="gNewPw" minlength="8" required placeholder="Neues Passwort (mind. 8 Zeichen)" autocomplete="new-password" aria-label="Neues Passwort"><button>Passwort speichern</button></form><p class="gerr" id="gErr">${esc(gMsg)}</p>`;
+  const title=m==='signup'?'Konto erstellen':m==='reset'?'Passwort zurücksetzen':'Anmelden';
+  return `<p><b>${title}</b></p>
+  <form id="gAuth"><input type="email" id="gMail" required placeholder="E-Mail" autocomplete="email" aria-label="E-Mail" value="${email}">
+  ${m==='reset'?'':`<input type="password" id="gPass" minlength="${m==='signup'?8:1}" required placeholder="${m==='signup'?'Passwort (mind. 8 Zeichen)':'Passwort'}" autocomplete="${m==='signup'?'new-password':'current-password'}" aria-label="Passwort">`}
+  <button>${m==='signup'?'Registrieren':m==='reset'?'Link zum Zurücksetzen senden':'Anmelden'}</button></form>
+  <p class="gerr" id="gErr">${esc(gMsg)}</p>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${m!=='login'?'<button type="button" class="glink" data-gmode="login">Zur Anmeldung</button>':''}${m!=='signup'?'<button type="button" class="glink" data-gmode="signup">Neu hier? Konto erstellen</button>':''}${m!=='reset'?'<button type="button" class="glink" data-gmode="reset">Passwort vergessen?</button>':''}</div>
+  ${m==='reset'?'':`<div class="gor">oder</div>
+  <button type="button" class="oauth" data-oauth="discord"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.7.1 18.2a19.8 19.8 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.8-3.6-13.8ZM8.3 15.4c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Mit Discord anmelden</button>
+  <button type="button" class="oauth" data-oauth="google"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#fff" opacity=".7" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z"/><path fill="#fff" opacity=".55" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6Z"/></svg>Mit Google anmelden</button>`}`;
+}
+function updateGate(){
+  if(!sb){setGate('nocfg',`<p><b>Noch nicht eingerichtet</b></p><p>Trag in <b>config.js</b> die Adresse und den Schlüssel deines Supabase-Projekts ein. Die Anleitung steht in der README.</p>`);return}
+  if(!session){setGate('login:'+gMode+':'+gMsg,loginHTML());return}
+  if(gMode==='newpw'){setGate('newpw:'+gMsg,loginHTML());return}
+  if(!me||!profLoaded){setGate('loading',`<div class="spin" role="status" aria-label="Lädt"></div><p>Lobby wird geladen …</p>`);return}
+  $('#logoutBtn').hidden=false;
+  if(banned[me]&&!isAdmin){setGate('ban',`<p>Du wurdest aus der Crew entfernt.</p><p class="gsmall">Wende dich an einen Admin.</p>${logoutLink}`);return}
+  if(!rawProfiles[me]){setGate('new',`<p>Willkommen! Wähle deinen Gamertag, um loszulegen.</p><form id="gForm"><input id="gTag" maxlength="24" required placeholder="Dein Gamertag" aria-label="Gamertag" autocomplete="nickname"><button>Weiter</button></form><p class="gerr" id="gErr"></p>${logoutLink}`);return}
+  if(!isMember()){setGate('wait',`<div class="gme">${av(me,true)}<div style="text-align:start"><div class="gsmall">Angemeldet als</div><b>${esc(nameOf(me))}</b></div></div><p><b>Fast geschafft!</b> Ein Admin muss dich noch freischalten. Sobald das passiert ist, geht es hier automatisch weiter.</p>${logoutLink}`);return}
+  if(rules?.text&&!isAdmin&&rawProfiles[me].rulesOk!==rules.v){setGate('rules:'+rules.v,`<p><b>Bitte lies die Crew-Regeln</b></p><div class="rulesbox">${esc(rules.text)}</div><button type="button" id="gRules">Ich akzeptiere die Regeln</button><p class="gerr" id="gErr"></p>`);return}
+  if(entered){$('#gate').hidden=true;gateState='in';return}
+  setGate('hi:'+nameOf(me)+':'+(roleOf(me)?.id||'')+':'+(rawProfiles[me]?.avatar||''),`<div class="gme">${av(me,true)}<div style="text-align:start"><div class="gsmall">Angemeldet als</div><b>${esc(nameOf(me))}</b> ${badge(me)}</div></div><button type="button" id="gEnter">Lobby betreten</button>${logoutLink}`);
+}
+function enter(){entered=true;try{sessionStorage.setItem('sh-entered','1')}catch(_){};$('#gate').hidden=true;gateState='in'}
+async function logout(){try{sessionStorage.removeItem('sh-entered')}catch(_){};await sb?.auth.signOut().catch(()=>{});location.hash='';location.reload()}
+$('#logoutBtn').addEventListener('click',logout);
+$('#gate').addEventListener('click',async e=>{
+  if(e.target.closest('[data-logout]')){logout();return}
+  const gm=e.target.closest('[data-gmode]');if(gm){const m=$('#gMail')?.value;if(m)try{sessionStorage.setItem('sh-mail',m)}catch(_){};gMode=gm.dataset.gmode;gMsg='';updateGate();return}
+  const oa=e.target.closest('[data-oauth]');if(oa){const {error}=await sb.auth.signInWithOAuth({provider:oa.dataset.oauth,options:{redirectTo:location.origin+location.pathname}});if(error){gMsg=authErr(error);updateGate()}return}
+  if(e.target.closest('#gRules')){try{await db.doc('profiles/'+me).update({rulesOk:rules.v});enter()}catch(err){$('#gErr').textContent='Das hat nicht geklappt. Versuch es nochmal.'}return}
+  if(e.target.closest('#gEnter'))enter();
+  if(e.target.closest('[data-reload]'))location.reload();
+});
+$('#gate').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('button');btn.disabled=true;
+  try{
+    if(f.id==='gAuth'){
+      const email=$('#gMail').value.trim(),pw=$('#gPass')?.value||'';try{sessionStorage.setItem('sh-mail',email)}catch(_){}
+      if(gMode==='signup'){const {data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+        if(!data.session){gMode='login';gMsg='Fast fertig! Wir haben dir eine E-Mail geschickt. Klick auf den Link darin und melde dich dann an.';updateGate()}}
+      else if(gMode==='reset'){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;gMode='login';gMsg='Wenn es ein Konto gibt, ist der Link unterwegs. Schau in dein Postfach.';updateGate()}
+      else{const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
+    }else if(f.id==='gPw'){const {error}=await sb.auth.updateUser({password:$('#gNewPw').value});if(error)throw error;gMode='login';gMsg='';gateState='';updateGate()}
+    else if(f.id==='gForm'){const tag=$('#gTag').value.trim();if(!tag)return;
+      await db.doc('profiles/'+me).set({tag,name:'',games:'',handle:'',bio:'',playing:'',plats:[],color:COLORS[Math.floor(Math.random()*COLORS.length)],t:Date.now(),...(rules?.text?{rulesOk:0}:{})})}
+  }catch(err){gMsg=authErr(err);const el=$('#gErr');if(el)el.textContent=gMsg}
+  finally{btn.disabled=false}
+});
+
+/* ---------- Routing ---------- */
+const VIEWS=['chat','forum','nachrichten','kalender','mitglieder','statistik','profil','regeln','verwaltung'];
+function route(){
+  const h=location.hash.slice(1)||'chat';
+  const th=h.startsWith('thread-')?h.slice(7):null;
+  let v=th?'forum':(VIEWS.includes(h)?h:'chat');
+  if(v==='verwaltung'&&!canAdm())v='chat';
+  for(const s of document.querySelectorAll('main section'))s.hidden=s.id!=='v-'+v;
+  for(const a of document.querySelectorAll('#nav a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  $('#forumList').hidden=!!th;$('#forumThread').hidden=!th;
+  if(th!==curThread)openThread(th);
+  if(v==='chat')scrollLog(true);
+  if(v==='nachrichten')renderDms();
+  if(v==='statistik')renderStats();
+  markSeen();
+}
+addEventListener('hashchange',route);
+
+/* ---------- Gates ---------- */
+function gates(){
+  const show=(lk,wrap,ok)=>{$(lk).hidden=ok;$(wrap).style.display=ok?'':'none'};
+  show('#lkChat','#chatWrap',can('chat_read'));
+  show('#lkForum','#forumList',can('forum_read'));$('#forumThread').style.display=can('forum_read')?'':'none';
+  show('#lkCal','#calWrap',can('events_view'));
+  show('#lkMembers','#membersWrap',can('members_view'));
+  show('#lkStats','#statsWrap',can('members_view'));
+  $('#navRules').hidden=!rules?.text;$('#secRules').hidden=!can('manage_rules');$('#secWelcome').hidden=!can('announce');
+  const up=!!assets&&can('upload_images');
+  $('#chatForm').hidden=!can('chat_write');$('#chatImgL').hidden=!up;$('#pollBtn').hidden=!can('polls');
+  $('#newBtn').hidden=!can('forum_new');$('#ntImgL').hidden=!up;
+  $('#replyForm').hidden=!can('forum_reply');$('#rpImgL').hidden=!up;
+  $('#evBtn').hidden=!can('events_create');
+  $('#pAvCtl').hidden=!assets;
+  $('#navAdmin').hidden=!canAdm();
+  $('#secAnn').hidden=!can('announce');$('#secReports').hidden=!can('reports');$('#secCh').hidden=!can('manage_channels');$('#secRoles').hidden=!can('manage_roles');
+  $('#secAssign').hidden=!can('assign_roles');$('#secBanned').hidden=!can('remove_members');$('#secLog').hidden=!can('view_log');
+  $('#pForm').hidden=!!(banned[me]&&!isAdmin);
+  if(location.hash==='#verwaltung'&&!canAdm())location.hash='chat';
+}
+
+/* ---------- Header, Ankündigung, Online ---------- */
+function renderWho(){
+  $('#who').innerHTML=me?`${av(me)}<span>${esc(rawProfiles[me]?nameOf(me):'Noch kein Profil')}</span>`:'';
+  $('#hintProfile').hidden=!me||!!rawProfiles[me];
+  $('#onl').textContent=Math.max(online.size,me?1:0)+' online';
+}
+function renderAnn(){
+  let dis='';try{dis=localStorage.getItem('sh-ann')||''}catch(_){}
+  const show=!!ann?.text&&String(ann.t)!==dis;
+  $('#ann').hidden=!show;if(show)$('#annText').textContent=ann.text;
+  if(can('announce')&&document.activeElement!==$('#annIn'))$('#annIn').value=ann?.text||'';
+}
+$('#annClose').addEventListener('click',()=>{try{localStorage.setItem('sh-ann',String(ann?.t))}catch(_){};$('#ann').hidden=true});
+
+/* ---------- Reaktionen & Aktionen ---------- */
+function acts(path,o,{pin,edit,reply,rep}={}){
+  const r=o.re||{},mine=o.by===me;
+  const chips=EMO.filter(e=>Array.isArray(r[e])&&r[e].length).map(e=>`<button type="button" class="rx${r[e].includes(me)?' me':''}" data-rx="${e}"${can('react')?'':' disabled'}>${e} ${r[e].length}</button>`).join('');
+  const add=can('react')?`<button type="button" class="rx" data-rxo aria-label="Reaktion hinzufügen">+</button><span class="pick" hidden>${EMO.map(e=>`<button type="button" class="rx" data-rx="${e}">${e}</button>`).join('')}</span>`:'';
+  const pn=pin&&can('pin')?`<button type="button" class="del" data-pin>${o.pinned?'lösen':'anpinnen'}</button>`:'';
+  const rp=reply&&can('chat_write')?`<button type="button" class="del" data-reply>antworten</button>`:'';
+  const rpt=rep&&!mine&&me?`<button type="button" class="del" data-report>melden</button>`:'';
+  const ed=edit&&mine?`<button type="button" class="del" data-edit>bearbeiten</button>`:'';
+  const dl=(mine||can('moderate'))?`<button type="button" class="del" data-del data-owner="${esc(o.by)}">löschen</button>`:'';
+  return `<div class="acts" data-path="${esc(path)}">${chips}${add}${rp}${pn}${ed}${dl}${rpt}</div>`;
+}
+function byPath(path){const p=path.split('/');if(p[0]==='chat')return msgs.find(m=>m.id===p[1]);if(p[0]==='threads'&&p.length===2)return threads.find(t=>t.id===p[1]);if(p[0]==='threads')return replies.find(r=>r.id===p[3]);if(p[0]==='events')return events.find(e=>e.id===p[1])}
+
+document.addEventListener('click',async e=>{
+  const z=e.target.closest('[data-zoom]');if(z){$('#lbImg').src=z.src;$('#lb').hidden=false;return}
+  if(e.target.closest('#lb')){$('#lb').hidden=true;return}
+  const row=e.target.closest('.acts');if(!row)return;
+  const path=row.dataset.path,o=byPath(path);
+  if(e.target.closest('[data-rxo]')){const pk=row.querySelector('.pick');pk.hidden=!pk.hidden;return}
+  const rb=e.target.closest('[data-rx]');
+  if(rb&&o&&can('react')){const em=rb.dataset.rx,re={};for(const k in (o.re||{}))re[k]=[...(o.re[k]||[])];const a=re[em]||[];re[em]=a.includes(me)?a.filter(x=>x!==me):[...a,me];if(!re[em].length)delete re[em];try{await db.doc(path).update({re})}catch(err){fail(err)}return}
+  if(e.target.closest('[data-pin]')&&o&&can('pin')){try{await db.doc(path).update({pinned:!o.pinned});log(o.pinned?'hat einen Beitrag gelöst von':'hat einen Beitrag angepinnt von',o.by)}catch(err){fail(err)}return}
+  if(e.target.closest('[data-edit]')&&o&&o.by===me){openEdit(path,o);return}
+  if(e.target.closest('[data-report]')&&o){openReport(path,o);return}
+  if(e.target.closest('[data-reply]')&&o){replyTo={id:o.id,by:o.by,text:(o.text||o.poll?.q||'Bild').slice(0,90)};$('#replyText').textContent=`Antwort an ${nameOf(o.by)}: ${replyTo.text}`;$('#replyBar').hidden=false;$('#chatIn').focus();return}
+  const d=e.target.closest('[data-del]');
+  if(d){if(!d.dataset.armed){d.dataset.armed=1;d.textContent='wirklich löschen?';setTimeout(()=>{d.dataset.armed='';d.textContent='löschen'},3000);return}
+    try{await db.doc(path).delete();if(d.dataset.owner!==me)log('hat einen Beitrag gelöscht von',d.dataset.owner);if(path.split('/').length===2&&path.startsWith('threads/'))location.hash='forum'}catch(err){fail(err)}}
+});
+
+/* ---------- Anhänge ---------- */
+for(const k of ['chat','nt','rp']){
+  $('#'+k+'Img').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!f.type.startsWith('image/')){status('Bitte nur Bilder auswählen.');return}files[k]=f;$('#'+k+'AttN').textContent='Bild: '+f.name;$('#'+k+'Att').hidden=false});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-unatt]');if(!b)return;const k=b.dataset.unatt;files[k]=null;$('#'+k+'Att').hidden=true});
+const clearAtt=k=>{files[k]=null;$('#'+k+'Att').hidden=true};
+
+/* ---------- Chat ---------- */
+function scrollLog(force){const l=$('#log');requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
+function renderChannels(){
+  const vc=visCh();if(!vc.find(c=>c.id===curCh))curCh=vc[0]?.id||'';
+  $('#chbar').innerHTML=vc.map(c=>{const n=c.id===curCh&&curView()==='chat'?0:unreadCh(c);const mn=n&&readsLoaded?msgs.filter(m=>(m.ch||'allgemein')===c.id&&mentionsMe(m)&&m.t>(reads['ch:'+c.id]||0)).length:0;return `<button type="button" class="chp${c.id===curCh?' on':''}" data-ch="${esc(c.id)}"># ${esc(c.name)}${isMutedCh(c.id)?' <span class="meta">(stumm)</span>':''}${n?` <span class="cnt">${mn?'@':''}${n>99?'99+':n}</span>`:''}</button>`}).join('');
+  $('#chbar').hidden=vc.length<2;
+  const c=vc.find(x=>x.id===curCh);$('#chatIn').placeholder=c?`Nachricht an #${c.name} …`:'Kein Kanal verfügbar';
+}
+$('#chbar').addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(!b)return;stopTyping();curCh=b.dataset.ch;try{localStorage.setItem('sh-ch',curCh)}catch(_){};renderChannels();renderChat();renderTyping();scrollLog(true)});
+function fmt(text){
+  let h=esc(text);const tags=Object.values(profiles).map(p=>p.tag).filter(Boolean).sort((a,b)=>b.length-a.length);
+  if(!tags.length)return h;const my=(rawProfiles[me]?.tag||'').toLowerCase();
+  const re=new RegExp('@('+tags.map(t=>esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');
+  return h.replace(re,(m0,t)=>`<span class="ment${t.toLowerCase()===esc(my).toLowerCase()?' me':''}">@${t}</span>`);
+}
+function findMen(text){const lo=(text||'').toLowerCase(),out=[];for(const id in profiles){const t=profiles[id].tag;if(t&&id!==me&&lo.includes('@'+t.toLowerCase()))out.push(id)}return out}
+const mentionsMe=m=>m.by!==me&&!isMutedU(m.by)&&((m.men||[]).includes(me)||m.reply?.by===me);
+const mutedHTML=id=>`<div class="mutedmsg"><button type="button" data-reveal="${esc(id)}">Beitrag einer stummgeschalteten Person – anzeigen</button></div>`;
+function msgHTML(m){
+  if(isMutedU(m.by)&&!revealed.has(m.id))return mutedHTML(m.id);
+  if(m.sys==='welcome')return `<div class="sys" id="m-${esc(m.id)}">${esc((welcome?.text||WEL_DEF).split('{name}').join(nameOf(m.by)))}<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
+  return `<div class="msg${m.by===me?' mine':''}${mentionsMe(m)?' mentme':''}" id="m-${esc(m.id)}">${av(m.by)}<div class="bub"><div class="meta">${m.pinned?'<span class="pintag">Angepinnt</span> · ':''}${esc(nameOf(m.by))} ${badge(m.by)} · ${esc(when(m.t))}${m.edited?' · <span class="edited">bearbeitet</span>':''}</div>${m.reply?`<button type="button" class="quote" data-jumpq="${esc(m.reply.id)}"><b>${esc(nameOf(m.reply.by))}</b> ${esc(m.reply.text)}</button>`:''}${m.text?`<div class="txt">${fmt(m.text)}</div>`:''}${m.poll?pollHTML(m):''}${pic(m.img)}${acts('chat/'+m.id,m,{pin:true,edit:!m.poll,reply:true,rep:true})}</div></div>`}
+$('#log').addEventListener('click',e=>{const q=e.target.closest('[data-jumpq]');if(q)jump(q.dataset.jumpq)});
+$('#replyX').addEventListener('click',()=>{replyTo=null;$('#replyBar').hidden=true});
+/* Erwähnungs-Vorschläge */
+function mentQuery(){const i=$('#chatIn'),v=i.value.slice(0,i.selectionStart??i.value.length),m=v.match(/@([^\s@]{0,24})$/);return m?m[1]:null}
+function renderMentBox(){const q=mentQuery(),box=$('#mentBox');if(q===null){box.hidden=true;return}
+  const hits=Object.entries(profiles).filter(([id,p])=>id!==me&&(p.tag||'').toLowerCase().startsWith(q.toLowerCase())).slice(0,6);
+  box.hidden=!hits.length;box.innerHTML=hits.map(([id,p])=>`<button type="button" data-mtag="${esc(p.tag)}">${av(id)}${esc(p.tag)}</button>`).join('')}
+$('#chatIn').addEventListener('input',renderMentBox);
+$('#chatIn').addEventListener('keydown',e=>{if(e.key==='Escape')$('#mentBox').hidden=true});
+$('#mentBox').addEventListener('click',e=>{const b=e.target.closest('[data-mtag]');if(!b)return;const i=$('#chatIn'),pos=i.selectionStart??i.value.length,before=i.value.slice(0,pos).replace(/@([^\s@]{0,24})$/,'@'+b.dataset.mtag+' ');i.value=before+i.value.slice(pos);$('#mentBox').hidden=true;i.focus();i.setSelectionRange(before.length,before.length)});
+const pollClosed=p=>!!p.end&&Date.now()>=p.end;
+function endsIn(t){const m=Math.round((t-Date.now())/60e3);if(m<60)return `endet in ${Math.max(1,m)} Min.`;if(m<1440)return `endet in ${Math.round(m/60)} Std.`;const d=new Date(t);return `endet am ${d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})} um ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+function pollHTML(m){
+  const p=m.poll,v=m.votes||{},n=Object.keys(v).length,mv=v[me],cl=pollClosed(p);
+  const counts=(p.opts||[]).map((_,i)=>Object.values(v).filter(x=>x===i).length),top=Math.max(0,...counts);
+  const winners=top?(p.opts||[]).filter((_,i)=>counts[i]===top):[];
+  const info=cl?`<span class="pend">Beendet</span> · ${!winners.length?'Keine Stimmen':winners.length>1?'Unentschieden: '+winners.map(esc).join(', '):'Gewinner: '+esc(winners[0])}`:`${p.end?esc(endsIn(p.end))+' · ':''}${mv!==undefined?'nochmal tippen nimmt deine Stimme zurück':''}`;
+  const endBtn=!cl&&(m.by===me||can('moderate'))?` <button type="button" class="del" data-pend="${esc(m.id)}">jetzt beenden</button>`:'';
+  return `<div class="poll" data-poll="${esc(m.id)}"><b>${esc(p.q)}</b>${(p.opts||[]).map((o,i)=>{const c=counts[i],pc=n?Math.round(c*100/n):0;return `<button type="button" class="popt${mv===i?' me':''}${cl&&top&&c===top?' win':''}" data-vote="${i}"${cl?' disabled':''}><span class="pbar" style="width:${pc}%"></span><span class="pl">${esc(o)}</span><span class="pc">${pc}% · ${c}</span></button>`}).join('')}<div class="meta">${n} ${n===1?'Stimme':'Stimmen'}${info?' · '+info:''}${endBtn}</div></div>`;
+}
+function renderChat(){
+  const l=$('#log'),atBottom=l.scrollHeight-l.scrollTop-l.clientHeight<80;
+  const vis=new Set(visCh().map(c=>c.id));
+  if(chatQ){
+    const q=chatQ.toLowerCase();
+    const res=msgs.filter(m=>vis.has(m.ch||'allgemein')&&[m.text,m.poll?.q,...(m.poll?.opts||[]),nameOf(m.by)].join(' ').toLowerCase().includes(q)).slice(-60).reverse();
+    $('#pinned').hidden=true;
+    l.innerHTML=res.length?`<p class="meta" style="margin:0">${res.length} Treffer</p>`+res.map(m=>{const c=channels.find(x=>x.id===(m.ch||'allgemein'));return `<button type="button" class="sres card" data-goto="${esc(m.id)}" data-gch="${esc(m.ch||'allgemein')}"><span class="meta">#${esc(c?.name||'allgemein')} · ${esc(nameOf(m.by))} · ${esc(when(m.t))}</span><br>${esc(m.text||m.poll?.q||'Bild')}</button>`}).join(''):'<p class="empty">Keine Treffer.</p>';
+    return;
+  }
+  const list=msgs.filter(m=>(m.ch||'allgemein')===curCh);
+  l.innerHTML=list.length?list.map(msgHTML).join(''):'<p class="empty">Noch keine Nachrichten in diesem Kanal. Sag Hallo!</p>';
+  const pins=list.filter(m=>m.pinned);
+  $('#pinned').hidden=!pins.length;
+  $('#pinned').innerHTML=`<span class="pintag">Angepinnt</span>`+pins.slice(-3).map(m=>`<button type="button" data-jump="${esc(m.id)}">${esc(nameOf(m.by))}: ${esc(m.text||m.poll?.q||'Bild')}</button>`).join('');
+  if(atBottom)scrollLog();
+  markSeen();
+}
+function jump(id){const el=document.getElementById('m-'+id);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1600)}
+$('#chatSearch').addEventListener('input',e=>{chatQ=e.target.value.trim();renderChat();if(!chatQ)scrollLog(true)});
+$('#log').addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;chatQ='';$('#chatSearch').value='';curCh=b.dataset.gch;renderChannels();renderChat();setTimeout(()=>jump(b.dataset.goto),60)});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-vote]');if(!b||!need())return;const m=msgs.find(x=>x.id===b.closest('[data-poll]').dataset.poll);if(!m||pollClosed(m.poll))return;
+  const i=+b.dataset.vote,votes={...(m.votes||{})};if(votes[me]===i)delete votes[me];else votes[me]=i;try{await db.doc('chat/'+m.id).update({votes})}catch(err){fail(err)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-pend]');if(!b)return;const m=msgs.find(x=>x.id===b.dataset.pend);if(!m||!(m.by===me||can('moderate')))return;
+  if(!b.dataset.armed){b.dataset.armed=1;b.textContent='wirklich beenden?';setTimeout(()=>{b.dataset.armed='';b.textContent='jetzt beenden'},3000);return}
+  try{await db.doc('chat/'+m.id).update({poll:{...m.poll,end:Date.now()}})}catch(err){fail(err)}});
+setInterval(()=>{if(curView()==='chat'&&msgs.some(m=>m.poll?.end&&(m.ch||'allgemein')===curCh&&m.poll.end>Date.now()-60e3))renderChat()},30000);
+$('#pollBtn').addEventListener('click',()=>{$('#pollForm').hidden=!$('#pollForm').hidden;if(!$('#pollForm').hidden)$('#pollQ').focus()});
+$('#pollCancel').addEventListener('click',()=>{$('#pollForm').hidden=true});
+$('#pollAdd').addEventListener('click',()=>{const n=$('#pollOpts').children.length;if(n>=6){$('#pollMsg').textContent='Höchstens 6 Optionen.';return}$('#pollOpts').insertAdjacentHTML('beforeend',`<input data-po maxlength="80" placeholder="Option ${n+1}" aria-label="Option ${n+1}">`);$('#pollOpts').lastElementChild.focus()});
+$('#pollForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||!can('polls'))return;const q=$('#pollQ').value.trim(),opts=[...$('#pollOpts').querySelectorAll('[data-po]')].map(i=>i.value.trim()).filter(Boolean);
+  if(!q||opts.length<2){$('#pollMsg').textContent='Mindestens zwei Optionen.';return}
+  try{await db.doc('chat/'+newId()).set({text:'',poll:{q,opts,...(+$('#pollDur').value?{end:Date.now()+(+$('#pollDur').value)}:{})},votes:{},by:me,t:Date.now(),ch:curCh});$('#pollForm').reset();$('#pollOpts').innerHTML='<input data-po maxlength="80" placeholder="Option 1" aria-label="Option 1"><input data-po maxlength="80" placeholder="Option 2" aria-label="Option 2">';$('#pollForm').hidden=true;$('#pollMsg').textContent='';scrollLog(true)}catch(err){fail(err)}});
+
+/* ---------- Tippt gerade ---------- */
+function stopTyping(){if(!typingOn)return;typingOn=false;clearTimeout(typingTimer);try{room?.presence({uid:me,typing:''})}catch(_){}}
+$('#chatIn').addEventListener('input',()=>{if(!room||!me)return;if(!$('#chatIn').value){stopTyping();return}if(!typingOn){typingOn=true;try{room.presence({uid:me,typing:curCh})}catch(_){}}clearTimeout(typingTimer);typingTimer=setTimeout(stopTyping,4000)});
+function renderTyping(){const n=[...new Set(peers.filter(p=>p.typing===curCh&&p.uid!==me).map(p=>p.uid))].map(nameOf);$('#typing').textContent=!n.length?'':n.length===1?`${n[0]} tippt gerade …`:n.length===2?`${n[0]} und ${n[1]} tippen gerade …`:'Mehrere tippen gerade …'}
+
+/* ---------- Bearbeiten ---------- */
+function openEdit(path,o){editPath=path;$('#editIn').value=path.startsWith('chat/')?(o.text||''):(o.body||'');$('#editDlg').hidden=false;$('#editIn').focus()}
+const closeEdit=()=>{$('#editDlg').hidden=true;editPath=null};
+$('#editCancel').addEventListener('click',closeEdit);
+$('#editDlg').addEventListener('click',e=>{if(e.target.id==='editDlg')closeEdit()});
+$('#editForm').addEventListener('submit',async e=>{e.preventDefault();if(!editPath)return;const o=byPath(editPath),v=$('#editIn').value.trim();if(!o||o.by!==me||(!v&&!o.img))return;
+  try{await db.doc(editPath).update({[editPath.startsWith('chat/')?'text':'body']:v,edited:Date.now()});closeEdit()}catch(err){fail(err)}});
+
+/* ---------- Ungelesen ---------- */
+const curView=()=>document.querySelector('main section:not([hidden])')?.id.slice(2);
+const unreadCh=c=>readsLoaded&&!isMutedCh(c.id)?msgs.filter(m=>(m.ch||'allgemein')===c.id&&m.by!==me&&!isMutedU(m.by)&&m.t>(reads['ch:'+c.id]||0)).length:0;
+const unreadTh=t=>readsLoaded&&(t.last||t.t)>(reads['th:'+t.id]||0)&&(t.lastBy?t.lastBy!==me:t.by!==me);
+function markRead(k,t){if(!t||!readsLoaded||!me||(reads[k]||0)>=t)return;reads={...reads,[k]:t};clearTimeout(readsTimer);readsTimer=setTimeout(()=>db?.doc('data/users/'+me+'/reads').set(reads).catch(()=>{}),1200);renderChannels();renderDots()}
+function markSeen(){if(document.hidden||!me)return;const v=curView();
+  if(v==='chat'&&!chatQ){const l=msgs.filter(m=>(m.ch||'allgemein')===curCh);if(l.length)markRead('ch:'+curCh,l[l.length-1].t)}
+  if(v==='forum'&&curThread){const t=threads.find(x=>x.id===curThread);if(t){markRead('th:'+t.id,t.last||t.t)}}
+  if(v==='nachrichten'&&dmPeer)markDmSeen();}
+const mentCount=()=>readsLoaded?msgs.filter(m=>mentionsMe(m)&&visCh().some(c=>c.id===(m.ch||'allgemein'))&&m.t>(reads['ch:'+(m.ch||'allgemein')]||0)).length:0;
+function renderDots(){
+  const mc=can('chat_read')?mentCount():0;$('#mentDot').hidden=!mc;$('#mentDot').textContent='@'+mc;
+  const cu=can('chat_read')&&visCh().some(c=>unreadCh(c)>0);$('#chatDot').hidden=!cu;
+  $('#forumDot').hidden=!(can('forum_read')&&threads.some(unreadTh));
+  const dn=dms.filter(d=>d.to===me&&!d.seen).length;$('#dmDot').hidden=!dn;$('#dmDot').textContent=dn>99?'99+':dn;
+  $('#chatDot').hidden=!cu||!!mc;
+  document.title=(dn+mc?`(${dn+mc}) `:'')+(cu?'• ':'')+'Squad Hub';
+  try{dn+mc?navigator.setAppBadge?.(dn+mc):navigator.clearAppBadge?.()}catch(_){}
+}
+document.addEventListener('visibilitychange',markSeen);
+
+$('#pinned').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(b)jump(b.dataset.jump)});
+$('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#chatIn').value.trim();if((!v&&!files.chat)||!need()||!can('chat_write')||!curCh)return;
+  const btn=$('#chatSend');btn.disabled=true;stopTyping();
+  try{const img=files.chat?await upload(files.chat):null;const men=findMen(v);if(replyTo&&replyTo.by!==me&&!men.includes(replyTo.by))men.push(replyTo.by);
+    await db.doc('chat/'+newId()).set({text:v,by:me,t:Date.now(),ch:curCh,men,...(img?{img}:{}),...(replyTo?{reply:replyTo}:{})});$('#chatIn').value='';clearAtt('chat');replyTo=null;$('#replyBar').hidden=true;$('#mentBox').hidden=true;status('');scrollLog(true)}catch(err){fail(err)}
+  btn.disabled=false});
+
+/* ---------- Forum ---------- */
+function renderThreads(){
+  const q=forumQ.toLowerCase();
+  const list=[...threads].filter(t=>!q||[t.title,t.body,nameOf(t.by)].join(' ').toLowerCase().includes(q)).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+  $('#threads').innerHTML=list.length?list.map(t=>`<a class="card thread" href="#thread-${esc(t.id)}">${av(t.by)}<div style="flex:1"><h3>${t.pinned?'<span class="pintag">Angepinnt</span> ':''}${esc(t.title)}${unreadTh(t)&&t.id!==curThread?' <span class="ndot" aria-label="neu"></span>':''}</h3><div class="meta">${esc(nameOf(t.by))} · zuletzt aktiv ${esc(when(t.last||t.t))}</div></div></a>`).join(''):`<p class="empty">${q?'Keine Treffer.':'Noch keine Themen. Starte das erste!'}</p>`;
+}
+const postHTML=(p,path,op)=>isMutedU(p.by)&&!revealed.has(p.id)?`<div class="card" style="padding:6px 14px">${mutedHTML(p.id)}</div>`:`<div class="card post${op?' op':''}">${av(p.by)}<div style="flex:1"><div class="meta">${esc(nameOf(p.by))} ${badge(p.by)} · ${esc(when(p.t))}${p.edited?' · <span class="edited">bearbeitet</span>':''}</div>${p.body?`<div class="body">${esc(p.body)}</div>`:''}${pic(p.img)}${acts(path,p,{pin:op,edit:true,rep:true})}</div></div>`;
+$('#forumSearch').addEventListener('input',e=>{forumQ=e.target.value.trim();renderThreads()});
+function renderThread(){
+  if(!curThread)return;
+  const t=threads.find(x=>x.id===curThread);
+  $('#tTitle').textContent=t?t.title:'Thema wird geladen …';
+  $('#tOp').innerHTML=t?postHTML(t,'threads/'+t.id,true):'';
+  $('#replies').innerHTML=replies.map(r=>postHTML(r,`threads/${curThread}/replies/${r.id}`)).join('');
+  markSeen();
+}
+function openThread(id){
+  curThread=id;replies=[];if(unsubReplies){unsubReplies();unsubReplies=null}
+  renderThread();
+  if(id&&db)unsubReplies=db.collection(`threads/${id}/replies`).orderBy('t').limit(300).onSnapshot(s=>{replies=docs(s);renderThread()},()=>status('Antworten konnten nicht geladen werden.'));
+}
+$('#newBtn').addEventListener('click',()=>{$('#newForm').hidden=false;$('#ntTitle').focus()});
+$('#ntCancel').addEventListener('click',()=>{$('#newForm').hidden=true;clearAtt('nt')});
+$('#newForm').addEventListener('submit',async e=>{e.preventDefault();const title=$('#ntTitle').value.trim();if(!title||!need()||!can('forum_new'))return;const id=newId(),t=Date.now();
+  try{const img=files.nt?await upload(files.nt):null;await db.doc('threads/'+id).set({title,body:$('#ntBody').value.trim(),by:me,t,last:t,lastBy:me,...(img?{img}:{})});$('#ntTitle').value='';$('#ntBody').value='';clearAtt('nt');$('#newForm').hidden=true;location.hash='thread-'+id}catch(err){fail(err)}});
+$('#replyForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#replyIn').value.trim();if((!v&&!files.rp)||!curThread||!need()||!can('forum_reply'))return;const t=Date.now();
+  try{const img=files.rp?await upload(files.rp):null;await db.doc(`threads/${curThread}/replies/${newId()}`).set({body:v,by:me,t,...(img?{img}:{})});$('#replyIn').value='';clearAtt('rp');db.doc('threads/'+curThread).update({last:t,lastBy:me}).catch(()=>{})}catch(err){fail(err)}});
+
+/* ---------- Kalender ---------- */
+const REP={w:'Jede Woche',['2w']:'Alle 2 Wochen',m:'Jeden Monat'};
+function occs(from,to){const out=[];
+  for(const e of events){
+    if(!e.repeat){if(e.start>=from&&e.start<to)out.push({...e,occ:''});continue}
+    const s=new Date(e.start);for(let i=0;i<800;i++){const d=new Date(s);if(e.repeat==='w')d.setDate(s.getDate()+7*i);else if(e.repeat==='2w')d.setDate(s.getDate()+14*i);else d.setMonth(s.getMonth()+i);
+      const t=d.getTime();if(t>=to)break;if(t>=from){const k=dk(d);out.push({...e,start:t,occ:k,rsvp:e.rs?.[k]||{}})}}
+  }
+  return out.sort((a,b)=>a.start-b.start)}
+function evHTML(e){
+  const d=new Date(e.start),rs=e.rsvp||{},who=v=>Object.keys(rs).filter(u=>rs[u]===v),yes=who('yes');
+  return `<div class="card ev"><div class="evd"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString('de-DE',{month:'short'}))}</span></div>
+  <div style="flex:1;display:grid;gap:8px"><h3>${esc(e.title)}</h3>
+  <div class="meta">${esc(d.toLocaleDateString('de-DE',{weekday:'long'}))}, ${pad(d.getHours())}:${pad(d.getMinutes())} Uhr${e.game?' · '+esc(e.game):''} · von ${esc(nameOf(e.by))}${e.repeat?' · '+esc(REP[e.repeat]||''):''}</div>
+  ${e.desc?`<div class="body" style="margin:0">${esc(e.desc)}</div>`:''}
+  <div class="rsvp" data-ev="${esc(e.id)}" data-occ="${esc(e.occ||'')}">${[['yes','Dabei'],['maybe','Vielleicht'],['no','Nein']].map(([v,l])=>`<button type="button" data-rs="${v}" class="${rs[me]===v?'on':''}">${l} ${who(v).length}</button>`).join('')}</div>
+  ${yes.length?`<div class="avs" aria-label="Dabei">${yes.map(u=>av(u)).join('')}</div>`:''}
+  ${(e.by===me||can('moderate'))?`<div class="acts" data-path="events/${esc(e.id)}"><button type="button" class="del" data-del data-owner="${esc(e.by)}">${e.repeat?'Ganze Serie löschen':'Termin löschen'}</button></div>`:''}</div></div>`;
+}
+function renderCal(){
+  const y=calMonth.getFullYear(),mo=calMonth.getMonth();
+  $('#calTitle').textContent=calMonth.toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+  const first=(new Date(y,mo,1).getDay()+6)%7,days=new Date(y,mo+1,0).getDate(),byDay={},today=dk(new Date());
+  for(const e of occs(new Date(y,mo,1).getTime(),new Date(y,mo+1,1).getTime())){const k=dk(new Date(e.start));byDay[k]=(byDay[k]||0)+1}
+  let h='';for(let i=0;i<first;i++)h+='<span></span>';
+  for(let d=1;d<=days;d++){const k=`${y}-${pad(mo+1)}-${pad(d)}`;h+=`<button type="button" class="day${k===today?' today':''}${k===selDay?' sel':''}" data-day="${k}" aria-label="${d}.${mo+1}.${byDay[k]?' – '+byDay[k]+' Termin(e)':''}">${d}${byDay[k]?'<i></i>':''}</button>`}
+  $('#calGrid').innerHTML=h;
+  const sd=selDay?new Date(selDay+'T00:00'):null;
+  const list=sd?occs(sd.getTime(),new Date(sd.getFullYear(),sd.getMonth(),sd.getDate()+1).getTime()):occs(Date.now()-3*3600e3,Date.now()+60*86400e3).slice(0,20);
+  $('#calListTitle').textContent=selDay?'Termine am '+new Date(selDay+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):'Kommende Termine';
+  $('#calAll').hidden=!selDay;
+  $('#calList').innerHTML=list.length?list.map(evHTML).join(''):`<p class="empty">${selDay?'Keine Termine an diesem Tag.':'Noch keine Termine geplant.'}</p>`;
+}
+$('#calPrev').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);renderCal()});
+$('#calNext').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);renderCal()});
+$('#calAll').addEventListener('click',()=>{selDay=null;renderCal()});
+$('#calGrid').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;selDay=selDay===b.dataset.day?null:b.dataset.day;renderCal()});
+$('#calList').addEventListener('click',async e=>{const b=e.target.closest('[data-rs]');if(!b||!need()||!can('events_view'))return;const box=b.closest('[data-ev]'),id=box.dataset.ev,occ=box.dataset.occ,ev=events.find(x=>x.id===id);if(!ev)return;
+  const cur={...((occ?ev.rs?.[occ]:ev.rsvp)||{})};if(cur[me]===b.dataset.rs)delete cur[me];else cur[me]=b.dataset.rs;
+  try{await db.doc('events/'+id).update(occ?{rs:{...(ev.rs||{}),[occ]:cur}}:{rsvp:cur})}catch(err){fail(err)}});
+$('#evBtn').addEventListener('click',()=>{$('#evForm').hidden=false;$('#evDate').value=selDay||dk(new Date());$('#evTitle').focus()});
+$('#evCancel').addEventListener('click',()=>{$('#evForm').hidden=true});
+$('#evForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||!can('events_create'))return;const start=new Date(`${$('#evDate').value}T${$('#evTime').value||'20:00'}`).getTime();if(!start)return;
+  try{await db.doc('events/'+newId()).set({title:$('#evTitle').value.trim(),game:$('#evGame').value.trim(),desc:$('#evDesc').value.trim(),start,by:me,t:Date.now(),...($('#evRep').value?{repeat:$('#evRep').value,rs:{[dk(new Date(start))]:{[me]:'yes'}}}:{rsvp:{[me]:'yes'}})});
+    $('#evForm').reset();$('#evTime').value='20:00';$('#evForm').hidden=true;selDay=dk(new Date(start));calMonth=new Date(new Date(start).getFullYear(),new Date(start).getMonth(),1);renderCal()}catch(err){fail(err)}});
+
+/* ---------- Mitglieder ---------- */
+const rmBtn=id=>can('remove_members')&&id!==me?`<button type="button" class="del" data-rm="${esc(id)}" style="justify-self:start">Mitglied entfernen</button>`:'';
+function card(id,p){
+  const games=(p.games||'').split(',').map(s=>s.trim()).filter(Boolean);
+  return `<div class="card pcard"><div class="row">${av(id,true)}<div><h3>${esc(p.tag)}</h3>${badge(id)}${p.name?`<div class="meta">${esc(p.name)}</div>`:''}</div></div>
+  ${isAway(p)?`<div class="away">${esc(awayTxt(p))}</div>`:p.playing?`<div class="playing">Spielt gerade: ${esc(p.playing)}</div>`:''}
+  ${games.length?`<div class="chips">${games.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>`:''}
+  ${(p.plats||[]).length?`<div class="meta">${esc(p.plats.join(' · '))}</div>`:''}
+  ${p.handle?`<div class="meta">${esc(p.handle)}</div>`:''}
+  ${p.bio?`<div>${esc(p.bio)}</div>`:''}
+  <div class="bar">${id!==me&&me?`<button type="button" class="ghost" data-mute="${esc(id)}" style="min-height:38px">${isMutedU(id)?'Stumm aufheben':'Stummschalten'}</button>`:''}${can('dm')&&id!==me?`<button type="button" class="ghost" data-dmto="${esc(id)}" style="min-height:38px">Nachricht senden</button>`:''}${rmBtn(id)}</div></div>`;
+}
+function renderMembers(){
+  const list=Object.entries(profiles).sort((a,b)=>(a[1].tag||'').localeCompare(b[1].tag||''));
+  const on=list.filter(([id])=>online.has(id)),off=list.filter(([id])=>!online.has(id));
+  $('#count').textContent=list.length?`${list.length} ${list.length===1?'Mitglied':'Mitglieder'} · ${on.length} online`:'';
+  $('#members').innerHTML=list.length?(on.length?`<h3 class="subh">Online – ${on.length}</h3><div class="grid">${on.map(([i,p])=>card(i,p)).join('')}</div>`:'')+(off.length?`<h3 class="subh">Offline – ${off.length}</h3><div class="grid">${off.map(([i,p])=>card(i,p)).join('')}</div>`:''):'<p class="empty">Noch hat niemand ein Profil angelegt.</p>';
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-rm]');
+  if(b){if(!can('remove_members'))return;
+    if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Wirklich entfernen?';setTimeout(()=>{b.dataset.armed='';b.textContent='Mitglied entfernen'},3000);return}
+    const id=b.dataset.rm;
+    try{await db.doc('banned/'+id).set({by:me,t:Date.now()});await db.doc('profiles/'+id).delete().catch(()=>{});await db.doc('assign/'+id).delete().catch(()=>{});picked.delete(id);log('hat entfernt:',id)}catch(err){fail(err)}
+    return}
+  const u=e.target.closest('[data-unban]');
+  if(u&&can('remove_members')){try{await db.doc('banned/'+u.dataset.unban).delete();log('hat wieder aufgenommen:',u.dataset.unban)}catch(err){fail(err)}}
+});
+
+/* ---------- Profil ---------- */
+$('#pPlats').innerHTML=PLATS.map(p=>`<label><input type="checkbox" value="${p}">${p}</label>`).join('');
+$('#pColors').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Farbe ${c}" aria-pressed="false"></button>`).join('');
+function paintAv(){
+  for(const b of $('#pColors').children)b.setAttribute('aria-pressed',b.dataset.c===pColor);
+  const l=($('#pTag').value||'?').slice(0,1).toUpperCase();
+  $('#pAv').innerHTML=pAvatar?`<img class="av big" src="${esc(blobUrl(pAvatar))}" alt="Dein Profilbild">`:`<span class="av big" style="background:${esc(pColor)}">${esc(l)}</span>`;
+  $('#pAvDel').hidden=!pAvatar;
+}
+paintAv();
+function fillForm(){
+  const p=rawProfiles[me];if(!p||formDirty)return;
+  $('#pTag').value=p.tag||'';$('#pName').value=p.name||'';$('#pGames').value=p.games||'';$('#pHandle').value=p.handle||'';$('#pBio').value=p.bio||'';$('#pPlaying').value=p.playing||'';$('#pAway').value=p.away||'';$('#pAwayUntil').value=p.awayUntil||'';
+  for(const c of $('#pPlats').querySelectorAll('input'))c.checked=(p.plats||[]).includes(c.value);
+  pColor=p.color||COLORS[0];pAvatar=p.avatar||null;paintAv();
+}
+$('#pColors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;pColor=b.dataset.c;formDirty=true;paintAv()});
+$('#pForm').addEventListener('input',e=>{if(e.target.id==='pAvIn')return;formDirty=true;$('#saved').textContent='';paintAv()});
+$('#pAvIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#pAvMsg').textContent='Lädt hoch …';
+  try{pAvatar=await upload(f);formDirty=true;paintAv();$('#pAvMsg').textContent='Hochgeladen. Jetzt „Profil speichern“ tippen.'}catch(err){$('#pAvMsg').textContent=err?.code==='unsupported_type'?String(err.message):'Hochladen hat nicht geklappt.';status('')}});
+$('#pAvDel').addEventListener('click',()=>{pAvatar=null;formDirty=true;paintAv();$('#pAvMsg').textContent='Jetzt „Profil speichern“ tippen.'});
+$('#pForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||(banned[me]&&!isAdmin))return;const tag=$('#pTag').value.trim();if(!tag)return;
+  const base={...(rawProfiles[me]||{})};delete base.avatar;
+  const data={...base,tag,away:$('#pAway').value.trim(),awayUntil:$('#pAwayUntil').value,name:$('#pName').value.trim(),playing:$('#pPlaying').value.trim(),games:$('#pGames').value.trim(),handle:$('#pHandle').value.trim(),bio:$('#pBio').value.trim(),color:pColor,plats:[...$('#pPlats').querySelectorAll('input:checked')].map(c=>c.value),t:Date.now(),...(pAvatar?{avatar:pAvatar}:{})};
+  try{await db.doc('profiles/'+me).set(data);formDirty=false;$('#saved').textContent='Gespeichert ✓';$('#pAvMsg').textContent=''}catch(err){fail(err)}});
+
+/* ---------- Verwaltung ---------- */
+function renderAdmin(){
+  if(!canAdm())return;
+  if(can('manage_roles')){
+    if(!draftDirty)draft=structuredClone(cfg);
+    if(!$('#roles').contains(document.activeElement)||!draftDirty)
+    $('#roles').innerHTML=draft.roles.map(r=>`<div class="card rcard" data-r="${esc(r.id)}" style="--c:${esc(r.color)}">
+      <div class="row"><input data-f="name" maxlength="24" value="${esc(r.name)}" aria-label="Rollenname"><input type="color" data-f="color" value="${esc(r.color)}" aria-label="Rollenfarbe"><button type="button" class="ghost" data-rdel>Entfernen</button></div>
+      <div class="bar"><button type="button" class="ghost" data-allp="1" style="min-height:38px">Alle Rechte geben</button><button type="button" class="ghost" data-allp="0" style="min-height:38px">Alle entfernen</button></div>
+      <div class="perms">${PERMS.map(([k,l])=>`<label><input type="checkbox" data-p="${k}"${r.perms?.[k]?' checked':''}>${l}</label>`).join('')}</div></div>`).join('');
+    renderDef();
+  }
+  if(can('manage_channels'))renderChEdit();
+  renderAssign();renderBanned();renderLog();
+}
+function renderDef(){$('#defRole').innerHTML=draft.roles.map(r=>`<option value="${esc(r.id)}"${r.id===draft.def?' selected':''}>${esc(r.name||'Ohne Namen')}</option>`).join('')}
+const dirty=()=>{draftDirty=true;$('#aSaved').textContent='Ungespeicherte Änderungen'};
+$('#roles').addEventListener('input',e=>{const c=e.target.closest('[data-r]');if(!c)return;const r=draft.roles.find(x=>x.id===c.dataset.r);if(!r)return;
+  if(e.target.dataset.f==='name'){r.name=e.target.value;renderDef()}
+  if(e.target.dataset.f==='color'){r.color=e.target.value;c.style.setProperty('--c',r.color)}
+  if(e.target.dataset.p)r.perms={...r.perms,[e.target.dataset.p]:e.target.checked};
+  dirty()});
+$('#roles').addEventListener('click',e=>{const a=e.target.closest('[data-allp]');if(a){const c=a.closest('[data-r]'),r=draft.roles.find(x=>x.id===c.dataset.r);if(!r)return;const on=a.dataset.allp==='1';r.perms=Object.fromEntries(PERMS.map(([k])=>[k,on]));for(const i of c.querySelectorAll('[data-p]'))i.checked=on;dirty();return}
+  const b=e.target.closest('[data-rdel]');if(!b)return;const id=b.closest('[data-r]').dataset.r;
+  if(id===draft.def){$('#aSaved').textContent='Die Standardrolle kann nicht entfernt werden.';return}
+  if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sicher?';setTimeout(()=>{b.dataset.armed='';b.textContent='Entfernen'},3000);return}
+  draft.roles=draft.roles.filter(r=>r.id!==id);draftDirty=true;document.activeElement?.blur();renderAdmin();dirty()});
+$('#addRole').addEventListener('click',()=>{draft.roles.push({id:newId(),name:'Neue Rolle',color:COLORS[draft.roles.length%COLORS.length],perms:{...BASIC}});draftDirty=true;renderAdmin();dirty();const ins=$('#roles').querySelectorAll('[data-f=name]');ins[ins.length-1]?.select()});
+$('#defRole').addEventListener('change',e=>{draft.def=e.target.value;dirty()});
+$('#saveRoles').addEventListener('click',async()=>{
+  if(draft.roles.some(r=>!r.name.trim())){$('#aSaved').textContent='Jede Rolle braucht einen Namen.';return}
+  try{await db.doc('config/roles').set({def:draft.def,roles:draft.roles.map(r=>({id:r.id,name:r.name.trim(),color:r.color,perms:r.perms||{}}))});draftDirty=false;$('#aSaved').textContent='Gespeichert ✓';log('hat Rollen & Rechte geändert')}catch(err){fail(err)}});
+
+function renderChEdit(){
+  if(!chDirty)chDraft=structuredClone(channels);
+  if(chDirty&&$('#chEdit').contains(document.activeElement))return;
+  $('#chEdit').innerHTML=chDraft.map(c=>`<div class="card rcard" data-c="${esc(c.id)}" style="--c:var(--acc)">
+    <div class="row"><span style="font-weight:700">#</span><input data-f="name" maxlength="24" value="${esc(c.name)}" aria-label="Kanalname"><button type="button" class="ghost" data-cdel>Entfernen</button></div>
+    <div class="meta">Sichtbar für</div>
+    <div class="perms">${cfg.roles.map(r=>`<label><input type="checkbox" data-role="${esc(r.id)}"${(c.roles||[]).includes(r.id)?' checked':''}>${esc(r.name)}</label>`).join('')}</div></div>`).join('');
+}
+const chD=()=>{chDirty=true;$('#chMsg').textContent='Ungespeicherte Änderungen'};
+$('#chEdit').addEventListener('input',e=>{const el=e.target.closest('[data-c]');if(!el)return;const c=chDraft.find(x=>x.id===el.dataset.c);if(!c)return;
+  if(e.target.dataset.f==='name')c.name=e.target.value.replace(/^#/,'').replace(/\s+/g,'-').toLowerCase();
+  if(e.target.dataset.role){const s=new Set(c.roles||[]);e.target.checked?s.add(e.target.dataset.role):s.delete(e.target.dataset.role);c.roles=[...s]}
+  chD()});
+$('#chEdit').addEventListener('click',e=>{const b=e.target.closest('[data-cdel]');if(!b)return;if(chDraft.length<2){$('#chMsg').textContent='Mindestens ein Kanal muss bleiben.';return}
+  if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sicher?';setTimeout(()=>{b.dataset.armed='';b.textContent='Entfernen'},3000);return}
+  chDraft=chDraft.filter(c=>c.id!==b.closest('[data-c]').dataset.c);chD();document.activeElement?.blur();renderChEdit()});
+$('#addCh').addEventListener('click',()=>{chDraft.push({id:newId(),name:'neuer-kanal',roles:[]});chD();document.activeElement?.blur();renderChEdit();const ins=$('#chEdit').querySelectorAll('[data-f=name]');ins[ins.length-1]?.select()});
+$('#saveCh').addEventListener('click',async()=>{if(chDraft.some(c=>!c.name.trim())){$('#chMsg').textContent='Jeder Kanal braucht einen Namen.';return}
+  try{await db.doc('config/channels').set({list:chDraft.map(c=>({id:c.id,name:c.name.trim(),roles:c.roles||[]}))});chDirty=false;$('#chMsg').textContent='Gespeichert ✓';log('hat die Kanäle geändert')}catch(err){fail(err)}});
+
+$('#annPub').addEventListener('click',async()=>{const text=$('#annIn').value.trim();if(!text||!can('announce'))return;
+  try{await db.doc('config/announce').set({text,by:me,t:Date.now()});$('#annMsg').textContent='Veröffentlicht ✓';log('hat eine Ankündigung veröffentlicht','',`„${text.slice(0,60)}“`)}catch(err){fail(err)}});
+$('#annDel').addEventListener('click',async()=>{if(!can('announce'))return;try{await db.doc('config/announce').set({text:'',by:me,t:Date.now()});$('#annIn').value='';$('#annMsg').textContent='Entfernt';log('hat die Ankündigung entfernt')}catch(err){fail(err)}});
+
+function renderAssign(){
+  if(!can('assign_roles')||$('#assign').contains(document.activeElement))return;
+  const ids=[...new Set([...Object.keys(rawProfiles),...picked])].filter(id=>!banned[id]&&!adminIds.has(id));
+  const list=ids.map(id=>[id,nameOf(id)]).sort((a,b)=>(!!assigns[a[0]]-!!assigns[b[0]])||a[1].localeCompare(b[1]));
+  $('#assign').innerHTML=list.length?list.map(([id,n])=>`<div class="card arow">${av(id)}<b>${esc(n)}${id===me?' (du)':''}${assigns[id]?'':' <span class="pend">· wartet auf Freischaltung</span>'}</b><select data-a="${esc(id)}"${id===me&&!isAdmin?' disabled title="Die eigene Rolle kann nur der Besitzer ändern"':''} aria-label="Rolle von ${esc(n)}"><option value="">Nicht freigeschaltet</option>${cfg.roles.map(r=>`<option value="${esc(r.id)}"${assigns[id]?.role===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select>${rmBtn(id)}</div>`).join(''):'<p class="empty">Noch keine Profile.</p>';
+}
+$('#assign').addEventListener('change',async e=>{const s=e.target.closest('[data-a]');if(!s||(s.dataset.a===me&&!isAdmin))return;const id=s.dataset.a,r=cfg.roles.find(x=>x.id===s.value),wasNew=!assigns[id];
+  try{if(s.value){await db.doc('assign/'+id).set({role:s.value});
+      if(wasNew&&welcome?.on!==false){const ch=channels.find(c=>!c.roles?.length)||channels[0];if(ch)db.doc('chat/'+newId()).set({sys:'welcome',text:'',by:id,t:Date.now(),ch:ch.id}).catch(()=>{})}
+      log(wasNew?'hat freigeschaltet:':'hat eine Rolle zugewiesen:',id,'→ '+(r?.name||''))}
+    else{await db.doc('assign/'+id).delete();log('hat die Freischaltung entzogen:',id)}
+    s.blur()}catch(err){fail(err)}});
+let sTimer=0;
+function doSearch(){const q=$('#pSearch').value.trim().toLowerCase(),box=$('#pHits');
+  const hits=Object.entries(rawProfiles).filter(([id,p])=>!q||[p.tag,p.name].join(' ').toLowerCase().includes(q)).slice(0,12);
+  box.hidden=false;box.innerHTML=hits.length?hits.map(([id,p])=>`<button type="button" class="ghost" data-hit="${esc(id)}" style="width:100%;border:0;border-radius:0;text-align:start;display:flex;gap:10px;align-items:center">${av(id)}<b>${esc(p.tag)}</b>${p.name?`<span class="meta">${esc(p.name)}</span>`:''}${assigns[id]?'':'<span class="meta">· wartet</span>'}</button>`).join(''):'<p class="empty">Niemand gefunden. Die Person muss sich zuerst registrieren und einen Gamertag wählen.</p>';
+}
+$('#pSearch').addEventListener('focus',doSearch);
+$('#pSearch').addEventListener('input',()=>{clearTimeout(sTimer);sTimer=setTimeout(doSearch,150)});
+$('#pHits').addEventListener('click',e=>{const b=e.target.closest('[data-hit]');if(!b)return;$('#pHits').hidden=true;$('#pSearch').value='';const sel=$(`#assign [data-a="${CSS.escape(b.dataset.hit)}"]`);if(sel){sel.scrollIntoView({block:'center'});sel.focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#pHits,#pSearch'))$('#pHits').hidden=true});
+
+/* ---------- Direktnachrichten ---------- */
+const peerOf=d=>d.from===me?d.to:d.from;
+function renderDms(){
+  if(!me)return;
+  const ok=!!rawProfiles[me]&&!(banned[me]&&!isAdmin);
+  $('#lkDm').hidden=ok;$('#dmHome').style.display=ok&&!dmPeer?'':'none';$('#dmConv').hidden=!ok||!dmPeer;
+  const convs={};for(const d of dms){const p=peerOf(d),c=convs[p]||(convs[p]={p,last:d,n:0});if(d.t>=c.last.t)c.last=d;if(d.to===me&&!d.seen)c.n++}
+  const list=Object.values(convs).sort((a,b)=>b.last.t-a.last.t);
+  $('#dmNewBar').hidden=!can('dm');
+  if(document.activeElement!==$('#dmNew'))$('#dmNew').innerHTML='<option value="">Neue Nachricht an …</option>'+Object.entries(profiles).filter(([id])=>id!==me).sort((a,b)=>(a[1].tag||'').localeCompare(b[1].tag||'')).map(([id,p])=>`<option value="${esc(id)}">${esc(p.tag)}</option>`).join('');
+  $('#dmList').innerHTML=list.length?list.map(c=>`<button type="button" class="conv" data-peer="${esc(c.p)}">${av(c.p)}<span style="flex:1;min-width:0"><b>${esc(nameOf(c.p))}</b><span class="meta" style="display:block">${c.last.from===me?'Du: ':''}${esc(c.last.text)}</span></span><span class="meta" style="flex:none">${esc(when(c.last.t))}</span>${c.n?`<span class="cnt">${c.n}</span>`:''}</button>`).join(''):'<p class="empty">Noch keine Direktnachrichten.</p>';
+  if(dmPeer){
+    const l=$('#dmLog'),atB=l.scrollHeight-l.scrollTop-l.clientHeight<80;
+    $('#dmHead').innerHTML=`${av(dmPeer)}<b>${esc(nameOf(dmPeer))}</b>`;
+    const conv=dms.filter(d=>peerOf(d)===dmPeer);
+    l.innerHTML=conv.length?conv.map(d=>`<div class="msg${d.from===me?' mine':''}"><div class="bub"><div class="meta">${esc(when(d.t))}</div><div class="txt">${esc(d.text)}</div></div></div>`).join(''):'<p class="empty">Schreib die erste Nachricht.</p>';
+    if(atB)l.scrollTop=l.scrollHeight;
+    $('#dmForm').hidden=!can('dm');
+  }
+}
+function openDm(id){dmPeer=id;if(location.hash!=='#nachrichten')location.hash='nachrichten';renderDms();const l=$('#dmLog');l.scrollTop=l.scrollHeight;markSeen()}
+function markDmSeen(){let ch=false;for(const d of dms)if(d.to===me&&!d.seen&&peerOf(d)===dmPeer){d.seen=true;ch=true;db?.doc(`inbox/${me}/m/${d.id}`).update({seen:true}).catch(()=>{})}if(ch){renderDots();renderDms()}}
+$('#dmList').addEventListener('click',e=>{const b=e.target.closest('[data-peer]');if(b)openDm(b.dataset.peer)});
+$('#dmNew').addEventListener('change',e=>{const v=e.target.value;e.target.value='';e.target.blur();if(v)openDm(v)});
+$('#dmBack').addEventListener('click',()=>{dmPeer=null;renderDms()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dmto]');if(b)openDm(b.dataset.dmto)});
+$('#dmForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#dmIn').value.trim();if(!v||!dmPeer||!need()||!can('dm'))return;const id=newId(),data={from:me,to:dmPeer,text:v,t:Date.now()};
+  try{await db.doc(`inbox/${dmPeer}/m/${id}`).set(data);await db.doc(`inbox/${me}/m/${id}`).set({...data,seen:true});$('#dmIn').value='';const l=$('#dmLog');requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}catch(err){fail(err)}});
+
+/* ---------- Termin-Erinnerungen ---------- */
+let remEv=null;
+function renderRemind(){
+  let dis=[];try{dis=JSON.parse(localStorage.getItem('sh-rem')||'[]')}catch(_){}
+  const now=Date.now();
+  remEv=occs(now-90*60e3,now+24*3600e3).filter(e=>['yes','maybe'].includes(e.rsvp?.[me])&&!dis.includes(e.id+e.occ))[0]||null;
+  $('#rem').hidden=!remEv||!can('events_view');if(!remEv)return;
+  const d=new Date(remEv.start),min=Math.round((remEv.start-now)/60e3),hm=`${pad(d.getHours())}:${pad(d.getMinutes())} Uhr`;
+  const rel=min<=0?'läuft gerade':min<60?`beginnt in ${min} Min.`:(dk(d)===dk(new Date())?'heute um ':'morgen um ')+hm;
+  $('#remText').textContent=`„${remEv.title}“ ${rel}${remEv.game?' · '+remEv.game:''}`;
+}
+$('#remClose').addEventListener('click',()=>{if(!remEv)return;let dis=[];try{dis=JSON.parse(localStorage.getItem('sh-rem')||'[]')}catch(_){}dis.push(remEv.id+remEv.occ);try{localStorage.setItem('sh-rem',JSON.stringify(dis.slice(-50)))}catch(_){}renderRemind()});
+$('#remGo').addEventListener('click',()=>{if(remEv){selDay=dk(new Date(remEv.start));calMonth=new Date(new Date(remEv.start).getFullYear(),new Date(remEv.start).getMonth(),1);renderCal()}});
+setInterval(renderRemind,60000);
+
+/* ---------- Stummschalten ---------- */
+function savePrefs(){if(db&&me)db.doc('data/users/'+me+'/prefs').set(prefs).catch(()=>fail('x'))}
+function toggleList(key,id){const a=new Set(prefs[key]||[]);a.has(id)?a.delete(id):a.add(id);prefs={...prefs,[key]:[...a]};savePrefs();renderAll()}
+document.addEventListener('click',e=>{
+  const rv=e.target.closest('[data-reveal]');if(rv){revealed.add(rv.dataset.reveal);renderChat();renderThread();return}
+  const mu=e.target.closest('[data-mute]');if(mu){toggleList('mutedUsers',mu.dataset.mute);return}
+  const mc=e.target.closest('[data-unmutech]');if(mc){toggleList('mutedCh',mc.dataset.unmutech);return}
+});
+$('#muteCh').addEventListener('click',()=>{if(curCh)toggleList('mutedCh',curCh)});
+function renderMute(){
+  $('#muteCh').textContent=isMutedCh(curCh)?'Stumm aufheben':'Kanal stummschalten';$('#muteCh').hidden=!me;
+  const chs=(prefs.mutedCh||[]).map(id=>channels.find(c=>c.id===id)).filter(Boolean),us=(prefs.mutedUsers||[]);
+  $('#muteList').innerHTML=chs.length||us.length?chs.map(c=>`<div class="card arow"><b># ${esc(c.name)}</b><button type="button" class="ghost" data-unmutech="${esc(c.id)}">Stumm aufheben</button></div>`).join('')+us.map(id=>`<div class="card arow">${av(id)}<b>${esc(nameOf(id))}</b><button type="button" class="ghost" data-mute="${esc(id)}">Stumm aufheben</button></div>`).join(''):'<p class="meta" style="margin:0">Nichts stummgeschaltet.</p>';
+}
+
+/* ---------- Melden ---------- */
+function openReport(path,o){repPath=path;$('#repSnip').textContent=`${nameOf(o.by)}: ${(o.text||o.body||o.poll?.q||'Bild').slice(0,160)}`;$('#repNote').value='';$('#repDlg').hidden=false;$('#repReason').focus()}
+const closeRep=()=>{$('#repDlg').hidden=true;repPath=null};
+$('#repCancel').addEventListener('click',closeRep);
+$('#repDlg').addEventListener('click',e=>{if(e.target.id==='repDlg')closeRep()});
+$('#repForm').addEventListener('submit',async e=>{e.preventDefault();if(!repPath||!need())return;const o=byPath(repPath);if(!o)return;
+  const ctx=repPath.startsWith('chat/')?{ch:o.ch||'allgemein',id:o.id}:{thread:repPath.split('/')[1]};
+  try{await db.doc('reports/'+newId()).set({path:repPath,target:o.by,snippet:(o.text||o.body||o.poll?.q||'Bild').slice(0,200),reason:$('#repReason').value,note:$('#repNote').value.trim(),by:me,t:Date.now(),status:'open',ctx});closeRep();status('Danke! Die Meldung wurde an die Moderatoren geschickt.');setTimeout(()=>status(''),5000)}catch(err){fail(err)}});
+function renderReports(){
+  const open=reports.filter(x=>x.status==='open');
+  const pending=can('assign_roles')?Object.keys(rawProfiles).filter(id=>!assigns[id]&&!banned[id]&&!adminIds.has(id)).length:0;
+  const tot=(can('reports')?open.length:0)+pending;$('#repDot').hidden=!tot;$('#repDot').textContent=tot;
+  if(!can('reports'))return;
+  const list=$('#repShowDone').checked?reports:open;
+  $('#repList').innerHTML=list.length?list.map(x=>`<div class="card rep${x.status==='done'?' done':''}" data-rid="${esc(x.id)}">
+    <div><b>${esc(x.reason)}</b> <span class="meta">· ${esc(when(x.t))}${x.status==='done'?' · erledigt'+(x.handledBy?' von '+esc(nameOf(x.handledBy)):'')+(x.action==='deleted'?' (gelöscht)':''):''}</span></div>
+    <div class="meta">Gegen <b>${esc(nameOf(x.target))}</b> · gemeldet von ${esc(nameOf(x.by))}</div>
+    <q>${esc(x.snippet)}</q>${x.note?`<div>${esc(x.note)}</div>`:''}
+    ${x.status==='open'?`<div class="bar"><button type="button" class="ghost" data-rview>Ansehen</button><button type="button" class="ghost" data-rdelpost>Beitrag löschen</button><button type="button" data-rdone>Erledigt</button></div>`:''}</div>`).join(''):`<p class="empty">${$('#repShowDone').checked?'Keine Meldungen.':'Keine offenen Meldungen.'}</p>`;
+}
+$('#repShowDone').addEventListener('change',renderReports);
+$('#repList').addEventListener('click',async e=>{const c=e.target.closest('[data-rid]');if(!c||!can('reports'))return;const x=reports.find(r=>r.id===c.dataset.rid);if(!x)return;
+  if(e.target.closest('[data-rview]')){if(x.ctx?.thread){location.hash='thread-'+x.ctx.thread}else{curCh=x.ctx?.ch||'allgemein';chatQ='';$('#chatSearch').value='';location.hash='chat';renderChannels();renderChat();setTimeout(()=>jump(x.ctx?.id||x.path.split('/')[1]),120)}return}
+  const done=extra=>db.doc('reports/'+x.id).update({status:'done',handledBy:me,...extra});
+  if(e.target.closest('[data-rdelpost]')){const b=e.target.closest('[data-rdelpost]');if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Wirklich löschen?';setTimeout(()=>{b.dataset.armed='';b.textContent='Beitrag löschen'},3000);return}
+    try{await db.doc(x.path).delete();await done({action:'deleted'});log('hat einen gemeldeten Beitrag gelöscht von',x.target,'('+x.reason+')')}catch(err){fail(err)}return}
+  if(e.target.closest('[data-rdone]')){try{await done({action:'none'});log('hat eine Meldung erledigt gegen',x.target)}catch(err){fail(err)}}});
+
+/* ---------- Statistik ---------- */
+function topList(title,counts,unit){
+  const arr=Object.entries(counts).filter(([id,n])=>n>0&&rawProfiles[id]).sort((a,b)=>b[1]-a[1]).slice(0,10),max=arr[0]?.[1]||1;
+  return `<div class="card sbox"><h3>${esc(title)}</h3>${arr.length?arr.map(([id,n])=>`<div class="srow">${av(id)}<div><div class="sname">${esc(nameOf(id))}</div><div class="sbar" style="width:${Math.max(4,Math.round(n*100/max))}%"></div></div><b>${n}</b></div>`).join(''):'<p class="empty" style="padding:12px">Noch keine Daten.</p>'}</div>`;
+}
+function renderStats(){
+  if(curView()!=='statistik')return;
+  const cnt=()=>({}),msgC=cnt(),reC=cnt(),thC=cnt(),evC=cnt();
+  for(const m of msgs){if(m.sys)continue;msgC[m.by]=(msgC[m.by]||0)+1;for(const k in (m.re||{}))reC[m.by]=(reC[m.by]||0)+(m.re[k]||[]).length}
+  for(const t of threads)thC[t.by]=(thC[t.by]||0)+1;
+  for(const e of events){const maps=e.repeat?Object.values(e.rs||{}):[e.rsvp||{}];for(const mp of maps)for(const u in mp)if(mp[u]==='yes')evC[u]=(evC[u]||0)+1}
+  const kp=[[Object.keys(profiles).length,'Mitglieder'],[online.size,'gerade online'],[msgs.filter(m=>!m.sys).length,'Nachrichten'],[threads.length,'Forenthemen'],[events.length,'Termine']];
+  $('#kpis').innerHTML=kp.map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#stats').innerHTML=topList('Meiste Nachrichten',msgC)+topList('Meiste Reaktionen bekommen',reC)+topList('Bei den meisten Events dabei',evC)+topList('Meiste Forenthemen',thC);
+}
+
+/* ---------- Regeln & Willkommen ---------- */
+function renderRules(){
+  $('#rulesView').textContent=rules?.text||'Es gibt noch keine Regeln.';
+  $('#rulesMeta').textContent=rules?.text?`Zuletzt geändert am ${new Date(rules.v).toLocaleDateString('de-DE')}${rules.by?' von '+nameOf(rules.by):''}`:'';
+  if(can('manage_rules')&&document.activeElement!==$('#rulesIn')&&!$('#rulesIn').dataset.dirty)$('#rulesIn').value=rules?.text||'';
+  if(can('announce')&&!$('#welText').dataset.dirty){$('#welOn').checked=welcome?.on!==false;$('#welText').value=welcome?.text||WEL_DEF}
+}
+$('#rulesIn').addEventListener('input',e=>{e.target.dataset.dirty=1});
+$('#welText').addEventListener('input',e=>{e.target.dataset.dirty=1});
+$('#welOn').addEventListener('change',()=>{$('#welText').dataset.dirty=1});
+$('#rulesSave').addEventListener('click',async()=>{const text=$('#rulesIn').value.trim();if(!text||!can('manage_rules'))return;
+  try{await db.doc('config/rules').set({text,v:Date.now(),by:me});$('#rulesIn').dataset.dirty='';$('#rulesMsg').textContent='Veröffentlicht ✓';log('hat die Crew-Regeln geändert')}catch(err){fail(err)}});
+$('#rulesDel').addEventListener('click',async()=>{if(!can('manage_rules'))return;try{await db.doc('config/rules').set({text:'',v:Date.now(),by:me});$('#rulesIn').value='';$('#rulesIn').dataset.dirty='';$('#rulesMsg').textContent='Entfernt';log('hat die Crew-Regeln entfernt')}catch(err){fail(err)}});
+$('#welSave').addEventListener('click',async()=>{if(!can('announce'))return;try{await db.doc('config/welcome').set({on:$('#welOn').checked,text:$('#welText').value.trim()||WEL_DEF});$('#welText').dataset.dirty='';$('#welMsg').textContent='Gespeichert ✓';log('hat die Willkommensnachricht geändert')}catch(err){fail(err)}});
+
+/* ---------- Design ---------- */
+const THEMES=[['auto','Auto'],['light','Hell'],['dark','Dunkel']];
+let theme='auto';try{theme=localStorage.getItem('sh-theme')||'auto'}catch(_){}
+function applyTheme(){const r=document.documentElement;if(theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',theme);$('#themeL').textContent=THEMES.find(t=>t[0]===theme)?.[1]||'Auto';$('#themeBtn').setAttribute('aria-label','Design: '+$('#themeL').textContent+' (tippen zum Wechseln)')}
+$('#themeBtn').addEventListener('click',()=>{const i=THEMES.findIndex(t=>t[0]===theme);theme=THEMES[(i+1)%3][0];try{localStorage.setItem('sh-theme',theme)}catch(_){};applyTheme()});
+applyTheme();
+
+/* ---------- App (PWA) & Benachrichtigungen ---------- */
+let installEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('#installBtn').hidden=false});
+addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
+$('#installBtn').addEventListener('click',async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(_){}installEv=null;$('#installBtn').hidden=true});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+function setupNotif(){if(!('Notification' in window)){$('#notifBox').hidden=true;return}
+  notifOk=Notification.permission==='granted';$('#notifBox').hidden=notifOk;
+  if(Notification.permission==='denied'){$('#notifBtn').disabled=true;$('#notifMsg').textContent='Im Browser blockiert. Du kannst es in den Website-Einstellungen erlauben.'}}
+$('#notifBtn').addEventListener('click',async()=>{try{const p=await Notification.requestPermission();notifOk=p==='granted';setupNotif();if(notifOk)new Notification('Squad Hub',{body:'Benachrichtigungen sind an.',icon:'icon-192.png'})}catch(_){$('#notifMsg').textContent='Das hat nicht geklappt.'}});
+function notify(body){if(!notifOk)return;if(document.hasFocus()&&!document.hidden)return;try{new Notification('Squad Hub',{body:body.slice(0,300),icon:'icon-192.png',tag:'sh'})}catch(_){}}
+function checkNotifyMsgs(){if(seenMsg===null){seenMsg=new Set(msgs.map(m=>m.id));return}
+  for(const m of msgs){if(seenMsg.has(m.id))continue;seenMsg.add(m.id);if(mentionsMe(m))notify(`${nameOf(m.by)} hat dich erwähnt: ${m.text||'Bild'}`)}}
+function checkNotifyDms(){if(seenDm===null){seenDm=new Set(dms.map(d=>d.id));return}
+  for(const d of dms){if(seenDm.has(d.id))continue;seenDm.add(d.id);if(d.to===me&&!d.seen)notify(`Nachricht von ${nameOf(d.from)}: ${d.text}`)}}
+
+/* ---------- Alles zeichnen ---------- */
+function renderAll(){updateGate();gates();renderWho();renderAnn();renderChannels();renderChat();renderThreads();renderThread();renderCal();renderMembers();renderDms();renderAdmin();renderDots();renderTyping();renderRemind();renderStats();renderRules();renderMute();renderReports()}
+renderCal();
+route();
+
+(async()=>{
+  if(!sb){updateGate();status('');return}
+  let started=false;
+  sb.auth.onAuthStateChange((ev,sess)=>{
+    if(ev==='PASSWORD_RECOVERY'){gMode='newpw';gMsg='';}
+    session=sess;
+    if(!sess){started=false;gateState='';updateGate();return}
+    if(!started){started=true;setTimeout(()=>start(sess),0)}
+  });
+  const {data:{session:s0}}=await sb.auth.getSession();session=s0;
+  if(!s0){updateGate();status('')}
+  // Fallback, falls Live-Updates mal hängen
+  setInterval(()=>{if(session&&!document.hidden)refreshAll()},60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)refreshAll()});
+})();
+
+async function start(sess){
+  const timer=setTimeout(()=>status('Das Laden dauert länger als gedacht …'),10000);
+  try{
+    me=sess.user.id;db={doc:sbDoc,collection:sbCollection};assets=sbAssets;
+    user={id:async()=>me,profiles:async()=>({})};
+    const {data:own}=await sb.rpc('claim_owner');isOwner=!!own;
+    const loadAdmins=async()=>{const {data}=await sb.from('site_admins').select('uid');adminIds=new Set((data||[]).map(r=>r.uid));isAdmin=adminIds.has(me)};
+    await loadAdmins();
+    sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{const p=pl.new?.path||pl.old?.path;if(p)touch(p)}).subscribe();
+    room=sbRoom();
+    room.onPeers(ps=>{online=new Set([me]);peers=[];for(const p of ps){if(p?.uid){online.add(String(p.uid));peers.push({uid:String(p.uid),typing:p.typing||''})}}
+      renderTyping();const k=[...online].sort().join();if(k!==onlineKey){onlineKey=k;renderWho();renderMembers();renderChat()}});
+    online.add(me);setupNotif();
+    gates();route();
+    let ready=0;const done=()=>{if(++ready>=3){clearTimeout(timer);status('')}};
+    const sub=(q,fn)=>q.onSnapshot(fn,()=>{});
+    let myRoleKey=null;
+    const permKey=()=>JSON.stringify([assigns[me]||null,!!banned[me],cfg.roles.find(r=>r.id===(assigns[me]?.role||cfg.def))?.perms||null,channels]);
+    const permCheck=()=>{const k=permKey();if(myRoleKey!==null&&k!==myRoleKey){loadAdmins().then(refreshAll)}myRoleKey=k};
+    sub(db.doc('config/roles'),s=>{cfg=s.exists&&s.data()?.roles?.length?s.data():DEFAULT_CFG;permCheck();renderAll()});
+    sub(db.doc('config/channels'),s=>{channels=s.exists&&s.data()?.list?.length?s.data().list:DEFAULT_CH;permCheck();renderAll()});
+    sub(db.doc('config/announce'),s=>{ann=s.exists?s.data():null;renderAnn()});
+    sub(db.collection('banned'),s=>{banned={};for(const d of s.docs)banned[d.id]=d.data();syncProfiles();permCheck();renderAll()});
+    sub(db.collection('assign'),s=>{assigns={};for(const d of s.docs)assigns[d.id]=d.data();syncProfiles();permCheck();renderAll()});
+    db.collection('profiles').onSnapshot(s=>{rawProfiles={};for(const d of s.docs)rawProfiles[d.id]=d.data();profLoaded=true;syncProfiles();fillForm();renderAll();done()},()=>{clearTimeout(timer);status('Profile konnten nicht geladen werden.')});
+    sub(db.doc('data/users/'+me+'/prefs'),s=>{if(s.exists){const d=s.data();prefs={mutedCh:[...(d.mutedCh||[])],mutedUsers:[...(d.mutedUsers||[])]}}renderAll()});
+    sub(db.collection('reports').orderBy('t','desc').limit(100),s=>{reports=docs(s);renderReports()});
+    sub(db.doc('config/rules'),s=>{rules=s.exists?s.data():null;renderAll()});
+    sub(db.doc('config/welcome'),s=>{welcome=s.exists?s.data():null;renderRules();renderChat()});
+    db.collection('chat').orderBy('t','desc').limit(1000).onSnapshot(s=>{msgs=docs(s).reverse();checkNotifyMsgs();renderChat();renderChannels();renderDots();done()},()=>{clearTimeout(timer);status('Chat konnte nicht geladen werden.')});
+    db.collection('threads').orderBy('last','desc').limit(100).onSnapshot(s=>{threads=docs(s);renderThreads();renderThread();renderDots();done()},()=>status('Forum konnte nicht geladen werden.'));
+    sub(db.collection('events').orderBy('start').limit(300),s=>{events=docs(s);renderCal();renderRemind()});
+    sub(db.doc('data/users/'+me+'/reads'),s=>{const d=s.exists?{...s.data()}:{};for(const k in reads)d[k]=Math.max(d[k]||0,reads[k]);reads=d;readsLoaded=true;renderChannels();renderThreads();renderDots();markSeen()});
+    sub(db.collection('inbox/'+me+'/m').orderBy('t','desc').limit(500),s=>{dms=docs(s).reverse();checkNotifyDms();renderDms();renderDots();markSeen()});
+    sub(db.collection('log').orderBy('t','desc').limit(100),s=>{logs=docs(s);renderLog()});
+    if(curThread)openThread(curThread);
+  }catch(err){console.error(err);clearTimeout(timer);status('Die Lobby konnte nicht geladen werden.');setGate('err','<p>Die Lobby konnte nicht geladen werden.</p><button type="button" data-reload>Nochmal versuchen</button>')}
+}
+}
+</script>
+</body>
+</html>

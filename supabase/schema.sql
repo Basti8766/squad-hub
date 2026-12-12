@@ -1,0 +1,368 @@
+-- =====================================================================
+--  Squad Hub – Datenbank für Supabase
+--  Einmal komplett im Supabase "SQL Editor" ausführen (Run).
+--  Kann gefahrlos erneut ausgeführt werden.
+-- =====================================================================
+
+-- ---------- Tabellen ----------
+create table if not exists public.docs (
+  path        text primary key,
+  parent      text not null default '',
+  id          text not null default '',
+  data        jsonb not null default '{}'::jsonb,
+  created_by  uuid default auth.uid(),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists docs_parent_idx on public.docs (parent);
+alter table public.docs replica identity full;
+
+create table if not exists public.site_admins (
+  uid uuid primary key
+);
+
+-- ---------- Hilfsfunktionen ----------
+create or replace function public.sh_doc(p text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select data from public.docs where path = p
+$$;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.site_admins where uid = auth.uid())
+$$;
+
+create or replace function public.is_banned() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.docs where path = 'banned/' || auth.uid()::text)
+$$;
+
+-- Mitglied = Admin, oder freigeschaltet (hat eine Rollen-Zuweisung) und nicht gesperrt
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin()
+      or (not public.is_banned()
+          and exists (select 1 from public.docs where path = 'assign/' || auth.uid()::text))
+$$;
+
+create or replace function public.sh_default_roles() returns jsonb
+language sql immutable as $$
+  select '{"def":"member","roles":[
+    {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}},
+    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true}},
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true}}
+  ]}'::jsonb
+$$;
+
+create or replace function public.my_role() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare cfg jsonb; rid text; r jsonb;
+begin
+  cfg := public.sh_doc('config/roles');
+  if cfg is null or jsonb_typeof(cfg->'roles') <> 'array' or jsonb_array_length(cfg->'roles') = 0 then
+    cfg := public.sh_default_roles();
+  end if;
+  rid := coalesce(public.sh_doc('assign/' || auth.uid()::text)->>'role', cfg->>'def');
+  select e into r from jsonb_array_elements(cfg->'roles') e where e->>'id' = rid limit 1;
+  return r;
+end $$;
+
+create or replace function public.has_perm(p text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return false; end if;
+  if public.is_admin() then return true; end if;
+  if not public.is_member() then return false; end if;
+  return coalesce((public.my_role()->'perms'->>p)::boolean, false);
+end $$;
+
+create or replace function public.ch_visible(ch text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare chs jsonb; c jsonb;
+begin
+  if public.is_admin() then return true; end if;
+  chs := public.sh_doc('config/channels')->'list';
+  if chs is null or jsonb_typeof(chs) <> 'array' then return true; end if;
+  select e into c from jsonb_array_elements(chs) e where e->>'id' = coalesce(ch, 'allgemein') limit 1;
+  if c is null or jsonb_typeof(c->'roles') <> 'array' or jsonb_array_length(c->'roles') = 0 then return true; end if;
+  return c->'roles' ? coalesce(public.my_role()->>'id', '');
+end $$;
+
+-- ---------- Wer darf was lesen? ----------
+create or replace function public.can_read(p text, d jsonb) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare
+  u  text := auth.uid()::text;
+  s1 text := split_part(p, '/', 1);
+  s2 text := split_part(p, '/', 2);
+begin
+  if u is null then return false; end if;
+  -- private Bereiche: nur die Person selbst
+  if s1 = 'inbox' then return s2 = u; end if;
+  if s1 = 'data' then return s2 = 'users' and split_part(p, '/', 3) = u; end if;
+  -- für den Login-Ablauf nötig
+  if s1 in ('config', 'banned') then return true; end if;
+  if s1 in ('profiles', 'assign') then return s2 = u or public.is_member(); end if;
+  -- alles andere nur für freigeschaltete Mitglieder
+  if not public.is_member() then return false; end if;
+  case s1
+    when 'chat'    then return public.has_perm('chat_read') and public.ch_visible(d->>'ch');
+    when 'threads' then return public.has_perm('forum_read');
+    when 'events'  then return public.has_perm('events_view');
+    when 'log'     then return public.has_perm('view_log');
+    when 'reports' then return public.has_perm('reports') or d->>'by' = u;
+    else return false;
+  end case;
+end $$;
+
+-- ---------- Wer darf was schreiben / löschen? ----------
+create or replace function public.can_write(op text, p text, d jsonb) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare
+  u  text := auth.uid()::text;
+  n  int := coalesce(array_length(string_to_array(p, '/'), 1), 0);
+  s1 text := split_part(p, '/', 1);
+  s2 text := split_part(p, '/', 2);
+  s3 text := split_part(p, '/', 3);
+begin
+  if u is null then return false; end if;
+
+  if s1 = 'data' then return s2 = 'users' and s3 = u; end if;
+
+  if s1 = 'profiles' then
+    if n <> 2 then return false; end if;
+    if op = 'delete' then return public.is_admin() or (s2 <> u and public.has_perm('remove_members')); end if;
+    if public.is_banned() and not public.is_admin() then return false; end if;
+    return s2 = u;
+  end if;
+
+  if s1 = 'inbox' then
+    if n <> 4 or s3 <> 'm' then return false; end if;
+    if op = 'insert' then
+      return d->>'from' = u and public.has_perm('dm') and (s2 = u or d->>'to' = s2);
+    end if;
+    return s2 = u;
+  end if;
+
+  if s1 = 'reports' then
+    if op = 'insert' then return d->>'by' = u and public.is_member(); end if;
+    return public.has_perm('reports');
+  end if;
+
+  if s1 = 'log' then return op = 'insert' and d->>'by' = u and public.is_member(); end if;
+
+  if not public.is_member() then return false; end if;
+
+  if s1 = 'config' then
+    return case s2
+      when 'roles'    then public.has_perm('manage_roles')
+      when 'channels' then public.has_perm('manage_channels')
+      when 'announce' then public.has_perm('announce')
+      when 'welcome'  then public.has_perm('announce')
+      when 'rules'    then public.has_perm('manage_rules')
+      else public.is_admin() end;
+  end if;
+
+  if s1 = 'assign' then
+    return n = 2 and public.has_perm('assign_roles') and (s2 <> u or public.is_admin());
+  end if;
+
+  if s1 = 'banned' then
+    return n = 2 and public.has_perm('remove_members') and s2 <> u
+       and not exists (select 1 from public.site_admins where uid::text = s2);
+  end if;
+
+  if s1 = 'chat' then
+    if n <> 2 then return false; end if;
+    if op = 'insert' then
+      if d->>'sys' = 'welcome' then return d->>'by' = u or public.has_perm('assign_roles'); end if;
+      return d->>'by' = u and public.has_perm('chat_write') and public.ch_visible(d->>'ch')
+         and (d->'poll' is null or public.has_perm('polls'))
+         and (d->>'img' is null or public.has_perm('upload_images'));
+    elsif op = 'delete' then
+      return d->>'by' = u or public.has_perm('moderate') or public.has_perm('reports');
+    end if;
+    return public.has_perm('chat_read') and public.ch_visible(d->>'ch');
+  end if;
+
+  if s1 = 'threads' then
+    if not (n = 2 or (n = 4 and s3 = 'replies')) then return false; end if;
+    if op = 'insert' then
+      return d->>'by' = u
+         and public.has_perm(case when n = 2 then 'forum_new' else 'forum_reply' end)
+         and (d->>'img' is null or public.has_perm('upload_images'));
+    elsif op = 'delete' then
+      return d->>'by' = u or public.has_perm('moderate') or public.has_perm('reports');
+    end if;
+    return public.has_perm('forum_read');
+  end if;
+
+  if s1 = 'events' then
+    if n <> 2 then return false; end if;
+    if op = 'insert' then return d->>'by' = u and public.has_perm('events_create'); end if;
+    if op = 'delete' then return d->>'by' = u or public.has_perm('moderate'); end if;
+    return public.has_perm('events_view');
+  end if;
+
+  return false;
+end $$;
+
+-- ---------- Feinprüfung bei Änderungen fremder Beiträge ----------
+create or replace function public.docs_before_insert() returns trigger
+language plpgsql as $$
+begin
+  new.parent := regexp_replace(new.path, '/[^/]*$', '');
+  if new.parent = new.path then new.parent := ''; end if;
+  new.id := regexp_replace(new.path, '^.*/', '');
+  new.created_by := auth.uid();
+  new.created_at := now();
+  new.updated_at := now();
+  return new;
+end $$;
+
+create or replace function public.docs_before_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  u text := auth.uid()::text;
+  s1 text := split_part(new.path, '/', 1);
+  changed text[];
+  k text;
+begin
+  new.path := old.path; new.parent := old.parent; new.id := old.id;
+  new.created_by := old.created_by; new.created_at := old.created_at;
+  new.updated_at := now();
+  if u is null or public.is_admin() then return new; end if;
+  if s1 not in ('chat', 'threads', 'events') then return new; end if;
+
+  if new.data->>'by' is distinct from old.data->>'by' then
+    raise exception 'Der Autor kann nicht geändert werden';
+  end if;
+
+  select array_agg(key) into changed from (
+    select n.key from jsonb_each(new.data) n where n.value is distinct from old.data->n.key
+    union
+    select o.key from jsonb_each(old.data) o where not (new.data ? o.key)
+  ) x;
+  if changed is null then return new; end if;
+
+  -- eigene Beiträge: alles außer Anpinnen ohne Recht
+  if old.data->>'by' = u then
+    if 'pinned' = any(changed) and not public.has_perm('pin') then raise exception 'Keine Berechtigung zum Anpinnen'; end if;
+    return new;
+  end if;
+
+  foreach k in array changed loop
+    if k = 're' then
+      if not public.has_perm('react') then raise exception 'Keine Berechtigung zum Reagieren'; end if;
+    elsif k = 'votes' then
+      if (coalesce(new.data->'votes', '{}'::jsonb) - u) is distinct from (coalesce(old.data->'votes', '{}'::jsonb) - u) then
+        raise exception 'Nur die eigene Stimme darf geändert werden';
+      end if;
+      if (old.data->'poll'->>'end') is not null
+         and (old.data->'poll'->>'end')::numeric <= extract(epoch from now()) * 1000 then
+        raise exception 'Die Umfrage ist beendet';
+      end if;
+    elsif k = 'pinned' then
+      if not public.has_perm('pin') then raise exception 'Keine Berechtigung zum Anpinnen'; end if;
+    elsif k = 'poll' then
+      if not public.has_perm('moderate')
+         or (new.data->'poll') - 'end' is distinct from (old.data->'poll') - 'end' then
+        raise exception 'Keine Berechtigung für diese Umfrage';
+      end if;
+    elsif k in ('last', 'lastBy') and s1 = 'threads' then
+      if not public.has_perm('forum_reply') then raise exception 'Keine Berechtigung'; end if;
+    elsif k = 'rsvp' and s1 = 'events' then
+      if (coalesce(new.data->'rsvp', '{}'::jsonb) - u) is distinct from (coalesce(old.data->'rsvp', '{}'::jsonb) - u) then
+        raise exception 'Nur die eigene Zusage darf geändert werden';
+      end if;
+    elsif k = 'rs' and s1 = 'events' then
+      if exists (
+        select 1 from (
+          select jsonb_object_keys(coalesce(new.data->'rs', '{}'::jsonb)) as key
+          union select jsonb_object_keys(coalesce(old.data->'rs', '{}'::jsonb))
+        ) z
+        where (coalesce(new.data->'rs'->z.key, '{}'::jsonb) - u) is distinct from (coalesce(old.data->'rs'->z.key, '{}'::jsonb) - u)
+      ) then
+        raise exception 'Nur die eigene Zusage darf geändert werden';
+      end if;
+    else
+      raise exception 'Fremde Beiträge dürfen nicht bearbeitet werden (%)', k;
+    end if;
+  end loop;
+  return new;
+end $$;
+
+drop trigger if exists docs_bi on public.docs;
+create trigger docs_bi before insert on public.docs for each row execute function public.docs_before_insert();
+drop trigger if exists docs_bu on public.docs;
+create trigger docs_bu before update on public.docs for each row execute function public.docs_before_update();
+
+-- ---------- Row Level Security ----------
+alter table public.docs enable row level security;
+alter table public.site_admins enable row level security;
+
+drop policy if exists docs_select on public.docs;
+drop policy if exists docs_insert on public.docs;
+drop policy if exists docs_update on public.docs;
+drop policy if exists docs_delete on public.docs;
+create policy docs_select on public.docs for select to authenticated using (public.can_read(path, data));
+create policy docs_insert on public.docs for insert to authenticated with check (public.can_write('insert', path, data));
+create policy docs_update on public.docs for update to authenticated
+  using (public.can_read(path, data) and public.can_write('update', path, data))
+  with check (public.can_write('update', path, data));
+create policy docs_delete on public.docs for delete to authenticated using (public.can_write('delete', path, data));
+
+drop policy if exists admins_select on public.site_admins;
+create policy admins_select on public.site_admins for select to authenticated using (true);
+
+revoke all on public.docs from anon;
+revoke all on public.site_admins from anon;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select on public.site_admins to authenticated;
+
+-- ---------- Aufrufbare Funktionen ----------
+-- Teil-Update (wie "update" im Browser): oberste Felder zusammenführen
+create or replace function public.merge_doc(p text, patch jsonb) returns void
+language plpgsql security invoker set search_path = public as $$
+begin
+  update public.docs set data = data || patch where path = p;
+  if not found then raise exception 'Dokument nicht gefunden oder keine Berechtigung: %', p; end if;
+end $$;
+
+-- Der erste angemeldete Mensch wird automatisch Besitzer (Admin)
+create or replace function public.claim_owner() returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return false; end if;
+  if not exists (select 1 from public.site_admins) then
+    insert into public.site_admins (uid) values (auth.uid());
+  end if;
+  return public.is_admin();
+end $$;
+
+revoke execute on function public.merge_doc(text, jsonb) from anon;
+revoke execute on function public.claim_owner() from anon;
+grant execute on function public.merge_doc(text, jsonb) to authenticated;
+grant execute on function public.claim_owner() to authenticated;
+
+-- ---------- Live-Updates ----------
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'docs') then
+    alter publication supabase_realtime add table public.docs;
+  end if;
+end $$;
+
+-- ---------- Bilder (Storage) ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('uploads', 'uploads', true, 10485760, array['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 10485760,
+  allowed_mime_types = array['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
+drop policy if exists sh_uploads_insert on storage.objects;
+drop policy if exists sh_uploads_delete on storage.objects;
+create policy sh_uploads_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'uploads' and (storage.foldername(name))[1] = auth.uid()::text and public.is_member());
+create policy sh_uploads_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'uploads' and (storage.foldername(name))[1] = auth.uid()::text);
