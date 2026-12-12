@@ -66,8 +66,8 @@ create or replace function private.sh_default_roles() returns jsonb
 language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}},
-    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true}},
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true}}
+    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true}},
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true}}
   ]}'::jsonb
 $$;
 
@@ -110,6 +110,38 @@ language sql stable security definer set search_path = public as $$
   select coalesce((private.sh_doc('groups/' || gid)->'members') ? auth.uid()::text, false)
 $$;
 
+-- Timeout: darf gerade nichts schreiben
+create or replace function private.timed_out() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.docs where path = 'timeouts/' || auth.uid()::text
+                 and coalesce((data->>'until')::numeric, 0) > extract(epoch from now()) * 1000)
+    and not private.is_admin()
+$$;
+
+-- Kanal-Einstellung lesen (archiviert, langsamer Modus)
+create or replace function private.ch_conf(ch text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select e from jsonb_array_elements(coalesce(private.sh_doc('config/channels')->'list', '[]'::jsonb)) e
+   where e->>'id' = coalesce(nullif(ch, ''), 'allgemein') limit 1
+$$;
+create or replace function private.ch_archived(ch text) returns boolean
+language sql stable set search_path = public as $$
+  select coalesce((private.ch_conf(ch)->>'archived')::boolean, false)
+$$;
+-- Langsamer Modus: letzte eigene Nachricht im Kanal muss alt genug sein
+create or replace function private.slow_ok(ch text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare sec int := coalesce((private.ch_conf(ch)->>'slow')::int, 0);
+begin
+  if sec <= 0 or private.is_admin() or private.has_perm('moderate') then return true; end if;
+  return not exists (
+    select 1 from public.docs
+     where parent = 'chat' and data->>'by' = auth.uid()::text
+       and coalesce(data->>'ch', 'allgemein') = coalesce(nullif(ch, ''), 'allgemein')
+       and data->>'sys' is null
+       and created_at > now() - make_interval(secs => sec - 1));
+end $$;
+
 -- Forum-Kategorien: ohne Rollen-Auswahl für alle sichtbar
 create or replace function private.cat_visible(cat text) returns boolean
 language plpgsql stable security definer set search_path = public as $$
@@ -146,6 +178,8 @@ begin
                            case when split_part(p, '/', 3) = '' then d->>'cat' else private.sh_doc('threads/' || s2)->>'cat' end);
     when 'groups'  then return case when split_part(p, '/', 3) = '' then coalesce(d->'members' ? u, false) else private.in_group(s2) end;
     when 'invites' then return private.has_perm('invite');
+    when 'timeouts' then return true;
+    when 'scheduled' then return d->>'by' = u;
     when 'events'  then return private.has_perm('events_view');
     when 'log'     then return private.has_perm('view_log');
     when 'reports' then return private.has_perm('reports') or d->>'by' = u;
@@ -178,7 +212,9 @@ begin
     if n <> 4 or s3 <> 'm' then return false; end if;
     if op = 'insert' then
       return d->>'from' = u and private.has_perm('dm') and (s2 = u or d->>'to' = s2)
-         and (d->>'img' is null or private.has_perm('upload_images'));
+         and (d->>'img' is null or private.has_perm('upload_images'))
+         and (d->>'audio' is null or private.has_perm('voice'))
+         and not private.timed_out();
     end if;
     if op = 'delete' then return s2 = u or d->>'from' = u; end if;
     return s2 = u;
@@ -201,6 +237,7 @@ begin
       when 'welcome'  then private.has_perm('announce')
       when 'rules'    then private.has_perm('manage_rules')
       when 'forumcats' then private.has_perm('manage_channels')
+      when 'autoroles' then private.has_perm('manage_roles')
       else private.is_admin() end;
   end if;
 
@@ -213,17 +250,34 @@ begin
        and not exists (select 1 from public.site_admins where uid::text = s2);
   end if;
 
+  if s1 = 'timeouts' then
+    return n = 2 and private.has_perm('timeout') and s2 <> u
+       and not exists (select 1 from public.site_admins where uid::text = s2);
+  end if;
+
+  if s1 = 'scheduled' then
+    if n <> 2 or d->>'by' is distinct from u then return false; end if;
+    if op = 'insert' then
+      return case d->>'kind'
+        when 'ann' then private.has_perm('announce')
+        else private.has_perm('chat_write') and private.ch_visible(d->>'ch') and not private.ch_archived(d->>'ch') end;
+    end if;
+    return true;
+  end if;
+
   if s1 = 'chat' then
     if n <> 2 then return false; end if;
     if op = 'insert' then
       if d->>'sys' = 'welcome' then return d->>'by' = u or private.has_perm('assign_roles'); end if;
       return d->>'by' = u and private.has_perm('chat_write') and private.ch_visible(d->>'ch')
          and (d->'poll' is null or private.has_perm('polls'))
-         and (d->>'img' is null or private.has_perm('upload_images'));
+         and (d->>'img' is null or private.has_perm('upload_images'))
+         and (d->>'audio' is null or private.has_perm('voice'))
+         and not private.timed_out() and not private.ch_archived(d->>'ch') and private.slow_ok(d->>'ch');
     elsif op = 'delete' then
       return d->>'by' = u or private.has_perm('moderate') or private.has_perm('reports');
     end if;
-    return private.has_perm('chat_read') and private.ch_visible(d->>'ch');
+    return private.has_perm('chat_read') and private.ch_visible(d->>'ch') and not private.ch_archived(d->>'ch');
   end if;
 
   if s1 = 'groups' then
@@ -238,7 +292,9 @@ begin
     if n <> 4 or s3 <> 'm' then return false; end if;
     if op = 'insert' then
       return d->>'from' = u and private.has_perm('dm') and private.in_group(s2)
-         and (d->>'img' is null or private.has_perm('upload_images'));
+         and (d->>'img' is null or private.has_perm('upload_images'))
+         and (d->>'audio' is null or private.has_perm('voice'))
+         and not private.timed_out();
     elsif op = 'delete' then
       return d->>'from' = u;
     end if;
@@ -260,7 +316,9 @@ begin
       return d->>'by' = u
          and private.has_perm(case when n = 2 then 'forum_new' else 'forum_reply' end)
          and (d->>'img' is null or private.has_perm('upload_images'))
-         and (n = 4 or (private.cat_visible(d->>'cat') and (d->'poll' is null or private.has_perm('polls'))));
+         and not private.timed_out()
+         and (n = 4 or (private.cat_visible(d->>'cat') and (d->'poll' is null or private.has_perm('polls'))))
+         and (n = 2 or coalesce((private.sh_doc('threads/' || s2)->>'archived')::boolean, false) = false);
     elsif op = 'delete' then
       return d->>'by' = u or private.has_perm('moderate') or private.has_perm('reports');
     end if;
@@ -327,6 +385,11 @@ begin
   ) x;
   if changed is null then return new; end if;
 
+  if s1 = 'threads' and split_part(new.path, '/', 3) = '' and coalesce((old.data->>'archived')::boolean, false)
+     and not (changed <@ array['archived']) then
+    raise exception 'Dieses Thema ist archiviert';
+  end if;
+
   -- eigene Beiträge: alles außer Anpinnen ohne Recht
   if old.data->>'by' = u then
     if 'pinned' = any(changed) and not private.has_perm('pin') then raise exception 'Keine Berechtigung zum Anpinnen'; end if;
@@ -335,7 +398,7 @@ begin
 
   -- fremde Termine bearbeiten
   if s1 = 'events' and private.has_perm('edit_others')
-     and changed <@ array['title', 'game', 'desc', 'start', 'repeat', 'rsvp', 'rs', 'edited', 'editedBy', 'changed', 'changedBy'] then
+     and changed <@ array['title', 'game', 'desc', 'start', 'repeat', 'limit', 'rsvp', 'rs', 'edited', 'editedBy', 'changed', 'changedBy'] then
     if new.data->>'editedBy' is distinct from u then raise exception 'editedBy muss die eigene Kennung sein'; end if;
     return new;
   end if;
@@ -353,6 +416,8 @@ begin
       end if;
     elsif k = 'pinned' then
       if not private.has_perm('pin') then raise exception 'Keine Berechtigung zum Anpinnen'; end if;
+    elsif k = 'archived' and s1 = 'threads' then
+      if not private.has_perm('moderate') then raise exception 'Keine Berechtigung zum Archivieren'; end if;
     elsif k in ('text', 'body', 'title', 'edited', 'editedBy', 'cat') and s1 in ('chat', 'threads') then
       if not private.has_perm('edit_others') then raise exception 'Keine Berechtigung, fremde Beiträge zu bearbeiten'; end if;
       if k = 'editedBy' and new.data->>'editedBy' is distinct from u then raise exception 'editedBy muss die eigene Kennung sein'; end if;
@@ -464,9 +529,9 @@ end $$;
 
 -- ---------- Bilder (Storage) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('uploads', 'uploads', true, 10485760, array['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
+values ('uploads', 'uploads', true, 10485760, array['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/x-m4a'])
 on conflict (id) do update set public = true, file_size_limit = 10485760,
-  allowed_mime_types = array['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+  allowed_mime_types = array['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/x-m4a'];
 
 drop policy if exists sh_uploads_insert on storage.objects;
 drop policy if exists sh_uploads_delete on storage.objects;
@@ -682,4 +747,166 @@ begin
     perform cron.unschedule('sh-reminders');
   end if;
   perform cron.schedule('sh-reminders', '*/5 * * * *', 'select private.push_call(''{"type":"reminders"}''::jsonb)');
+end $$;
+
+-- =====================================================================
+--  Warteliste bei Terminen mit Teilnehmerlimit
+--  Zusage "w:<Zeit>" = auf der Warteliste. Wird ein Platz frei, rückt der Erste nach.
+-- =====================================================================
+create or replace function private.wl_apply(m jsonb, o jsonb, lim int, ms numeric, out m2 jsonb, out promoted text[])
+language plpgsql immutable as $$
+declare y int; r record;
+begin
+  m2 := coalesce(m, '{}'::jsonb); promoted := '{}';
+  if lim is null or lim <= 0 then return; end if;
+  select count(*) into y from jsonb_each_text(m2) where value = 'yes';
+  -- neue Zusagen über dem Limit kommen auf die Warteliste
+  if y > lim then
+    for r in select key from jsonb_each_text(m2) where value = 'yes' and coalesce(o->>key, '') <> 'yes' loop
+      exit when y <= lim;
+      m2 := m2 || jsonb_build_object(r.key, 'w:' || ms::bigint); y := y - 1;
+    end loop;
+  end if;
+  -- freie Plätze mit der Warteliste auffüllen (älteste zuerst)
+  for r in select key from jsonb_each_text(m2) where value like 'w:%' order by substr(value, 3)::numeric, key loop
+    exit when y >= lim;
+    m2 := m2 || jsonb_build_object(r.key, 'yes'); promoted := promoted || r.key; y := y + 1;
+  end loop;
+end $$;
+
+create or replace function private.events_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare lim int; ms numeric := extract(epoch from now()) * 1000; res record; k text; pr jsonb; p text;
+begin
+  if new.parent <> 'events' then return new; end if;
+  lim := nullif(new.data->>'limit', '')::int;
+  if lim is null or lim <= 0 then return new; end if;
+  pr := coalesce(new.data->'pr', '{}'::jsonb);
+  if coalesce(new.data->>'repeat', '') <> '' then
+    for k in select jsonb_object_keys(coalesce(new.data->'rs', '{}'::jsonb)) loop
+      select * into res from private.wl_apply(new.data->'rs'->k, case when tg_op = 'UPDATE' then old.data->'rs'->k end, lim, ms);
+      new.data := jsonb_set(new.data, array['rs', k], res.m2);
+      foreach p in array res.promoted loop pr := pr || jsonb_build_object(p, jsonb_build_object('t', ms, 'occ', k)); end loop;
+    end loop;
+  else
+    select * into res from private.wl_apply(new.data->'rsvp', case when tg_op = 'UPDATE' then old.data->'rsvp' end, lim, ms);
+    new.data := jsonb_set(new.data, '{rsvp}', res.m2);
+    foreach p in array res.promoted loop pr := pr || jsonb_build_object(p, jsonb_build_object('t', ms, 'occ', '')); end loop;
+  end if;
+  if pr <> '{}'::jsonb then new.data := jsonb_set(new.data, '{pr}', pr); end if;
+  return new;
+end $$;
+create or replace trigger docs_bv_limit before insert or update on public.docs for each row execute function private.events_limit();
+
+-- =====================================================================
+--  Geplante Nachrichten, Geburtstage, automatische Rollen (laufen per Zeitplan)
+-- =====================================================================
+create or replace function private.member_id(u text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select (exists (select 1 from public.site_admins where uid::text = u)
+          or exists (select 1 from public.docs where path = 'assign/' || u))
+     and not exists (select 1 from public.docs where path = 'banned/' || u)
+$$;
+
+create or replace function private.run_scheduled() returns integer
+language plpgsql security definer set search_path = public as $$
+declare r record; ms numeric := extract(epoch from now()) * 1000; a jsonb; h jsonb; n int := 0;
+begin
+  for r in select path, id, data from public.docs where parent = 'scheduled'
+            and coalesce((data->>'at')::numeric, 0) <= ms order by (data->>'at')::numeric limit 50 loop
+    delete from public.docs where path = r.path;
+    if not private.member_id(r.data->>'by') then continue; end if;
+    if exists (select 1 from public.docs where path = 'timeouts/' || (r.data->>'by')
+               and coalesce((data->>'until')::numeric, 0) > ms) then continue; end if;
+    if r.data->>'kind' = 'ann' then
+      select data into a from public.docs where path = 'config/announce';
+      h := jsonb_build_array(jsonb_build_object('text', r.data->>'text', 'by', r.data->>'by', 't', ms))
+           || coalesce(a->'hist', case when coalesce(a->>'text', '') <> '' then jsonb_build_array(jsonb_build_object('text', a->>'text', 'by', a->>'by', 't', a->'t')) else '[]'::jsonb end);
+      select coalesce(jsonb_agg(x), '[]'::jsonb) into h from (select x from jsonb_array_elements(h) with ordinality t(x, i) order by i limit 30) z;
+      insert into public.docs (path, data) values ('config/announce', jsonb_build_object('text', r.data->>'text', 'by', r.data->>'by', 't', ms, 'hist', h))
+        on conflict (path) do update set data = excluded.data;
+    else
+      if private.ch_archived(r.data->>'ch') then continue; end if;
+      insert into public.docs (path, data) values ('chat/' || r.id,
+        jsonb_build_object('text', r.data->>'text', 'by', r.data->>'by', 't', ms, 'ch', coalesce(r.data->>'ch', 'allgemein'),
+                           'men', coalesce(r.data->'men', '[]'::jsonb), 'sched', true))
+        on conflict (path) do nothing;
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+create or replace function private.birthday_run() returns integer
+language plpgsql security definer set search_path = public as $$
+declare loc timestamp := now() at time zone 'Europe/Berlin'; today text := to_char(loc, 'MM-DD'); p record; ch text; n int := 0;
+begin
+  if extract(hour from loc) < 8 then return 0; end if;
+  select e->>'id' into ch from jsonb_array_elements(coalesce(private.sh_doc('config/channels')->'list', '[]'::jsonb)) e
+   where coalesce(jsonb_array_length(e->'roles'), 0) = 0 and not coalesce((e->>'archived')::boolean, false) limit 1;
+  for p in select id, data from public.docs where parent = 'profiles' and data->>'bday' = today loop
+    if not private.member_id(p.id) then continue; end if;
+    begin
+      insert into public.push_sent (key) values ('bday:' || to_char(loc, 'YYYY-MM-DD') || ':' || p.id);
+    exception when unique_violation then continue;
+    end;
+    insert into public.docs (path, data) values ('chat/bday-' || to_char(loc, 'YYYYMMDD') || '-' || left(p.id, 8),
+      jsonb_build_object('sys', 'bday', 'text', '', 'by', p.id, 't', extract(epoch from now()) * 1000, 'ch', coalesce(ch, 'allgemein')))
+      on conflict (path) do nothing;
+    perform private.push_call(jsonb_build_object('type', 'bday', 'uid', p.id));
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+create or replace function private.autoroles_run() returns integer
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; a record; ok boolean; c int; n int := 0; ms numeric := extract(epoch from now()) * 1000; rn text;
+begin
+  for r in select e from jsonb_array_elements(coalesce(private.sh_doc('config/autoroles')->'rules', '[]'::jsonb)) e loop
+    if coalesce(r->>'from', '') = '' or coalesce(r->>'to', '') = '' or r->>'from' = r->>'to' then continue; end if;
+    select e->>'name' into rn from jsonb_array_elements(coalesce(private.sh_doc('config/roles')->'roles', '[]'::jsonb)) e where e->>'id' = r->>'to';
+    if rn is null then continue; end if;
+    for a in select id, data, created_at from public.docs where parent = 'assign' and data->>'role' = r->>'from' loop
+      if exists (select 1 from public.docs where path = 'banned/' || a.id) then continue; end if;
+      ok := true;
+      if coalesce((r->>'days')::int, 0) > 0 and a.created_at > now() - make_interval(days => (r->>'days')::int) then ok := false; end if;
+      if ok and coalesce((r->>'msgs')::int, 0) > 0 then
+        select count(*) into c from public.docs where parent = 'chat' and data->>'by' = a.id and data->>'sys' is null;
+        if c < (r->>'msgs')::int then ok := false; end if;
+      end if;
+      if ok and coalesce((r->>'events')::int, 0) > 0 then
+        select count(*) into c from public.docs e,
+          lateral (select 1 from jsonb_each_text(coalesce(e.data->'rsvp', '{}'::jsonb)) v where v.key = a.id and v.value = 'yes' and coalesce(e.data->>'repeat', '') = ''
+                   union all
+                   select 1 from jsonb_each(coalesce(e.data->'rs', '{}'::jsonb)) rr, jsonb_each_text(rr.value) v where v.key = a.id and v.value = 'yes') x
+         where e.parent = 'events';
+        if c < (r->>'events')::int then ok := false; end if;
+      end if;
+      if ok then
+        update public.docs set data = data || jsonb_build_object('role', r->>'to', 'auto', ms) where path = 'assign/' || a.id;
+        insert into public.docs (path, data) values ('log/auto-' || md5(a.id || ms::text),
+          jsonb_build_object('t', ms, 'by', a.id, 'act', 'hat automatisch eine neue Rolle bekommen:', 'target', '', 'detail', rn));
+        n := n + 1;
+      end if;
+    end loop;
+  end loop;
+  return n;
+end $$;
+revoke execute on function private.run_scheduled() from public, anon, authenticated;
+revoke execute on function private.birthday_run() from public, anon, authenticated;
+revoke execute on function private.autoroles_run() from public, anon, authenticated;
+
+-- =====================================================================
+--  Zeitpläne (pg_cron): geplante Nachrichten, Geburtstage, automatische Rollen
+-- =====================================================================
+do $$
+declare j text;
+begin
+  foreach j in array array['sh-scheduled', 'sh-birthdays', 'sh-autoroles'] loop
+    if exists (select 1 from cron.job where jobname = j) then perform cron.unschedule(j); end if;
+  end loop;
+  perform cron.schedule('sh-scheduled', '* * * * *', 'select private.run_scheduled()');
+  perform cron.schedule('sh-birthdays', '7 * * * *', 'select private.birthday_run()');
+  perform cron.schedule('sh-autoroles', '17 3 * * *', 'select private.autoroles_run()');
 end $$;

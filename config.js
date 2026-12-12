@@ -15,5 +15,9 @@ window.SQUADHUB_CONFIG = {
 
   // Öffentlicher Schlüssel für Push-Meldungen (VAPID). Darf öffentlich sein.
   // Der private Gegenschlüssel liegt nur in der Datenbank (private.push_cfg).
+  // Optional: GIPHY-Schlüssel für die GIF-Suche (kostenlos unter developers.giphy.com).
+  // Leer lassen = GIF-Knopf ist ausgeblendet.
+  giphyKey: "",
+
   vapidPublicKey: "BH2NOj48Vs3_0_Wk0RLpiC3wX_HsFvSSN4F9EfCgqQHfIfHAzv3JplSjQEHWc4MlC092g60qq5Qmg5xVqzddntw"
 };

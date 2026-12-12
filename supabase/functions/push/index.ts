@@ -1,5 +1,5 @@
 // Squad Hub – Push-Meldungen
-// Wird von der Datenbank aufgerufen (neue DMs, Erwähnungen, Gruppen, Ankündigungen)
+// Wird von der Datenbank aufgerufen (neue DMs, Erwähnungen, Gruppen, Ankündigungen, Geburtstage)
 // und alle 5 Minuten für Termin-Erinnerungen.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -59,7 +59,21 @@ async function prefsOf(u: string) {
   return (await doc(`data/users/${u}/prefs`)) ?? {};
 }
 
+// Ruhezeiten: {on, from: "23:00", to: "08:00"} in den persönlichen Einstellungen
+async function quiet(u: string) {
+  const q = (await prefsOf(u)).quiet;
+  if (!q?.on || !q.from || !q.to) return false;
+  const p = parts(Date.now()), now = p.h * 60 + p.mi;
+  const m = (t: string) => { const [h, mi] = String(t).split(":").map(Number); return (h || 0) * 60 + (mi || 0); };
+  const a = m(q.from), b = m(q.to);
+  return a === b ? false : a < b ? now >= a && now < b : now >= a || now < b;
+}
+
 async function send(uids: string[], type: string, payload: Record<string, unknown>) {
+  if (!uids.length) return 0;
+  const awake: string[] = [];
+  for (const u of uids) if (!(await quiet(u))) awake.push(u);
+  uids = awake;
   if (!uids.length) return 0;
   await config();
   const { data: subs } = await sb.from("push_subs").select("id,uid,sub,prefs").in("uid", uids);
@@ -78,6 +92,8 @@ async function send(uids: string[], type: string, payload: Record<string, unknow
 }
 
 const short = (t: string, n = 180) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+// Vorschautext: Spoiler verdecken, Sprachnachricht/GIF/Bild benennen
+const preview = (d: any) => short(d.text ? String(d.text).replace(/\|\|.+?\|\|/g, "▒▒▒") : d.audio ? "🎤 Sprachnachricht" : d.gif ? "GIF" : "📷 Bild");
 
 // ---------- Zeit (wie im Browser: Ortszeit Berlin) ----------
 function parts(ms: number) {
@@ -165,7 +181,7 @@ async function handle(ev: any) {
       if (u !== d.by && W.ok(u) && W.can(u, "chat_read") && W.chVis(u, ch) && (await notMuted(u, d.by))) to.push(u);
     }
     return await send(to, "ment", {
-      title: `${W.name(d.by)} in #${W.chName(ch)}`, body: short(d.text || "📷 Bild"),
+      title: `${W.name(d.by)} in #${W.chName(ch)}`, body: preview(d),
       url: SITE + "#chat", tag: "m-" + String(ev.path).split("/")[1],
     });
   }
@@ -173,7 +189,7 @@ async function handle(ev: any) {
     const u = String(ev.path).split("/")[1];
     if (!W.ok(u) || !(await notMuted(u, d.from))) return 0;
     return await send([u], "dm", {
-      title: `Nachricht von ${W.name(d.from)}`, body: short(d.text || "📷 Bild"),
+      title: `Nachricht von ${W.name(d.from)}`, body: preview(d),
       url: SITE + "#nachrichten", tag: "dm-" + d.from,
     });
   }
@@ -184,9 +200,15 @@ async function handle(ev: any) {
     const to: string[] = [];
     for (const u of (g.members || []) as string[]) if (u !== d.from && W.ok(u) && (await notMuted(u, d.from))) to.push(u);
     return await send(to, "dm", {
-      title: `${W.name(d.from)} in „${g.name || "Gruppe"}“`, body: short(d.text || "📷 Bild"),
+      title: `${W.name(d.from)} in „${g.name || "Gruppe"}“`, body: preview(d),
       url: SITE + "#nachrichten", tag: "g-" + gid,
     });
+  }
+  if (ev.type === "bday") {
+    const u = String(ev.uid || "");
+    const { data: subs } = await sb.from("push_subs").select("uid");
+    const to = [...new Set((subs ?? []).map((s: any) => String(s.uid)))].filter((x) => x !== u && W.ok(x));
+    return await send(to, "ann", { title: "🎂 Geburtstag", body: `Heute hat ${W.name(u)} Geburtstag – gratuliere im Chat!`, url: SITE + "#chat", tag: "bday-" + u });
   }
   if (ev.type === "ann") {
     const { data: subs } = await sb.from("push_subs").select("uid");
