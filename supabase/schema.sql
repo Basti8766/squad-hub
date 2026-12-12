@@ -187,6 +187,7 @@ begin
     when 'invites' then return private.has_perm('invite');
     when 'timeouts' then return true;
     when 'seen'     then return true;
+    when 'deleted'  then return true;
     when 'warns'    then return private.has_perm('warn') or d->>'target' = u;
     when 'modnotes' then return private.has_perm('modnotes');
     when 'scheduled' then return d->>'by' = u;
@@ -1032,3 +1033,71 @@ begin
 end $$;
 revoke execute on function public.cal_token(boolean) from public, anon;
 grant execute on function public.cal_token(boolean) to authenticated;
+
+-- =====================================================================
+--  Eigenes Konto löschen + Entscheidung über die Beiträge in der Verwaltung
+-- =====================================================================
+create or replace function public.delete_my_account(confirm_tag text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); t text := auth.uid()::text; tag text; nc int; nt int; nr int;
+begin
+  if u is null then raise exception 'Nicht angemeldet'; end if;
+  if exists (select 1 from public.site_admins where uid = u) then
+    raise exception 'Das Konto des Owners kann nicht gelöscht werden';
+  end if;
+  tag := coalesce((select data->>'tag' from public.docs where path = 'profiles/' || t), '');
+  if tag = '' or lower(trim(coalesce(confirm_tag, ''))) <> lower(tag) then
+    raise exception 'Der eingegebene Gamertag stimmt nicht';
+  end if;
+  select count(*) into nc from public.docs where parent = 'chat' and data->>'by' = t and data->>'sys' is null;
+  select count(*) into nt from public.docs where parent = 'threads' and data->>'by' = t;
+  select count(*) into nr from public.docs where parent like 'threads/%/replies' and data->>'by' = t;
+  insert into public.docs (path, data) values ('deleted/' || t,
+    jsonb_build_object('tag', tag, 't', floor(extract(epoch from now()) * 1000), 'chat', nc, 'threads', nt, 'replies', nr, 'status', 'open'))
+  on conflict (path) do update set data = excluded.data;
+  insert into public.docs (path, data) values ('log/del-' || t,
+    jsonb_build_object('t', floor(extract(epoch from now()) * 1000), 'by', t, 'act', 'hat das eigene Konto gelöscht', 'target', '', 'detail', tag))
+  on conflict (path) do nothing;
+  delete from public.docs
+   where path in ('profiles/' || t, 'assign/' || t, 'seen/' || t, 'timeouts/' || t)
+      or path like ('data/users/' || t || '/%')
+      or parent = ('inbox/' || t || '/m')
+      or (parent = 'scheduled' and data->>'by' = t)
+      or (parent = 'warns' and data->>'target' = t)
+      or (parent = 'modnotes' and data->>'target' = t);
+  update public.docs set data = jsonb_set(data, '{members}', coalesce((select jsonb_agg(x) from jsonb_array_elements_text(data->'members') x where x <> t), '[]'::jsonb))
+   where parent = 'groups' and coalesce(data->'members' ? t, false);
+  delete from public.push_subs where uid = u;
+  delete from public.cal_tokens where uid = u;
+  delete from auth.users where id = u;
+  return true;
+end $$;
+
+create or replace function public.resolve_deleted(target text, purge boolean) returns integer
+language plpgsql security definer set search_path = public as $$
+declare n int := 0; d jsonb;
+begin
+  if auth.uid() is null or not private.has_perm('remove_members') then
+    raise exception 'Keine Berechtigung';
+  end if;
+  d := private.sh_doc('deleted/' || target);
+  if d is null then raise exception 'Eintrag nicht gefunden'; end if;
+  if purge then
+    with x as (delete from public.docs where (parent = 'chat' and data->>'by' = target)
+                 or (parent like 'threads/%/replies' and data->>'by' = target)
+                 or (parent = 'threads' and data->>'by' = target) returning 1)
+    select count(*) into n from x;
+  end if;
+  update public.docs set data = data || jsonb_build_object('status', case when purge then 'purged' else 'kept' end,
+      'doneBy', auth.uid()::text, 'doneT', floor(extract(epoch from now()) * 1000), 'removed', n)
+   where path = 'deleted/' || target;
+  insert into public.docs (path, data) values ('log/' || replace(gen_random_uuid()::text, '-', ''),
+    jsonb_build_object('t', floor(extract(epoch from now()) * 1000), 'by', auth.uid()::text,
+      'act', case when purge then 'hat die Beiträge gelöscht von' else 'hat die Beiträge behalten von' end, 'target', target, 'detail', d->>'tag'));
+  return n;
+end $$;
+
+revoke execute on function public.delete_my_account(text) from public, anon;
+revoke execute on function public.resolve_deleted(text, boolean) from public, anon;
+grant execute on function public.delete_my_account(text) to authenticated;
+grant execute on function public.resolve_deleted(text, boolean) to authenticated;

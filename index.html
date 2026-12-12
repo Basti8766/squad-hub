@@ -546,6 +546,10 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
   <div class="card" style="padding:14px;margin-top:12px;max-width:640px;display:grid;gap:8px"><b>Termin-Erinnerungen</b><p class="meta" style="margin:0">Gilt für Termine, bei denen du „Dabei“ oder „Vielleicht“ gesagt hast. Pro Termin kannst du das im Kalender ändern. Erinnerungen kommen, solange Squad Hub offen ist (auch im Hintergrund).</p><div class="plats" id="remLeads"></div></div>
   <p class="meta" style="margin-top:18px"><a href="datenschutz.html" style="color:inherit">Datenschutz</a></p>
   <div class="card" id="notifBox" hidden style="padding:16px;margin-top:14px;max-width:640px;display:grid;gap:10px"><b>Benachrichtigungen</b><p class="meta" style="margin:0">Der Browser meldet sich, wenn dich jemand erwähnt oder dir schreibt, solange Squad Hub in einem Tab geöffnet ist.</p><div class="bar"><button type="button" id="notifBtn">Benachrichtigungen aktivieren</button><span class="smsg" id="notifMsg"></span></div></div>
+  <form class="card" id="delForm" style="padding:14px;margin-top:14px;max-width:640px;display:grid;gap:8px;border-color:color-mix(in srgb,#e5484d 50%,var(--line))"><b>Konto löschen</b>
+    <p class="meta" style="margin:0">Dein Konto wird endgültig gelöscht: Anmeldung, Profil, Rolle, Einstellungen und deine Direktnachrichten. Deine Beiträge in Chat und Forum bleiben vorerst als „Gelöschtes Mitglied“ stehen; die Moderation entscheidet, ob sie entfernt werden. Das lässt sich nicht rückgängig machen.</p>
+    <input id="delTag" autocomplete="off" placeholder="Zur Bestätigung deinen Gamertag eintippen" aria-label="Gamertag zur Bestätigung">
+    <div class="bar"><button class="danger" id="delBtn">Konto endgültig löschen</button><span class="smsg" id="delMsg"></span></div></form>
 </section>
 
 <style>
@@ -692,11 +696,16 @@ details.rcard>summary .meta{font-weight:400}
       </div>
       <div class="assign" id="assign"></div>
     </div>
+    <div id="secDeleted" data-tab="mitglieder" hidden>
+      <div class="fhead"><h3>Gelöschte Konten <span class="tip" tabindex="0" title="Mitglieder, die ihr Konto selbst gelöscht haben. Entscheide, ob ihre Beiträge im Chat und Forum bleiben (als „Gelöschtes Mitglied“) oder entfernt werden." aria-label="Gelöschte Konten">?</span></h3><label class="chk"><input type="checkbox" id="delShowDone">Erledigte zeigen</label></div>
+      <div class="assign" id="delList"></div>
+    </div>
     <div id="secBanned" data-tab="mitglieder">
       <div class="assign" id="bannedList"></div>
     </div>
     <div id="secLog" data-tab="protokoll">
-      <div class="fhead"><h3>Protokoll</h3></div>
+      <div class="fhead"><h3>Protokoll</h3><span class="meta" id="logCount"></span></div>
+      <div class="bar" style="margin-bottom:8px"><input type="search" id="logQ" placeholder="Suchen: Aktion, Name, Details …" aria-label="Protokoll durchsuchen" style="flex:2 1 200px"><select id="logWho" aria-label="Person" style="flex:1 1 150px;width:auto"><option value="">Alle Personen</option></select><select id="logWhen" aria-label="Zeitraum" style="width:auto"><option value="">Gesamter Zeitraum</option><option value="1">Heute</option><option value="7">Letzte 7 Tage</option><option value="30">Letzte 30 Tage</option></select><button type="button" class="ghost sm" id="logReset" hidden>Filter zurücksetzen</button></div>
       <div class="card" id="logList"><p class="empty">Noch keine Einträge.</p></div>
     </div>
   </div>
@@ -789,7 +798,7 @@ const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDa
 const roleOf=id=>{const rid=assigns[id]?.role||cfg.def;return cfg.roles.find(r=>r.id===rid)||null};
 const WRITE_P=new Set(['chat_write','forum_new','forum_reply','dm','polls','events_create','upload_images','voice']);
 const timedOut=id=>{const t=timeouts[id];return !!t&&(t.until||0)>Date.now()&&!adminIds.has(id)};
-let viewAs=null,pTarget=null,authUser=null;
+let viewAs=null,pTarget=null,authUser=null,deletedMap={},delShowDone=false;
 const vAdmin=()=>viewAs?adminIds.has(viewAs):isAdmin;
 const can=p=>{if(viewAs){const u=viewAs;return adminIds.has(u)||(!banned[u]&&!!roleOf(u)?.perms?.[p]&&!(WRITE_P.has(p)&&timedOut(u)))}return isAdmin||(!!me&&!banned[me]&&!!roleOf(me)?.perms?.[p]&&!(WRITE_P.has(p)&&timedOut(me)))};
 const hhmm=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -800,13 +809,13 @@ const siteName=()=>site.name||'Squad Hub';
 const canAdm=()=>ADMIN_PERMS.some(can);
 const isMemberId=id=>adminIds.has(id)||(!!assigns[id]&&!banned[id]);
 const syncProfiles=()=>{profiles={};for(const id in rawProfiles)if(!banned[id]&&isMemberId(id))profiles[id]=rawProfiles[id]};
-const nameOf=id=>rawProfiles[id]?.tag||banned[id]?.tag||accNames[id]||((!id||id===me||assigns[id]||adminIds.has(id)||banned[id])?'Neuer Spieler':'Gelöschtes Mitglied');
+const nameOf=id=>rawProfiles[id]?.tag||(deletedMap[id]?'Gelöschtes Mitglied ('+deletedMap[id].tag+')':'')||banned[id]?.tag||accNames[id]||((!id||id===me||assigns[id]||adminIds.has(id)||banned[id])?'Neuer Spieler':'Gelöschtes Mitglied');
 const colorOf=id=>rawProfiles[id]?.color||'#6b8583';
 const isAway=p=>!!p&&(p.awayEnd?p.awayEnd>Date.now():p.awayUntil?p.awayUntil>=dk(new Date()):!!p.away);
 const awayTxt=p=>isAway(p)?`Abwesend${p.awayEnd?' bis '+whenUntil(p.awayEnd):p.awayUntil?' bis '+new Date(p.awayUntil+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}):''}${p.away?' – '+p.away:''}`:'';
 const av=(id,big)=>{const p=rawProfiles[id],c=`av${big?' big':''}`;return `<span data-prof="${esc(id)}" class="avw${isAway(p)?' away':online.has(id)&&!(id===me&&myStatus()==='invisible')?(busySet.has(id)?' on busy':' on'):''}"${isAway(p)?` title="${esc(awayTxt(p))}"`:''}>${p?.avatar?`<img class="${c}" src="${esc(blobUrl(p.avatar))}" alt="">`:`<span class="${c}" style="background:${esc(colorOf(id))}">${esc(nameOf(id).slice(0,1).toUpperCase())}</span>`}</span>`};
 const badge=id=>badge0(id)+(isBday(id)?' <span class="cake" title="Hat heute Geburtstag">🎂</span>':'');
-const badge0=id=>{if(adminIds.has(id)&&!assigns[id])return '<span class="rb" style="background:#163a7a">Admin</span>';const r=roleOf(id);return r?`<span class="rb" style="background:${esc(r.color)}">${esc(r.name)}</span>`:''};
+const badge0=id=>{if(deletedMap[id]&&!rawProfiles[id])return '';if(adminIds.has(id)&&!assigns[id])return '<span class="rb" style="background:#163a7a">Admin</span>';const r=roleOf(id);return r?`<span class="rb" style="background:${esc(r.color)}">${esc(r.name)}</span>`:''};
 const pic=aid=>aid?`<img class="pic" src="${esc(blobUrl(aid))}" alt="Geteiltes Bild" loading="lazy" data-zoom>`:'';
 const status=t=>$('#status').textContent=t||'';
 const docs=s=>s.docs.map(d=>({id:d.id??d.ref?.id,...d.data()}));
@@ -1041,7 +1050,8 @@ function renderAdmTabs(){
   if(!avail.find(([t])=>t===admTab))admTab=avail[0]?.[0]||'';
   const pending=can('assign_roles')?Object.keys(rawProfiles).filter(id=>!assigns[id]&&!banned[id]&&!adminIds.has(id)).length:0;
   const openRep=can('reports')?reports.filter(x=>x.status==='open').length:0;
-  const cnt={mitglieder:pending,meldungen:openRep,verwarnungen:0};
+  const delOpen=can('remove_members')?Object.values(deletedMap).filter(d=>d.status==='open').length:0;
+  const cnt={mitglieder:pending+delOpen,meldungen:openRep,verwarnungen:0};
   $('#admTabs').innerHTML=avail.map(([t,l])=>`<button type="button" role="tab" aria-selected="${t===admTab}" class="${t===admTab?'on':''}" data-atab="${t}">${l}${cnt[t]?` <span class="ndot n">${cnt[t]}</span>`:''}</button>`).join('');
   $('#admTabs').hidden=avail.length<2;
   for(const x of secs)x.classList.toggle('act',x.dataset.tab===admTab);
@@ -1566,6 +1576,26 @@ $('#pForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||(
   const data={...base,tag,away:$('#pAway').value.trim(),awayUntil,...(awayEnd?{awayEnd}:{}),bday:bD&&bM?`${pad(bM)}-${pad(bD)}`:'',lib:pLib,name:$('#pName').value.trim(),playing:$('#pPlaying').value.trim(),games:pLib.map(g=>g.n).join(', '),handle:$('#pHandle').value.trim(),bio:$('#pBio').value.trim(),color:pColor,plats:[...$('#pPlats').querySelectorAll('input:checked')].map(c=>c.value),t:Date.now(),...(pAvatar?{avatar:pAvatar}:{})};
   try{await db.doc('profiles/'+target).set(data);formDirty=false;$('#saved').textContent='Gespeichert ✓';$('#pAvMsg').textContent='';if(target!==me)log('hat das Profil bearbeitet von',target)}catch(err){fail(err)}});
 
+/* ---------- Konto löschen ---------- */
+$('#delForm').addEventListener('submit',async e=>{e.preventDefault();if(viewAs||isAdmin)return;const b=$('#delBtn'),msg=$('#delMsg'),tag=rawProfiles[me]?.tag||'';
+  if($('#delTag').value.trim().toLowerCase()!==tag.toLowerCase()){msg.textContent=`Bitte genau „${tag}“ eintippen.`;return}
+  if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Wirklich? Nochmal klicken';setTimeout(()=>{b.dataset.armed='';b.textContent='Konto endgültig löschen'},5000);return}
+  b.disabled=true;msg.textContent='Wird gelöscht …';
+  try{const {error}=await sb.rpc('delete_my_account',{confirm_tag:$('#delTag').value.trim()});if(error)throw error;
+    try{for(const k of Object.keys(localStorage))if(k.startsWith('sh-'))localStorage.removeItem(k)}catch(_){}
+    await sb.auth.signOut().catch(()=>{});alert('Dein Konto wurde gelöscht. Tschüss!');location.hash='';location.reload()}
+  catch(err){msg.textContent=String(err?.message||err);b.disabled=false;b.dataset.armed='';b.textContent='Konto endgültig löschen'}});
+function renderDeleted(){const sec=$('#secDeleted');sec.hidden=!can('remove_members');if(sec.hidden)return;
+  const all=Object.entries(deletedMap).sort((a,b)=>b[1].t-a[1].t),list=delShowDone?all:all.filter(([,d])=>d.status==='open');
+  $('#delList').innerHTML=list.length?list.map(([id,d])=>`<div class="card rep${d.status!=='open'?' done':''}"><div><b>${esc(d.tag)}</b> <span class="meta">· Konto gelöscht ${esc(when(d.t))}</span></div>
+    <div class="meta">${d.chat||0} Chat-Nachrichten · ${d.threads||0} Forenthemen · ${d.replies||0} Forenantworten</div>
+    ${d.status==='open'?`<div class="bar"><button type="button" class="ghost" data-delkeep="${esc(id)}">Beiträge behalten</button><button type="button" class="danger" data-delpurge="${esc(id)}">Beiträge löschen</button></div>`:`<div class="meta">${d.status==='purged'?`🗑️ ${d.removed||0} Beiträge gelöscht`:'✓ Beiträge behalten'}${d.doneBy?' von '+esc(nameOf(d.doneBy)):''}</div>`}</div>`).join(''):(all.length?'<p class="empty">Keine offenen Entscheidungen.</p>':'<p class="empty">Niemand hat sein Konto gelöscht.</p>');
+  $('#delShowDone').parentElement.hidden=!all.some(([,d])=>d.status!=='open')}
+$('#delShowDone').addEventListener('change',e=>{delShowDone=e.target.checked;renderDeleted()});
+$('#delList').addEventListener('click',async e=>{const k=e.target.closest('[data-delkeep]'),pg=e.target.closest('[data-delpurge]');if(!k&&!pg)return;
+  const b=k||pg;if(pg&&!armed(b,'Beiträge löschen','Wirklich alles löschen?',4000))return;b.disabled=true;
+  try{const {error}=await sb.rpc('resolve_deleted',{target:(k||pg).dataset[k?'delkeep':'delpurge'],purge:!!pg});if(error)throw error;touch('deleted/x');refreshAll()}catch(err){fail(err);b.disabled=false}});
+
 /* ---------- Passwort ändern ---------- */
 const hasPw=()=>!!authUser&&((authUser.identities||[]).some(i=>i.provider==='email')||authUser.app_metadata?.provider==='email'||(authUser.app_metadata?.providers||[]).includes('email'));
 function renderPw(){if(!authUser)return;const pw=hasPw(),prov=(authUser.app_metadata?.providers||[authUser.app_metadata?.provider]).filter(x=>x&&x!=='email').map(x=>x==='discord'?'Discord':x==='google'?'Google':x);
@@ -1728,8 +1758,15 @@ function renderLog(){
   if(!can('view_log'))return;
   const missing=[...new Set(logs.flatMap(l=>[l.by,l.target]).filter(id=>id&&!rawProfiles[id]&&!accNames[id]&&!nameTried.has(id)))];
   if(missing.length&&user?.profiles){missing.forEach(id=>nameTried.add(id));user.profiles(missing).then(ps=>{let n=0;for(const id of missing)if(ps?.[id]?.name){accNames[id]=ps[id].name;n++}if(n)renderLog()}).catch(()=>{})}
-  $('#logList').innerHTML=logs.length?logs.map(l=>`<div class="lrow"><span class="meta">${esc(when(l.t))}</span> · <b>${esc(nameOf(l.by))}</b> ${esc(l.act)}${l.target?` <b>${esc(nameOf(l.target))}</b>`:''}${l.detail?' '+esc(l.detail):''}</div>`).join(''):'<p class="empty">Noch keine Einträge.</p>';
+  const ppl=[...new Set(logs.flatMap(l=>[l.by,l.target]).filter(Boolean))].sort((a,b)=>nameOf(a).localeCompare(nameOf(b))),sw=$('#logWho'),cur=sw.value;
+  sw.innerHTML='<option value="">Alle Personen</option>'+ppl.map(id=>`<option value="${esc(id)}">${esc(nameOf(id))}</option>`).join('');sw.value=ppl.includes(cur)?cur:'';
+  const q=$('#logQ').value.trim().toLowerCase(),who=sw.value,days=+$('#logWhen').value;let min=0;if(days){const d=new Date();d.setHours(0,0,0,0);min=d.getTime()-(days-1)*864e5}
+  const list=logs.filter(l=>(!who||l.by===who||l.target===who)&&(!min||(l.t||0)>=min)&&(!q||[nameOf(l.by),l.act,l.target?nameOf(l.target):'',l.detail||''].join(' ').toLowerCase().includes(q)));
+  const f=!!(q||who||days);$('#logReset').hidden=!f;$('#logCount').textContent=f?`${list.length} von ${logs.length} Einträgen`:`${logs.length} Einträge`;
+  $('#logList').innerHTML=!logs.length?'<p class="empty">Noch keine Einträge.</p>':!list.length?'<p class="empty">Keine Einträge für diesen Filter.</p>':list.map(l=>`<div class="lrow"><span class="meta">${esc(when(l.t))}</span> · <b>${esc(nameOf(l.by))}</b> ${esc(l.act)}${l.target?` <b>${esc(nameOf(l.target))}</b>`:''}${l.detail?' '+esc(l.detail):''}</div>`).join('');
 }
+$('#logQ').addEventListener('input',renderLog);$('#logWho').addEventListener('change',renderLog);$('#logWhen').addEventListener('change',renderLog);
+$('#logReset').addEventListener('click',()=>{$('#logQ').value='';$('#logWho').value='';$('#logWhen').value='';renderLog()});
 
 /* ---------- Direktnachrichten & Gruppen ---------- */
 const nameTried=new Set();
@@ -2275,7 +2312,7 @@ function renderRemLeads(){const box=$('#remLeads');if(box.contains(document.acti
 $('#remLeads').addEventListener('change',()=>{prefs={...prefs,remLeads:[...$('#remLeads').querySelectorAll('[data-lead]:checked')].map(i=>+i.dataset.lead)};savePrefs();renderRemind();renderCal()});
 
 /* ---------- Benachrichtigungen ---------- */
-const NICON={warn:'⚠️',ann:'📢',ment:'@',dm:'✉️',forum:'💬',ev:'📅',rem:'⏰',rep:'🚩',bd:'🎂'};
+const NICON={del:'🗑️',warn:'⚠️',ann:'📢',ment:'@',dm:'✉️',forum:'💬',ev:'📅',rem:'⏰',rep:'🚩',bd:'🎂'};
 const nKey=x=>`${x.k}|${x.go}|${x.t}`;
 let notifF='alle';
 function notifItems(){
@@ -2287,6 +2324,7 @@ function notifItems(){
     for(const m of msgs){const ch=m.ch||'allgemein';if(!mentionsMe(m)||!vis.has(ch))continue;const c=channels.find(x=>x.id===ch);
       out.push({k:'ment',t:m.t,txt:`${nameOf(m.by)} ${m.th?'hat im Thread geantwortet':m.menAll?'hat @alle erwähnt':m.reply?.by===me?'hat dir geantwortet':'hat dich erwähnt'} in #${c?.name||ch}: ${m.text||'Bild'}`,go:`m:${ch}:${m.id}`,done:m.t<=(reads['ch:'+ch]||0)})}}
   for(const d of dms)if(d.to===me&&!isMutedU(d.from))out.push({k:'dm',t:d.t,txt:`Nachricht von ${nameOf(d.from)}: ${d.text||'📷 Bild'}`,go:'d:'+d.from,done:dmSeen(d)});
+  if(can('remove_members'))for(const d of Object.values(deletedMap))out.push({k:'del',t:d.t,txt:`${d.tag} hat das Konto gelöscht – bitte über die Beiträge entscheiden`,go:'del',done:d.status!=='open'});
   for(const w of warns)if(w.target===me)out.push({k:'warn',t:w.t,txt:`Du hast eine Verwarnung bekommen: ${w.why||''}`,go:'warn'});
   for(const g of groups)if(g.last&&g.lastBy&&g.lastBy!==me)out.push({k:'dm',t:g.last,txt:`${nameOf(g.lastBy)} in „${g.name}“: ${g.lastText||''}`,go:'g:'+g.id,done:!gUnread(g)});
   if(can('forum_read'))for(const t of threads)if(t.by===me&&t.lastBy&&t.lastBy!==me)out.push({k:'forum',t:t.last,txt:`${nameOf(t.lastBy)} hat in deinem Thema „${t.title}“ geantwortet`,go:'t:'+t.id,done:!unreadTh(t)});
@@ -2320,6 +2358,7 @@ $('#notifClrRead').addEventListener('click',()=>hideN(notifItems().filter(x=>!x.
 $('#notifClrAll').addEventListener('click',e=>{const b=e.currentTarget;if(!armed(b,'Alle löschen','Wirklich alle löschen?',3500))return;disarm(b,'Alle löschen');prefs={...prefs,nClr:Date.now(),nHide:[]};savePrefs();renderNotif()});
 $('#notifList').addEventListener('click',e=>{const b=e.target.closest('[data-ngo]');if(!b)return;const g=b.dataset.ngo,[k,a,c]=g.split(':');
   if(g==='ann'){try{localStorage.removeItem('sh-ann')}catch(_){}renderAnn();scrollTo({top:0,behavior:'smooth'});return}
+  if(g==='del'){admTab='mitglieder';location.hash='verwaltung';renderAdmTabs();setTimeout(()=>$('#secDeleted')?.scrollIntoView({behavior:'smooth'}),80);return}
   if(g==='warn'){location.hash='profil';setTimeout(()=>$('#myWarns')?.scrollIntoView({behavior:'smooth'}),80);return}
   if(g==='rep'){admTab='meldungen';location.hash='verwaltung';renderAdmTabs();return}
   if(k==='m'){chatQ='';$('#chatSearch').value='';const m=msgs.find(x=>x.id===c);goToMsg(c,a,m?.t);return}
@@ -2438,7 +2477,7 @@ function checkNotifyDms(){if(seenDm===null){seenDm=new Set(dms.map(d=>d.id));ret
   for(const d of dms){if(seenDm.has(d.id))continue;seenDm.add(d.id);if(d.to===me&&!dmSeen(d)&&!(dmPeer===d.from&&curView()==='nachrichten'&&!document.hidden))alertUser(`Nachricht von ${nameOf(d.from)}: ${d.text}`)}}
 
 /* ---------- Alles zeichnen ---------- */
-function renderAll(){renderPriv();renderWarnCfg();renderWarnAdmin();renderEmoAdmin();renderProfile();renderInvites();renderBookmarks();renderGames();renderSched();renderAuto();renderSiteForm();renderQuiet();updateGate();gates();renderWho();renderAnn();renderChannels();renderChat();renderThreads();renderThread();renderCal();renderMembers();renderDms();renderAdmin();renderDots();renderTyping();renderRemind();renderStats();renderRules();renderMute();renderReports()}
+function renderAll(){renderPriv();renderDeleted();$('#delForm').hidden=isAdmin;renderWarnCfg();renderWarnAdmin();renderEmoAdmin();renderProfile();renderInvites();renderBookmarks();renderGames();renderSched();renderAuto();renderSiteForm();renderQuiet();updateGate();gates();renderWho();renderAnn();renderChannels();renderChat();renderThreads();renderThread();renderCal();renderMembers();renderDms();renderAdmin();renderDots();renderTyping();renderRemind();renderStats();renderRules();renderMute();renderReports()}
 renderCal();
 route();
 
@@ -2494,7 +2533,7 @@ async function start(sess){
     sub(db.collection('events').orderBy('start').limit(300),s=>{events=docs(s);renderCal();renderRemind()});
     sub(db.doc('data/users/'+me+'/reads'),s=>{const d=s.exists?{...s.data()}:{};for(const k in reads)d[k]=Math.max(d[k]||0,reads[k]);reads=d;readsLoaded=true;renderChannels();renderThreads();renderDots();markSeen()});
     sub(db.collection('inbox/'+me+'/m').orderBy('t','desc').limit(500),s=>{dms=docs(s).reverse();checkNotifyDms();renderDms();renderDots();markSeen()});
-    sub(db.collection('log').orderBy('t','desc').limit(100),s=>{logs=docs(s);renderLog()});
+    sub(db.collection('log').orderBy('t','desc').limit(500),s=>{logs=docs(s);renderLog()});
     sub(db.collection('timeouts').limit(500),s=>{timeouts=Object.fromEntries(docs(s).map(d=>[d.id,d]));renderAll()});
     sub(db.collection('scheduled').limit(200),s=>{scheds=docs(s);renderSched()});
     sub(db.doc('config/autoroles'),s=>{autoRules=s.exists?(s.data()?.rules||[]):[];renderAuto()});
@@ -2502,6 +2541,7 @@ async function start(sess){
     sub(db.doc('config/forumcats'),s=>{forumCats=s.exists?(s.data()?.list||[]):[];renderThreads();renderThread();renderCatEdit()});
     sub(db.collection('groups').limit(200),s=>{groups=docs(s);groupsLoaded=true;checkNotifyGroups();renderDms();renderDots();markSeen()});
     sub(db.doc('config/emojis'),s=>{crewEmo=s.exists?(s.data()?.list||[]):[];renderEmojiPanel();renderEmoAdmin();renderChat();renderDms()});
+    sub(db.collection('deleted').limit(500),s=>{const n={};for(const d of docs(s))n[d.id]=d;deletedMap=n;renderAll();renderNotif()});
     sub(db.doc('config/warncfg'),s=>{warnCfg=s.exists?(s.data()||{}):{};renderAll()});
     sub(db.collection('warns').orderBy('t','desc').limit(500),s=>{const prev=new Set(warns.map(w=>w.id)),first=!warnsLoaded;warns=docs(s);warnsLoaded=true;if(!first)for(const w of warns)if(w.target===me&&!prev.has(w.id))alertUser('Du hast eine Verwarnung bekommen: '+(w.why||''));renderAll();renderNotif()});
     sub(db.collection('seen').limit(1000),s=>{const n={};for(const d of docs(s))n[d.id]=d;lastSeen=n;renderMembers();renderProfile()});
