@@ -48,7 +48,7 @@ async function world() {
   const chVis = (u: string, ch: string) => {
     if (admins.has(u)) return true;
     const c = chans.find((x) => x.id === (ch || "allgemein"));
-    return !c || !c.roles?.length || c.roles.includes(role(u)?.id);
+    return !c || (!c.roles?.length && !c.users?.length) || c.roles?.includes(role(u)?.id) || c.users?.includes(u);
   };
   const chName = (ch: string) => chans.find((x) => x.id === ch)?.name || ch || "allgemein";
   const name = (u: string) => names.get(u) || "Jemand";
@@ -61,7 +61,9 @@ async function prefsOf(u: string) {
 
 // Ruhezeiten: {on, from: "23:00", to: "08:00"} in den persönlichen Einstellungen
 async function quiet(u: string) {
-  const q = (await prefsOf(u)).quiet;
+  const pr = await prefsOf(u);
+  if (pr.status === "busy") return true; // Status „Beschäftigt“: keine Push-Meldungen
+  const q = pr.quiet;
   if (!q?.on || !q.from || !q.to) return false;
   const p = parts(Date.now()), now = p.h * 60 + p.mi;
   const m = (t: string) => { const [h, mi] = String(t).split(":").map(Number); return (h || 0) * 60 + (mi || 0); };
@@ -198,7 +200,7 @@ async function handle(ev: any) {
       if (u !== d.by && W.ok(u) && W.can(u, "chat_read") && W.chVis(u, ch) && (await notMuted(u, d.by))) to.push(u);
     }
     return await send(to, "ment", {
-      title: `${W.name(d.by)} in #${W.chName(ch)}`, body: preview(d),
+      title: `${W.name(d.by)} in #${W.chName(ch)}${d.th ? " (Thread)" : ""}`, body: preview(d),
       url: SITE + "#chat", tag: "m-" + String(ev.path).split("/")[1],
     });
   }

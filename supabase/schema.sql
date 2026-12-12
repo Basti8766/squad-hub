@@ -67,7 +67,7 @@ language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}},
     {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true}},
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true}}
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true}}
   ]}'::jsonb
 $$;
 
@@ -101,8 +101,11 @@ begin
   chs := private.sh_doc('config/channels')->'list';
   if chs is null or jsonb_typeof(chs) <> 'array' then return true; end if;
   select e into c from jsonb_array_elements(chs) e where e->>'id' = coalesce(ch, 'allgemein') limit 1;
-  if c is null or jsonb_typeof(c->'roles') <> 'array' or jsonb_array_length(c->'roles') = 0 then return true; end if;
-  return c->'roles' ? coalesce(private.my_role()->>'id', '');
+  if c is null then return true; end if;
+  if coalesce(jsonb_array_length(case when jsonb_typeof(c->'roles') = 'array' then c->'roles' end), 0) = 0
+     and coalesce(jsonb_array_length(case when jsonb_typeof(c->'users') = 'array' then c->'users' end), 0) = 0 then return true; end if;
+  return coalesce(c->'roles' ? coalesce(private.my_role()->>'id', ''), false)
+      or coalesce(c->'users' ? coalesce(auth.uid()::text, ''), false);
 end $$;
 
 create or replace function private.in_group(gid text) returns boolean
@@ -179,6 +182,9 @@ begin
     when 'groups'  then return case when split_part(p, '/', 3) = '' then coalesce(d->'members' ? u, false) else private.in_group(s2) end;
     when 'invites' then return private.has_perm('invite');
     when 'timeouts' then return true;
+    when 'seen'     then return true;
+    when 'warns'    then return private.has_perm('warn') or d->>'target' = u;
+    when 'modnotes' then return private.has_perm('modnotes');
     when 'scheduled' then return d->>'by' = u;
     when 'events'  then return private.has_perm('events_view');
     when 'log'     then return private.has_perm('view_log');
@@ -238,6 +244,8 @@ begin
       when 'rules'    then private.has_perm('manage_rules')
       when 'forumcats' then private.has_perm('manage_channels')
       when 'autoroles' then private.has_perm('manage_roles')
+      when 'emojis'    then private.has_perm('emojis')
+      when 'warncfg'   then private.has_perm('warn')
       else private.is_admin() end;
   end if;
 
@@ -248,6 +256,22 @@ begin
   if s1 = 'banned' then
     return n = 2 and private.has_perm('remove_members') and s2 <> u
        and not exists (select 1 from public.site_admins where uid::text = s2);
+  end if;
+
+  if s1 = 'seen' then return n = 2 and s2 = u; end if;
+
+  if s1 = 'warns' then
+    if n <> 2 or not private.has_perm('warn') then return false; end if;
+    if op = 'insert' then
+      return d->>'by' = u and d->>'target' is distinct from u
+         and not exists (select 1 from public.site_admins where uid::text = d->>'target');
+    end if;
+    return op = 'delete';
+  end if;
+
+  if s1 = 'modnotes' then
+    if n <> 2 or not private.has_perm('modnotes') then return false; end if;
+    return op <> 'insert' or d->>'by' = u;
   end if;
 
   if s1 = 'timeouts' then
@@ -275,7 +299,9 @@ begin
          and (d->'poll' is null or private.has_perm('polls'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
-         and not private.timed_out() and not private.ch_archived(d->>'ch') and private.slow_ok(d->>'ch');
+         and not private.timed_out() and not private.ch_archived(d->>'ch') and private.slow_ok(d->>'ch')
+         and ((d->'menAll' is null and d->'menRoles' is null and coalesce(jsonb_array_length(case when jsonb_typeof(d->'men') = 'array' then d->'men' end), 0) <= 15)
+              or private.has_perm('mention_all'));
     elsif op = 'delete' then
       return d->>'by' = u or private.has_perm('moderate') or private.has_perm('reports');
     end if;
@@ -300,7 +326,7 @@ begin
     elsif op = 'delete' then
       return d->>'from' = u;
     end if;
-    return false;
+    return private.in_group(s2) and private.has_perm('react');
   end if;
 
   if s1 = 'invites' then
@@ -363,7 +389,18 @@ begin
   new.updated_at := now();
   if u is null or private.is_admin() then return new; end if;
   if s1 = 'groups' then
-    if split_part(new.path, '/', 3) <> '' then raise exception 'Gruppennachrichten können nicht geändert werden'; end if;
+    if split_part(new.path, '/', 3) <> '' then
+      -- Gruppennachrichten: nur die eigene Reaktion darf sich ändern
+      if (new.data - 're') is distinct from (old.data - 're') then raise exception 'Gruppennachrichten können nicht geändert werden'; end if;
+      if exists (
+        select 1 from (select jsonb_object_keys(coalesce(new.data->'re', '{}'::jsonb)) k
+                       union select jsonb_object_keys(coalesce(old.data->'re', '{}'::jsonb))) z
+         where (select coalesce(jsonb_agg(x order by x), '[]'::jsonb) from jsonb_array_elements_text(coalesce(new.data->'re'->z.k, '[]'::jsonb)) x where x <> u)
+               is distinct from
+               (select coalesce(jsonb_agg(x order by x), '[]'::jsonb) from jsonb_array_elements_text(coalesce(old.data->'re'->z.k, '[]'::jsonb)) x where x <> u)
+      ) then raise exception 'Nur die eigene Reaktion darf geändert werden'; end if;
+      return new;
+    end if;
     if new.data->>'by' is distinct from old.data->>'by' then raise exception 'Der Ersteller kann nicht geändert werden'; end if;
     if exists (select 1 from jsonb_array_elements_text(coalesce(old.data->'members', '[]'::jsonb)) x
                where not coalesce(new.data->'members' ? x, false) and x <> u) then
@@ -858,7 +895,7 @@ declare loc timestamp := now() at time zone 'Europe/Berlin'; today text := to_ch
 begin
   if extract(hour from loc) < 8 then return 0; end if;
   select e->>'id' into ch from jsonb_array_elements(coalesce(private.sh_doc('config/channels')->'list', '[]'::jsonb)) e
-   where coalesce(jsonb_array_length(e->'roles'), 0) = 0 and not coalesce((e->>'archived')::boolean, false) limit 1;
+   where coalesce(jsonb_array_length(e->'roles'), 0) = 0 and coalesce(jsonb_array_length(e->'users'), 0) = 0 and not coalesce((e->>'archived')::boolean, false) limit 1;
   for p in select id, data from public.docs where parent = 'profiles' and data->>'bday' = today loop
     if not private.member_id(p.id) then continue; end if;
     begin
@@ -937,3 +974,55 @@ begin
   perform cron.schedule('sh-autoroles', '17 3 * * *', 'select private.autoroles_run()');
   perform cron.schedule('sh-cleanup', '43 3 * * *', 'select private.push_call(''{"type":"cleanup"}''::jsonb)');
 end $$;
+
+-- =====================================================================
+--  Verwarnungen: ab X aktiven Verwarnungen automatisch Timeout
+-- =====================================================================
+create or replace function private.warn_after_insert() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare cfgw jsonb; lim int; dur numeric; days int; cnt int; ms numeric := floor(extract(epoch from now()) * 1000); tgt text;
+begin
+  if new.parent <> 'warns' then return null; end if;
+  tgt := new.data->>'target';
+  cfgw := coalesce(private.sh_doc('config/warncfg'), '{}'::jsonb);
+  lim := coalesce((cfgw->>'limit')::int, 3);
+  dur := coalesce((cfgw->>'dur')::numeric, 86400000);
+  days := coalesce((cfgw->>'days')::int, 90);
+  if lim <= 0 or tgt is null then return null; end if;
+  select count(*) into cnt from public.docs
+   where parent = 'warns' and data->>'target' = tgt
+     and (days <= 0 or coalesce((data->>'t')::numeric, 0) > ms - days::numeric * 86400000);
+  if cnt >= lim and cnt % lim = 0 then
+    insert into public.docs (path, data) values ('timeouts/' || tgt,
+      jsonb_build_object('until', ms + dur, 'by', new.data->>'by', 'why', 'Automatisch nach ' || cnt || ' Verwarnungen', 't', ms, 'auto', true))
+    on conflict (path) do update set data = excluded.data;
+  end if;
+  return null;
+end $$;
+create or replace trigger docs_warn_ai after insert on public.docs for each row execute function private.warn_after_insert();
+
+-- =====================================================================
+--  Kalender-Abo: persönlicher, geheimer Link
+-- =====================================================================
+create table if not exists public.cal_tokens (token text primary key, uid uuid not null unique, t timestamptz not null default now());
+alter table public.cal_tokens enable row level security;
+revoke all on public.cal_tokens from anon, authenticated;
+grant select on public.cal_tokens to service_role;
+
+create or replace function public.cal_token(renew boolean default false) returns text
+language plpgsql security definer set search_path = public as $$
+declare tok text;
+begin
+  if auth.uid() is null or not private.is_member() or not private.has_perm('events_view') then
+    raise exception 'Keine Berechtigung für den Kalender';
+  end if;
+  if renew then delete from public.cal_tokens where uid = auth.uid(); end if;
+  select token into tok from public.cal_tokens where uid = auth.uid();
+  if tok is null then
+    tok := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+    insert into public.cal_tokens (token, uid) values (tok, auth.uid());
+  end if;
+  return tok;
+end $$;
+revoke execute on function public.cal_token(boolean) from public, anon;
+grant execute on function public.cal_token(boolean) to authenticated;
