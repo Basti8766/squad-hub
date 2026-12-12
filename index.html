@@ -1579,13 +1579,18 @@ $('#pForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||(
 /* ---------- Handy: Verlauf an Bildschirmhöhe anpassen ---------- */
 function fitLog(sel,card){const el=$(sel),c=$(card);if(!el||!c||!el.offsetParent)return;
   if(innerWidth>700){el.style.height='';return}
-  const vh=(window.visualViewport?.height||innerHeight),top=el.getBoundingClientRect().top+scrollY,below=c.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom;
+  const vh=innerHeight,top=el.getBoundingClientRect().top+scrollY,below=c.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom;
   const mn=c.closest('main'),extra=mn?Math.max(0,mn.getBoundingClientRect().bottom-c.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(mn).marginBottom)||0)+(parseFloat(getComputedStyle(document.body).paddingBottom)||0)):12;
   const h=Math.max(200,Math.floor(vh-top-below-extra-2));if(Math.abs((parseFloat(el.style.height)||0)-h)>2){const atB=el.scrollHeight-el.scrollTop-el.clientHeight<40;el.style.height=h+'px';if(atB)el.scrollTop=el.scrollHeight}}
 function fitLogs(){fitLog('#log','#chatCard');fitLog('#dmLog','#convCard')}
 let fitT=0;const fitSoon=()=>{cancelAnimationFrame(fitT);fitT=requestAnimationFrame(()=>{fitLogs();setTimeout(fitLogs,120)})};
-addEventListener('resize',fitSoon);window.visualViewport?.addEventListener('resize',fitSoon);addEventListener('hashchange',fitSoon);
-new ResizeObserver(fitSoon).observe(document.body);
+let lastIW=innerWidth,lastIH=innerHeight;
+addEventListener('resize',()=>{const ae=document.activeElement,typing=ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName);
+  /* Tastatur auf/zu: Höhe nicht ändern, sonst springt alles */
+  if(typing&&innerWidth===lastIW&&innerHeight<lastIH)return;lastIW=innerWidth;lastIH=innerHeight;fitSoon()});
+addEventListener('hashchange',fitSoon);
+for(const [inp,log] of [['#chatIn','#log'],['#dmIn','#dmLog']])$(inp).addEventListener('focus',()=>{if(innerWidth>700)return;setTimeout(()=>{const l=$(log);l.scrollTop=l.scrollHeight},350)});
+new ResizeObserver(()=>{const ae=document.activeElement;if(innerWidth<=700&&ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&innerHeight<lastIH)return;fitSoon()}).observe(document.body);
 
 /* ---------- Konto löschen ---------- */
 $('#delForm').addEventListener('submit',async e=>{e.preventDefault();if(viewAs||isAdmin)return;const b=$('#delBtn'),msg=$('#delMsg'),tag=rawProfiles[me]?.tag||'';
