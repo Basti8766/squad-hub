@@ -345,7 +345,7 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
   </div>
   <div id="dmConv" hidden>
     <button type="button" class="ghost" id="dmBack" style="margin-bottom:10px">← Alle Nachrichten</button>
-    <div class="card">
+    <div class="card" id="convCard">
       <div style="display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)" id="dmHead"></div>
       <div id="dmPanel" hidden></div>
       <div id="dmLog"></div>
@@ -1576,6 +1576,16 @@ $('#pForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||(
   const data={...base,tag,away:$('#pAway').value.trim(),awayUntil,...(awayEnd?{awayEnd}:{}),bday:bD&&bM?`${pad(bM)}-${pad(bD)}`:'',lib:pLib,name:$('#pName').value.trim(),playing:$('#pPlaying').value.trim(),games:pLib.map(g=>g.n).join(', '),handle:$('#pHandle').value.trim(),bio:$('#pBio').value.trim(),color:pColor,plats:[...$('#pPlats').querySelectorAll('input:checked')].map(c=>c.value),t:Date.now(),...(pAvatar?{avatar:pAvatar}:{})};
   try{await db.doc('profiles/'+target).set(data);formDirty=false;$('#saved').textContent='Gespeichert ✓';$('#pAvMsg').textContent='';if(target!==me)log('hat das Profil bearbeitet von',target)}catch(err){fail(err)}});
 
+/* ---------- Handy: Verlauf an Bildschirmhöhe anpassen ---------- */
+function fitLog(sel,card){const el=$(sel),c=$(card);if(!el||!c||!el.offsetParent)return;
+  if(innerWidth>700){el.style.height='';return}
+  const vh=(window.visualViewport?.height||innerHeight),top=el.getBoundingClientRect().top+scrollY,below=c.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom;
+  const h=Math.max(220,Math.floor(vh-top-below-12));if(Math.abs((parseFloat(el.style.height)||0)-h)>2){const atB=el.scrollHeight-el.scrollTop-el.clientHeight<40;el.style.height=h+'px';if(atB)el.scrollTop=el.scrollHeight}}
+function fitLogs(){fitLog('#log','#chatCard');fitLog('#dmLog','#convCard')}
+let fitT=0;const fitSoon=()=>{cancelAnimationFrame(fitT);fitT=requestAnimationFrame(()=>{fitLogs();setTimeout(fitLogs,120)})};
+addEventListener('resize',fitSoon);window.visualViewport?.addEventListener('resize',fitSoon);addEventListener('hashchange',fitSoon);
+new ResizeObserver(fitSoon).observe(document.body);
+
 /* ---------- Konto löschen ---------- */
 $('#delForm').addEventListener('submit',async e=>{e.preventDefault();if(viewAs||isAdmin)return;const b=$('#delBtn'),msg=$('#delMsg'),tag=rawProfiles[me]?.tag||'';
   if($('#delTag').value.trim().toLowerCase()!==tag.toLowerCase()){msg.textContent=`Bitte genau „${tag}“ eintippen.`;return}
@@ -1762,7 +1772,7 @@ function renderLog(){
   sw.innerHTML='<option value="">Alle Personen</option>'+ppl.map(id=>`<option value="${esc(id)}">${esc(nameOf(id))}</option>`).join('');sw.value=ppl.includes(cur)?cur:'';
   const q=$('#logQ').value.trim().toLowerCase(),who=sw.value,days=+$('#logWhen').value;let min=0;if(days){const d=new Date();d.setHours(0,0,0,0);min=d.getTime()-(days-1)*864e5}
   const list=logs.filter(l=>(!who||l.by===who||l.target===who)&&(!min||(l.t||0)>=min)&&(!q||[nameOf(l.by),l.act,l.target?nameOf(l.target):'',l.detail||''].join(' ').toLowerCase().includes(q)));
-  const f=!!(q||who||days);$('#logReset').hidden=!f;$('#logCount').textContent=f?`${list.length} von ${logs.length} Einträgen`:`${logs.length} Einträge`;
+  const f=!!(q||who||days);$('#logReset').hidden=!f;$('#logCount').textContent=f?`${list.length} von ${logs.length} Einträgen`:`${logs.length} ${logs.length===1?'Eintrag':'Einträge'}`;
   $('#logList').innerHTML=!logs.length?'<p class="empty">Noch keine Einträge.</p>':!list.length?'<p class="empty">Keine Einträge für diesen Filter.</p>':list.map(l=>`<div class="lrow"><span class="meta">${esc(when(l.t))}</span> · <b>${esc(nameOf(l.by))}</b> ${esc(l.act)}${l.target?` <b>${esc(nameOf(l.target))}</b>`:''}${l.detail?' '+esc(l.detail):''}</div>`).join('');
 }
 $('#logQ').addEventListener('input',renderLog);$('#logWho').addEventListener('change',renderLog);$('#logWhen').addEventListener('change',renderLog);
@@ -1901,7 +1911,7 @@ function renderCatEdit(){
   if(catDirty&&$('#catEdit').contains(document.activeElement))return;
   const SW=`<div class="sw">${COLORS.map(x=>`<button type="button" data-sw="${x}" style="background:${x}" aria-label="Farbe ${x}"></button>`).join('')}<button type="button" data-sw="" class="swnone" aria-label="Keine Farbe">✕</button></div>`;
   $('#catEdit').innerHTML=catDraft.length?catDraft.map((c,i)=>{const rn=(c.roles||[]).map(id=>cfg.roles.find(r=>r.id===id)?.name).filter(Boolean);return `<details class="card rcard" data-k="${esc(c.id)}" style="--c:${esc(c.color||'var(--line)')}"${openCats.has(c.id)?' open':''}>
-    <summary><span class="mv"><span class="grip" draggable="true" title="Ziehen zum Verschieben" aria-hidden="true">⠿</span><button type="button" class="ghost sm" data-kmv="-1" aria-label="Nach oben"${i===0?' disabled':''}>▲</button><button type="button" class="ghost sm" data-kmv="1" aria-label="Nach unten"${i===catDraft.length-1?' disabled':''}>▼</button></span><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b>${esc(c.name||'Neue Kategorie')}</b><span class="meta">${rn.length?'nur '+esc(rn.join(', ')):'für alle sichtbar'} · ${threads.filter(t=>t.cat===c.id).length} Themen</span></summary>
+    <summary><span class="mv"><span class="grip" draggable="true" title="Ziehen zum Verschieben" aria-hidden="true">⠿</span><button type="button" class="ghost sm" data-kmv="-1" aria-label="Nach oben"${i===0?' disabled':''}>▲</button><button type="button" class="ghost sm" data-kmv="1" aria-label="Nach unten"${i===catDraft.length-1?' disabled':''}>▼</button></span><span class="cdot" style="background:${esc(c.color||'transparent')}"></span><b>${esc(c.name||'Neue Kategorie')}</b><span class="meta">${rn.length?'nur '+esc(rn.join(', ')):'für alle sichtbar'} · ${(n=>n+(n===1?' Thema':' Themen'))(threads.filter(t=>t.cat===c.id).length)}</span></summary>
     <div class="rbody"><div class="row"><input data-f="name" maxlength="30" value="${esc(c.name)}" aria-label="Kategoriename"><input type="color" data-f="color" value="${esc(c.color||'#163a7a')}" aria-label="Kategoriefarbe"><button type="button" class="ghost" data-kdel>Entfernen</button></div>
     <div class="row"><span class="meta">Farbe</span>${SW}</div>
     <div class="meta">Sichtbar für</div>
@@ -2709,6 +2719,27 @@ form.send[hidden],#dmForm[hidden],#replyForm[hidden]{display:none!important}
 .chtop .more .mmenu{min-width:230px}
 #chGear{flex:none;font-size:17px}
 .dmsched{margin:0 12px 6px;padding:6px 10px;background:var(--bg);border-radius:10px;font-size:13px}
+</style>
+<style id="mobile2">
+@media(max-width:700px){
+  #mbar #mName{white-space:nowrap}
+  #mbar #mTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chtop{flex-wrap:nowrap!important}
+  .chtop #chatSearch{flex:1 1 auto!important;min-width:0}
+  .lcard{max-width:100%;min-width:0}
+  .lcard>span:last-child{overflow:hidden}
+  .lcard .meta{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .atabs{flex-wrap:wrap;overflow-x:visible;gap:4px;border-bottom:0}
+  .atabs button{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);font-size:13px}
+  .atabs button.on{box-shadow:none;background:var(--acc);color:#fff;border-color:var(--acc)}
+  details.rcard>summary{flex-wrap:wrap;row-gap:2px;padding:10px 12px}
+  details.rcard>summary>b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  details.rcard>summary>.meta{order:5;flex-basis:100%;font-weight:400;font-size:12px;padding-left:2px}
+  details.rcard>summary .mv{margin-right:2px}
+  .grip{display:none}
+  #log,#dmLog{min-height:220px}
+}
 </style>
 <style id="batch10">
 #viewBar{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#c99a00;color:#1a1300;font-size:14px}
