@@ -971,7 +971,7 @@ function gates(){
   show('#lkStats','#statsWrap',can('members_view'));
   $('#navRules').hidden=!rules?.text;$('#secRules').hidden=!can('manage_rules');$('#secWelcome').hidden=!can('announce');
   const up=!!assets&&can('upload_images');
-  $('#chatForm').hidden=!can('chat_write');$('#chatImgL').hidden=!up;$('#pollBtn').hidden=!can('polls');
+  $('#chatForm').hidden=!can('chat_write')||!curCh;$('#chatImgL').hidden=!up;$('#pollBtn').hidden=!can('polls');
   for(const b of document.querySelectorAll('[data-mic]'))b.hidden=!(canRec()&&can('voice')&&assets);
   for(const b of document.querySelectorAll('.gifbtn'))b.hidden=!(GKEY&&(b.dataset.gifFor==='chat'?can('chat_write'):can('dm')));
   $('#schedBtn').hidden=!can('chat_write');renderToBan();
@@ -1083,6 +1083,7 @@ function renderChannels(){
   const cur=vc.find(c=>c.id===curCh),arch=vc.filter(c=>c.archived),showA=showArch||!!cur?.archived;
   $('#chbar').innerHTML=vc.filter(c=>!c.archived||showA).map(c=>{const n=c.id===curCh&&curView()==='chat'?0:unreadCh(c);const mn=n&&readsLoaded?msgs.filter(m=>(m.ch||'allgemein')===c.id&&mentionsMe(m)&&m.t>(reads['ch:'+c.id]||0)).length:0;return `<button type="button" class="chp${c.id===curCh?' on':''}${c.archived?' arch':''}" data-ch="${esc(c.id)}">${c.archived?'🔒 ':''}${c.color?`<span class="cdot" style="background:${esc(c.color)}"></span>`:''}# ${esc(c.name)}${isMutedCh(c.id)?' <span class="meta">(stumm)</span>':''}${c.id!==curCh&&getDraft('ch:'+c.id)?' <span title="Entwurf">✏️</span>':''}${n?` <span class="cnt">${mn?'@':''}${n>99?'99+':n}</span>`:''}</button>`}).join('');
   chDraftKey=syncDraft($('#chatIn'),curCh?'ch:'+curCh:null,chDraftKey);
+  $('#chatForm').hidden=!can('chat_write')||!curCh;
   if(arch.length)$('#chbar').insertAdjacentHTML('beforeend',`<button type="button" class="chp${showA?' on':''}" data-arch aria-pressed="${showA}">🔒 Archiv (${arch.length})</button>`);
   $('#chbar').hidden=vc.length<2;
   $('#chatCard').classList.toggle('archived',!!cur?.archived);$('#archNote').hidden=!cur?.archived;renderSlow();
@@ -1169,7 +1170,7 @@ function renderChat(){
   }
   const all=chanMsgs(curCh),n=shown[curCh]||PAGE,list=all.slice(-n),more=all.length>n||(!noMore[curCh]&&!allLoaded);
   const h0=l.scrollHeight,t0=l.scrollTop;
-  l.innerHTML=list.length?(more?`<div class="loadold"><button type="button" class="ghost sm" data-older>${loadingOlder?'Lädt …':'Ältere Nachrichten laden'}</button></div>`:'')+withDays(list,msgHTML):'<p class="empty">Noch keine Nachrichten in diesem Kanal. Sag Hallo!</p>';
+  l.innerHTML=list.length?(more?`<div class="loadold"><button type="button" class="ghost sm" data-older>${loadingOlder?'Lädt …':'Ältere Nachrichten laden'}</button></div>`:'')+withDays(list,msgHTML):(curCh?`<p class="empty">Noch keine Nachrichten in diesem Kanal.${can('chat_write')?' Sag Hallo!':''}</p>`:'<p class="empty">🔒 Für dich ist noch kein Kanal freigegeben. Frag eine Moderatorin oder einen Moderator.</p>');
   renderThreadPanel();
   if(keepScroll){l.scrollTop=l.scrollHeight-h0+t0;keepScroll=false;renderSlow();markSeen();return}
   const pins=list.filter(m=>m.pinned);
@@ -1317,7 +1318,7 @@ function renderThreads(){
   const q=forumQ.toLowerCase();
   renderCatbar();
   const list=[...threads].filter(t=>(!t.archived||canArch())&&(curCat==='__arch'?t.archived:!t.archived&&(!curCat||(t.cat||'')===curCat))&&(!q||[t.title,t.body,nameOf(t.by)].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
-  $('#threads').innerHTML=list.length?list.map(t=>`<a class="card thread" href="#thread-${esc(t.id)}">${av(t.by)}<div style="flex:1"><h3>${t.pinned?'<span class="pintag">Angepinnt</span> ':''}${t.archived?'🔒 ':''}${catTag(t.cat)}${t.poll?'📊 ':''}${esc(t.title)}${unreadTh(t)&&t.id!==curThread?' <span class="ndot" aria-label="neu"></span>':''}</h3><div class="meta">${esc(nameOf(t.by))} · zuletzt aktiv ${esc(when(t.last||t.t))}</div></div></a>`).join(''):`<p class="empty">${q?'Keine Treffer.':'Noch keine Themen. Starte das erste!'}</p>`;
+  $('#threads').innerHTML=list.length?list.map(t=>`<a class="card thread" href="#thread-${esc(t.id)}">${av(t.by)}<div style="flex:1"><h3>${t.pinned?'<span class="pintag">Angepinnt</span> ':''}${t.archived?'🔒 ':''}${catTag(t.cat)}${t.poll?'📊 ':''}${esc(t.title)}${unreadTh(t)&&t.id!==curThread?' <span class="ndot" aria-label="neu"></span>':''}</h3><div class="meta">${esc(nameOf(t.by))} · zuletzt aktiv ${esc(when(t.last||t.t))}</div></div></a>`).join(''):`<p class="empty">${q?'Keine Treffer.':(can('forum_new')?'Noch keine Themen. Starte das erste!':'Noch keine Themen.')}</p>`;
 }
 const postHTML=(p,path,op)=>isMutedU(p.by)&&!revealed.has(p.id)?`<div class="card" style="padding:6px 14px">${mutedHTML(p.id)}</div>`:`<div class="card post${op?' op':''}">${av(p.by)}<div style="flex:1"><div class="meta"><span class="nml" data-prof="${esc(p.by)}">${esc(nameOf(p.by))}</span> ${badge(p.by)} · ${esc(when(p.t))}${editedTag(p)}</div>${p.body?`<div class="body">${fmt(p.body)}</div>`:''}${op?'<!--tpoll-->':''}${media(p)}${linkCard(p.body)}${acts(path,p,{pin:op,edit:!op,rep:true,nodel:op,bm:true})}</div></div>`;
 $('#forumSearch').addEventListener('input',e=>{forumQ=e.target.value.trim();renderThreads()});
