@@ -1,6 +1,6 @@
 // Squad Hub – Push-Meldungen
 // Wird von der Datenbank aufgerufen (neue DMs, Erwähnungen, Gruppen, Ankündigungen, Geburtstage)
-// und alle 5 Minuten für Termin-Erinnerungen.
+// alle 5 Minuten für Termin-Erinnerungen und nachts zum Aufräumen des Speichers.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -168,8 +168,25 @@ async function reminders() {
   return sent;
 }
 
+// Speicher aufräumen: Dateien, die in keinem Beitrag/Profil mehr vorkommen
+async function cleanup() {
+  let total = 0;
+  for (let round = 0; round < 10; round++) {
+    const { data, error } = await sb.rpc("unused_uploads", { lim: 500 });
+    if (error) throw error;
+    const names = (data ?? []) as string[];
+    if (!names.length) break;
+    const { error: e2 } = await sb.storage.from("uploads").remove(names);
+    if (e2) throw e2;
+    total += names.length;
+    if (names.length < 500) break;
+  }
+  return total;
+}
+
 async function handle(ev: any) {
   if (ev.type === "reminders") return await reminders();
+  if (ev.type === "cleanup") return await cleanup();
   const W = await world();
   const d = ev.data || {};
   const notMuted = async (u: string, by: string) => !((await prefsOf(u)).mutedUsers || []).includes(by);

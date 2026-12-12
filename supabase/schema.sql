@@ -260,6 +260,8 @@ begin
     if op = 'insert' then
       return case d->>'kind'
         when 'ann' then private.has_perm('announce')
+        when 'dm' then private.has_perm('dm') and d->>'to' is distinct from u and private.member_id(d->>'to')
+        when 'group' then private.has_perm('dm') and private.in_group(d->>'gid')
         else private.has_perm('chat_write') and private.ch_visible(d->>'ch') and not private.ch_archived(d->>'ch') end;
     end if;
     return true;
@@ -620,7 +622,7 @@ grant execute on function public.purge_member(uuid) to authenticated;
 -- ---------- Einladungslinks ----------
 create or replace function public.redeem_invite(code text) returns text
 language plpgsql security definer set search_path = public as $$
-declare u text := auth.uid()::text; inv jsonb; ms numeric := extract(epoch from now()) * 1000;
+declare u text := auth.uid()::text; inv jsonb; ms numeric := floor(extract(epoch from now()) * 1000);
 begin
   if u is null then raise exception 'Bitte zuerst anmelden'; end if;
   if exists (select 1 from public.docs where path = 'banned/' || u) then raise exception 'Du wurdest aus der Crew entfernt'; end if;
@@ -776,7 +778,7 @@ end $$;
 
 create or replace function private.events_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare lim int; ms numeric := extract(epoch from now()) * 1000; res record; k text; pr jsonb; p text;
+declare lim int; ms numeric := floor(extract(epoch from now()) * 1000); res record; k text; pr jsonb; p text;
 begin
   if new.parent <> 'events' then return new; end if;
   lim := nullif(new.data->>'limit', '')::int;
@@ -810,7 +812,7 @@ $$;
 
 create or replace function private.run_scheduled() returns integer
 language plpgsql security definer set search_path = public as $$
-declare r record; ms numeric := extract(epoch from now()) * 1000; a jsonb; h jsonb; n int := 0;
+declare r record; ms numeric := floor(extract(epoch from now()) * 1000); a jsonb; h jsonb; n int := 0;
 begin
   for r in select path, id, data from public.docs where parent = 'scheduled'
             and coalesce((data->>'at')::numeric, 0) <= ms order by (data->>'at')::numeric limit 50 loop
@@ -825,6 +827,19 @@ begin
       select coalesce(jsonb_agg(x), '[]'::jsonb) into h from (select x from jsonb_array_elements(h) with ordinality t(x, i) order by i limit 30) z;
       insert into public.docs (path, data) values ('config/announce', jsonb_build_object('text', r.data->>'text', 'by', r.data->>'by', 't', ms, 'hist', h))
         on conflict (path) do update set data = excluded.data;
+    elsif r.data->>'kind' = 'dm' then
+      if not private.member_id(r.data->>'to') then continue; end if;
+      insert into public.docs (path, data) values ('inbox/' || (r.data->>'to') || '/m/' || r.id,
+        jsonb_build_object('from', r.data->>'by', 'to', r.data->>'to', 'text', r.data->>'text', 't', ms, 'sched', true)) on conflict (path) do nothing;
+      insert into public.docs (path, data) values ('inbox/' || (r.data->>'by') || '/m/' || r.id,
+        jsonb_build_object('from', r.data->>'by', 'to', r.data->>'to', 'text', r.data->>'text', 't', ms, 'sched', true, 'seen', true)) on conflict (path) do nothing;
+    elsif r.data->>'kind' = 'group' then
+      if not exists (select 1 from public.docs where path = 'groups/' || (r.data->>'gid') and data->'members' ? (r.data->>'by')) then continue; end if;
+      insert into public.docs (path, data) values ('groups/' || (r.data->>'gid') || '/m/' || r.id,
+        jsonb_build_object('from', r.data->>'by', 'text', r.data->>'text', 't', ms, 'sched', true)) on conflict (path) do nothing;
+      update public.docs set data = data || jsonb_build_object('last', ms, 'lastBy', r.data->>'by', 'lastText', left(r.data->>'text', 80),
+                                                     'seen', coalesce(data->'seen', '{}'::jsonb) || jsonb_build_object(r.data->>'by', ms))
+       where path = 'groups/' || (r.data->>'gid');
     else
       if private.ch_archived(r.data->>'ch') then continue; end if;
       insert into public.docs (path, data) values ('chat/' || r.id,
@@ -851,7 +866,7 @@ begin
     exception when unique_violation then continue;
     end;
     insert into public.docs (path, data) values ('chat/bday-' || to_char(loc, 'YYYYMMDD') || '-' || left(p.id, 8),
-      jsonb_build_object('sys', 'bday', 'text', '', 'by', p.id, 't', extract(epoch from now()) * 1000, 'ch', coalesce(ch, 'allgemein')))
+      jsonb_build_object('sys', 'bday', 'text', '', 'by', p.id, 't', floor(extract(epoch from now()) * 1000), 'ch', coalesce(ch, 'allgemein')))
       on conflict (path) do nothing;
     perform private.push_call(jsonb_build_object('type', 'bday', 'uid', p.id));
     n := n + 1;
@@ -861,7 +876,7 @@ end $$;
 
 create or replace function private.autoroles_run() returns integer
 language plpgsql security definer set search_path = public as $$
-declare r jsonb; a record; ok boolean; c int; n int := 0; ms numeric := extract(epoch from now()) * 1000; rn text;
+declare r jsonb; a record; ok boolean; c int; n int := 0; ms numeric := floor(extract(epoch from now()) * 1000); rn text;
 begin
   for r in select e from jsonb_array_elements(coalesce(private.sh_doc('config/autoroles')->'rules', '[]'::jsonb)) e loop
     if coalesce(r->>'from', '') = '' or coalesce(r->>'to', '') = '' or r->>'from' = r->>'to' then continue; end if;
@@ -894,6 +909,17 @@ begin
   return n;
 end $$;
 revoke execute on function private.run_scheduled() from public, anon, authenticated;
+
+-- Speicher aufräumen: Dateien, die nirgends mehr verwendet werden (älter als 24 Std.)
+create or replace function public.unused_uploads(lim int default 500) returns setof text
+language sql stable security definer set search_path = public, storage as $$
+  select o.name from storage.objects o
+   where o.bucket_id = 'uploads' and o.created_at < now() - interval '24 hours'
+     and not exists (select 1 from public.docs d where strpos(d.data::text, o.name) > 0)
+   limit lim
+$$;
+revoke execute on function public.unused_uploads(int) from public, anon, authenticated;
+grant execute on function public.unused_uploads(int) to service_role;
 revoke execute on function private.birthday_run() from public, anon, authenticated;
 revoke execute on function private.autoroles_run() from public, anon, authenticated;
 
@@ -903,10 +929,11 @@ revoke execute on function private.autoroles_run() from public, anon, authentica
 do $$
 declare j text;
 begin
-  foreach j in array array['sh-scheduled', 'sh-birthdays', 'sh-autoroles'] loop
+  foreach j in array array['sh-scheduled', 'sh-birthdays', 'sh-autoroles', 'sh-cleanup'] loop
     if exists (select 1 from cron.job where jobname = j) then perform cron.unschedule(j); end if;
   end loop;
   perform cron.schedule('sh-scheduled', '* * * * *', 'select private.run_scheduled()');
   perform cron.schedule('sh-birthdays', '7 * * * *', 'select private.birthday_run()');
   perform cron.schedule('sh-autoroles', '17 3 * * *', 'select private.autoroles_run()');
+  perform cron.schedule('sh-cleanup', '43 3 * * *', 'select private.push_call(''{"type":"cleanup"}''::jsonb)');
 end $$;
