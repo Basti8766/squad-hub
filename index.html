@@ -1500,7 +1500,7 @@ $('#evForm').addEventListener('submit',async e=>{e.preventDefault();if(!need())r
 /* ---------- Mitglieder ---------- */
 const toBtn=id=>can('timeout')&&id!==me&&!adminIds.has(id)?(timedOut(id)?`<button type="button" class="del" data-tooff="${esc(id)}">Timeout aufheben</button>`:`<button type="button" class="del" data-to="${esc(id)}">Timeout</button>`):'';
 const toInfo=id=>timedOut(id)?`<div class="away">⏳ Timeout bis ${esc(whenUntil(timeouts[id].until))}${timeouts[id].why?' – '+esc(timeouts[id].why):''}</div>`:'';
-const rmBtn=id=>can('remove_members')&&id!==me?`<button type="button" class="del" data-rm="${esc(id)}" style="justify-self:start">Mitglied entfernen</button>`:'';
+const rmBtn=id=>can('remove_members')&&id!==me&&!adminIds.has(id)?`<button type="button" class="del" data-rm="${esc(id)}" style="justify-self:start">Mitglied entfernen</button>`:'';
 function card(id,p){
   const games=(p.games||'').split(',').map(s=>s.trim()).filter(Boolean);
   return `<div class="card pcard"><div class="row">${av(id,true)}<div><h3 class="nml" data-prof="${esc(id)}">${esc(p.tag)}</h3>${badge(id)}${warnBadge(id)}${p.name?`<div class="meta">${esc(p.name)}</div>`:''}${lastTxt(id)?`<div class="lastseen">${esc(lastTxt(id))}</div>`:''}</div></div>
@@ -1698,7 +1698,7 @@ function renderAssign(){
   const ids=[...new Set([...Object.keys(rawProfiles),...picked])].filter(id=>!banned[id]&&!adminIds.has(id));
   renderMemF();
   const list=ids.filter(id=>memF!=='wartend'||!assigns[id]).map(id=>[id,nameOf(id)]).sort((a,b)=>(!!assigns[a[0]]-!!assigns[b[0]])||a[1].localeCompare(b[1]));
-  $('#assign').innerHTML=list.length?list.map(([id,n])=>`<div class="card arow">${av(id)}<b>${esc(n)}${id===me?' (du)':''}${assigns[id]?'':' <span class="pend">· wartet auf Freischaltung</span>'}</b><select data-a="${esc(id)}"${id===me&&!isAdmin?' disabled title="Die eigene Rolle kann nur der Besitzer ändern"':''} aria-label="Rolle von ${esc(n)}"><option value="">Nicht freigeschaltet</option>${cfg.roles.map(r=>`<option value="${esc(r.id)}"${assigns[id]?.role===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select>${rmBtn(id)}</div>`).join(''):'<p class="empty">Noch keine Profile.</p>';
+  $('#assign').innerHTML=list.length?list.map(([id,n])=>`<div class="card arow">${av(id)}<b>${esc(n)}${id===me?' (du)':''}${assigns[id]?'':' <span class="pend">· wartet auf Freischaltung</span>'}</b>${adminIds.has(id)?'<span class="meta" style="margin-left:auto">👑 Owner – Rolle nicht änderbar</span>':`<select data-a="${esc(id)}"${id===me&&!isAdmin?' disabled title="Die eigene Rolle kann nur der Besitzer ändern"':''} aria-label="Rolle von ${esc(n)}"><option value="">Nicht freigeschaltet</option>${cfg.roles.map(r=>`<option value="${esc(r.id)}"${assigns[id]?.role===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`}${rmBtn(id)}</div>`).join(''):'<p class="empty">Noch keine Profile.</p>';
 }
 $('#assign').addEventListener('change',async e=>{const s=e.target.closest('[data-a]');if(!s||(s.dataset.a===me&&!isAdmin))return;const id=s.dataset.a,r=cfg.roles.find(x=>x.id===s.value),wasNew=!assigns[id];
   try{if(s.value){await db.doc('assign/'+id).set({role:s.value});
@@ -2179,7 +2179,7 @@ function renderWarnAdmin(){if(!can('warn'))return;const days=wcDays(),min=days?D
 $('#wShowOld').addEventListener('change',renderWarnAdmin);$('#wSearch').addEventListener('input',renderWarnAdmin);
 
 /* Mod-Notizen */
-function notesSection(id){if(!can('modnotes')||id===me)return '';const l=modnotes.filter(n=>n.target===id).sort((a,b)=>b.t-a.t);
+function notesSection(id){if(!can('modnotes')||id===me||adminIds.has(id))return '';const l=modnotes.filter(n=>n.target===id).sort((a,b)=>b.t-a.t);
   return `<div class="notes"><div class="meta">🔒 Mod-Notizen (nur für Moderation sichtbar)</div>${l.map(n=>`<div class="wrow"><span>${esc(n.text)}<span class="meta" style="display:block">${esc(nameOf(n.by))} · ${esc(new Date(n.t).toLocaleDateString('de-DE'))}</span></span><button type="button" class="ghost sm" data-ndel="${esc(n.id)}" aria-label="Notiz löschen">✕</button></div>`).join('')}<form data-nadd="${esc(id)}"><input maxlength="300" placeholder="Notiz hinzufügen …" aria-label="Mod-Notiz"><button class="sm">+</button></form></div>`}
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-nadd]');if(!f)return;e.preventDefault();const i=f.querySelector('input'),v=i.value.trim();if(!v||!can('modnotes'))return;try{await db.doc('modnotes/'+newId()).set({target:f.dataset.nadd,by:me,text:v,t:Date.now()});i.value=''}catch(err){fail(err)}});
 document.addEventListener('click',async e=>{const d=e.target.closest('[data-ndel]');if(!d||!can('modnotes'))return;if(!armed(d,'✕','Löschen?',3000))return;try{await db.doc('modnotes/'+d.dataset.ndel).delete();modnotes=modnotes.filter(n=>n.id!==d.dataset.ndel);renderAll()}catch(err){fail(err)}});

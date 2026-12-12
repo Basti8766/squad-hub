@@ -213,7 +213,8 @@ begin
 
   if s1 = 'profiles' then
     if n <> 2 then return false; end if;
-    if op = 'delete' then return private.is_admin() or (s2 <> u and private.has_perm('remove_members')); end if;
+    if op = 'delete' then return private.is_admin() or (s2 <> u and private.has_perm('remove_members')
+                                  and not exists (select 1 from public.site_admins where uid::text = s2)); end if;
     if private.is_banned() and not private.is_admin() then return false; end if;
     return s2 = u or private.is_admin();
   end if;
@@ -254,7 +255,8 @@ begin
   end if;
 
   if s1 = 'assign' then
-    return n = 2 and private.has_perm('assign_roles') and (s2 <> u or private.is_admin());
+    return n = 2 and private.has_perm('assign_roles') and (s2 <> u or private.is_admin())
+       and (private.is_admin() or not exists (select 1 from public.site_admins where uid::text = s2));
   end if;
 
   if s1 = 'banned' then
@@ -275,7 +277,7 @@ begin
 
   if s1 = 'modnotes' then
     if n <> 2 or not private.has_perm('modnotes') then return false; end if;
-    return op <> 'insert' or d->>'by' = u;
+    return op <> 'insert' or (d->>'by' = u and not exists (select 1 from public.site_admins where uid::text = d->>'target'));
   end if;
 
   if s1 = 'timeouts' then
