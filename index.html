@@ -1580,7 +1580,8 @@ $('#pForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||(
 function fitLog(sel,card){const el=$(sel),c=$(card);if(!el||!c||!el.offsetParent)return;
   if(innerWidth>700){el.style.height='';return}
   const vh=(window.visualViewport?.height||innerHeight),top=el.getBoundingClientRect().top+scrollY,below=c.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom;
-  const h=Math.max(220,Math.floor(vh-top-below-12));if(Math.abs((parseFloat(el.style.height)||0)-h)>2){const atB=el.scrollHeight-el.scrollTop-el.clientHeight<40;el.style.height=h+'px';if(atB)el.scrollTop=el.scrollHeight}}
+  const mn=c.closest('main'),extra=mn?Math.max(0,mn.getBoundingClientRect().bottom-c.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(mn).marginBottom)||0)+(parseFloat(getComputedStyle(document.body).paddingBottom)||0)):12;
+  const h=Math.max(200,Math.floor(vh-top-below-extra-2));if(Math.abs((parseFloat(el.style.height)||0)-h)>2){const atB=el.scrollHeight-el.scrollTop-el.clientHeight<40;el.style.height=h+'px';if(atB)el.scrollTop=el.scrollHeight}}
 function fitLogs(){fitLog('#log','#chatCard');fitLog('#dmLog','#convCard')}
 let fitT=0;const fitSoon=()=>{cancelAnimationFrame(fitT);fitT=requestAnimationFrame(()=>{fitLogs();setTimeout(fitLogs,120)})};
 addEventListener('resize',fitSoon);window.visualViewport?.addEventListener('resize',fitSoon);addEventListener('hashchange',fitSoon);
@@ -2738,7 +2739,19 @@ form.send[hidden],#dmForm[hidden],#replyForm[hidden]{display:none!important}
   details.rcard>summary>.meta{order:5;flex-basis:100%;font-weight:400;font-size:12px;padding-left:2px}
   details.rcard>summary .mv{margin-right:2px}
   .grip{display:none}
-  #log,#dmLog{min-height:220px}
+  #log,#dmLog{min-height:200px}
+  /* Eingabe: Werkzeuge oben, Textfeld + Senden darunter */
+  #chatForm,#dmForm{flex-wrap:wrap}
+  #chatForm::before,#dmForm::before{content:"";order:5;flex-basis:100%;height:0}
+  #chatForm>*,#dmForm>*{order:1}
+  #chatForm>#chatIn,#dmForm>#dmIn{order:10;flex:1 1 0!important;min-width:0}
+  #chatForm>button:not([type]),#dmForm>button:not([type]),#chatForm>button[type=submit],#dmForm>button[type=submit]{order:11;flex:none}
+  #chatForm .ibtn,#dmForm .ibtn{width:40px;height:40px;min-height:40px}
+  #chatForm>#replyBar{order:0;flex-basis:100%}
+  #chatForm>.att,#dmForm>.att,#chatForm>.schedrow,#dmForm>.schedrow,#dmForm>[id$="SchedRow"],#chatForm>.slowh,#chatForm>.locked{order:20;flex-basis:100%}
+  /* Menüs als Leiste unten, damit nichts aus dem Bild ragt */
+  .mmenu:not([hidden]){position:fixed!important;left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;top:auto!important;min-width:0!important;max-height:70vh;overflow:auto;z-index:200;box-shadow:0 -6px 30px rgba(0,0,0,.45);padding:6px}
+  .mmenu button,.mmenu .del{min-height:46px;font-size:16px}
 }
 </style>
 <style id="batch10">
