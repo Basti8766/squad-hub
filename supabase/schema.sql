@@ -67,7 +67,7 @@ language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}},
     {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true}},
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true}}
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true}}
   ]}'::jsonb
 $$;
 
@@ -165,6 +165,7 @@ declare
   u  text := auth.uid()::text;
   s1 text := split_part(p, '/', 1);
   s2 text := split_part(p, '/', 2);
+  th jsonb;
 begin
   if u is null then return false; end if;
   -- private Bereiche: nur die Person selbst
@@ -176,9 +177,12 @@ begin
   -- alles andere nur für freigeschaltete Mitglieder
   if not private.is_member() then return false; end if;
   case s1
-    when 'chat'    then return private.has_perm('chat_read') and private.ch_visible(d->>'ch');
-    when 'threads' then return private.has_perm('forum_read') and private.cat_visible(
-                           case when split_part(p, '/', 3) = '' then d->>'cat' else private.sh_doc('threads/' || s2)->>'cat' end);
+    when 'chat'    then return private.has_perm('chat_read') and private.ch_visible(d->>'ch')
+                           and (not private.ch_archived(d->>'ch') or private.has_perm('view_archive'));
+    when 'threads' then
+      th := case when split_part(p, '/', 3) = '' then d else private.sh_doc('threads/' || s2) end;
+      return private.has_perm('forum_read') and private.cat_visible(th->>'cat')
+         and (not coalesce((th->>'archived')::boolean, false) or private.has_perm('view_archive'));
     when 'groups'  then return case when split_part(p, '/', 3) = '' then coalesce(d->'members' ? u, false) else private.in_group(s2) end;
     when 'invites' then return private.has_perm('invite');
     when 'timeouts' then return true;
