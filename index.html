@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Squad Hub</title>
 <meta name="description" content="Squad Hub – Lobby, Chat, Forum und Kalender für unsere Gaming-Crew.">
-<meta name="theme-color" content="#0f3d3e">
+<meta name="theme-color" content="#163a7a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#0b1f20);--panel:light-dark(#ffffff,#123334);--line:light-dark(#cfdcda,#1f4a4b);--ink:light-dark(#0b1f20,#eaf4f2);--mute:light-dark(#4b6463,#9db8b5);--field:#0f3d3e;--acc:#ff3d7f;--on:#2bd46a}
+:root{color-scheme:light dark;--bg:light-dark(#eef2fa,#0b1530);--panel:light-dark(#ffffff,#13214a);--line:light-dark(#d2dbef,#243866);--ink:light-dark(#0c1733,#e9eefb);--mute:light-dark(#4a5a7c,#9fb0d4);--field:#163a7a;--deep:#0d2654;--acc:#a3172d;--hi:#f5c518;--hi-ink:#2a2000;--on:#2bd46a;--soft:#c9d5f0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -30,52 +30,52 @@ input,textarea,select{width:100%;padding:11px 12px;border-radius:10px;border:1px
 <body>
 
 <style>
-#gate{position:fixed;inset:0;z-index:50;background:var(--field);color:#eaf4f2;display:grid;place-items:center;padding:24px 16px;overflow:auto}
+#gate{position:fixed;inset:0;z-index:50;background:var(--field);color:#e9eefb;display:grid;place-items:center;padding:24px 16px;overflow:auto}
 #gate[hidden]{display:none}
 .gbox{width:min(100%,440px);display:grid;gap:18px;justify-items:center;text-align:center}
 .gbox h2{font-size:clamp(34px,9vw,52px);color:#fff}
-.gbox p{margin:0;color:#cfe3e0;max-width:34ch}
+.gbox p{margin:0;color:var(--soft);max-width:34ch}
 .gbox form{display:grid;gap:10px;width:100%}
-.gbox input{background:#0b2a2b;color:#fff;border-color:#2c6667;text-align:center}
+.gbox input{background:var(--deep);color:#fff;border-color:#2f4f8f;text-align:center}
 .gbox button{width:100%;min-height:52px;font-size:17px}
-.gme{display:flex;gap:12px;align-items:center;background:#0b2a2b;border-radius:14px;padding:12px 16px;width:100%}
+.gme{display:flex;gap:12px;align-items:center;background:var(--deep);border-radius:14px;padding:12px 16px;width:100%}
 .gme b{font-size:18px;color:#fff}
-.gsmall{font-size:13px;color:#9db8b5}
+.gsmall{font-size:13px;color:#9fb0d4}
 .gsmall a,.glink{color:#fff;font-weight:600}
 .glink{background:none;min-height:36px;padding:0 4px;font-size:14px;text-decoration:underline;width:auto!important}
-.gor{display:flex;align-items:center;gap:10px;width:100%;color:#9db8b5;font-size:13px}
-.gor::before,.gor::after{content:"";flex:1;height:1px;background:#2c6667}
-.gbox .oauth{background:#0b2a2b;border:1px solid #2c6667;display:flex;align-items:center;justify-content:center;gap:10px}
-.gerr{color:#ffb3c9;font-size:14px;min-height:20px;margin:0}
-.spin{width:28px;height:28px;border-radius:50%;border:3px solid #2c6667;border-top-color:var(--acc);animation:sp 1s linear infinite}
+.gor{display:flex;align-items:center;gap:10px;width:100%;color:#9fb0d4;font-size:13px}
+.gor::before,.gor::after{content:"";flex:1;height:1px;background:#2f4f8f}
+.gbox .oauth{background:var(--deep);border:1px solid #2f4f8f;display:flex;align-items:center;justify-content:center;gap:10px}
+.gerr{color:#ffd76a;font-size:14px;min-height:20px;margin:0}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid #2f4f8f;border-top-color:var(--acc);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(1turn)}}
 </style>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
   <div class="gbox">
-    <svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true"><rect x="6" y="22" width="138" height="72" rx="36" fill="#ff3d7f"/><rect x="34" y="51" width="30" height="12" rx="3" fill="#fff"/><rect x="43" y="42" width="12" height="30" rx="3" fill="#fff"/><circle cx="102" cy="48" r="7" fill="#fff"/><circle cx="116" cy="64" r="7" fill="#fff"/><rect x="62" y="10" width="26" height="14" rx="5" fill="#ff3d7f"/></svg>
+    <svg width="150" height="110" viewBox="0 0 150 110" aria-hidden="true"><rect x="6" y="22" width="138" height="72" rx="36" fill="#f5c518"/><rect x="34" y="51" width="30" height="12" rx="3" fill="#163a7a"/><rect x="43" y="42" width="12" height="30" rx="3" fill="#163a7a"/><circle cx="102" cy="48" r="7" fill="#a3172d"/><circle cx="116" cy="64" r="7" fill="#a3172d"/><rect x="62" y="10" width="26" height="14" rx="5" fill="#f5c518"/></svg>
     <h2 id="gTitle">Squad Hub</h2>
     <div id="gBody" style="display:grid;gap:14px;justify-items:center;width:100%"><div class="spin" role="status" aria-label="Anmeldung wird geprüft"></div><p>Anmeldung wird geprüft …</p></div>
   </div>
 </div>
 
 <style>
-#side{position:fixed;inset:0 auto 0 0;width:250px;background:var(--field);color:#eaf4f2;display:flex;flex-direction:column;z-index:40;overflow-y:auto;padding:16px 12px 14px}
+#side{position:fixed;inset:0 auto 0 0;width:250px;background:var(--field);color:#e9eefb;display:flex;flex-direction:column;z-index:40;overflow-y:auto;padding:16px 12px 14px}
 body{padding-left:250px}
 .logo{display:flex;align-items:center;gap:10px;padding:2px 8px 18px;text-decoration:none}
 #side h1{font-size:26px;color:#fff}
 nav{display:flex;flex-direction:column;gap:2px}
-nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#cfe3e0;text-decoration:none;font-weight:600;min-height:44px}
+nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--soft);text-decoration:none;font-weight:600;min-height:44px}
 nav a svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 nav a:hover{background:#ffffff14;color:#fff}
 nav a[aria-current=page]{background:var(--acc);color:#fff}
 nav a[aria-current=page] svg{opacity:1}
-nav a[aria-current=page] .ndot{background:#fff;color:var(--acc)}
+nav a[aria-current=page] .ndot{background:var(--hi);color:var(--hi-ink)}
 nav a .ndot{margin-left:auto}
 nav a[hidden]{display:none}
-.who{margin-top:auto;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-top:16px;border-top:1px solid #ffffff1f;font-size:14px;color:#cfe3e0}
+.who{margin-top:auto;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-top:16px;border-top:1px solid #ffffff1f;font-size:14px;color:var(--soft)}
 .who #who{padding:4px 4px 2px}
-.onl{display:inline-flex;align-items:center;gap:6px;background:#0b2a2b;border-radius:99px;padding:6px 12px;font-weight:600;color:#fff;text-decoration:none;align-self:flex-start}
-.hbtn{display:inline-flex;align-items:center;gap:8px;background:#0b2a2b;color:#fff;border-radius:10px;min-height:38px;padding:0 12px;font-size:14px;font-weight:600}
+.onl{display:inline-flex;align-items:center;gap:6px;background:var(--deep);border-radius:99px;padding:6px 12px;font-weight:600;color:#fff;text-decoration:none;align-self:flex-start}
+.hbtn{display:inline-flex;align-items:center;gap:8px;background:var(--deep);color:#fff;border-radius:10px;min-height:38px;padding:0 12px;font-size:14px;font-weight:600}
 .hbtn[hidden]{display:none}
 .onl::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--on)}
 #mbar{display:none}
@@ -86,38 +86,38 @@ nav a[hidden]{display:none}
   #mbar b{font-family:"Russo One",Inter,sans-serif;font-weight:400;font-size:21px}
   #mbar .sp{flex:1}
   #menuBtn{position:relative;background:transparent;width:44px;min-height:44px;padding:0;display:grid;place-items:center;color:#fff}
-  #menuDot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--field)}
+  #menuDot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--hi);border:2px solid var(--field)}
   #menuDot[hidden]{display:none}
   #side{width:min(84vw,290px);transform:translateX(-105%);transition:transform .22s ease;box-shadow:none}
   #side.open{transform:none;box-shadow:8px 0 30px #0006}
   #scrim{position:fixed;inset:0;background:#0008;z-index:35}
 }
-.ndot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:2px}
-.ndot.n{width:auto;height:auto;min-width:20px;padding:0 6px;font-size:12px;color:#fff;line-height:20px;text-align:center;border-radius:99px}
+.ndot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--hi);margin-left:6px;vertical-align:2px}
+.ndot.n{width:auto;height:auto;min-width:20px;padding:0 6px;font-size:12px;color:var(--hi-ink);font-weight:700;line-height:20px;text-align:center;border-radius:99px}
 .ndot[hidden]{display:none}
-#rem{background:var(--on);color:#06220f}
+#rem{background:#fff3c4;color:var(--hi-ink)}
 #rem[hidden]{display:none}
 #rem .wrap{display:flex;gap:12px;align-items:center;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
 #remText{flex:1 1 200px}
-#rem a{color:#06220f;font-weight:700}
-#rem button{background:transparent;border:1px solid #06220f55;color:#06220f;min-height:36px;padding:0 12px}
-#ann{background:var(--acc);color:#fff}
+#rem a{color:var(--hi-ink);font-weight:700}
+#rem button{background:transparent;border:1px solid #2a200055;color:var(--hi-ink);min-height:36px;padding:0 12px}
+#ann{background:var(--hi);color:var(--hi-ink)}
 #ann[hidden]{display:none}
 #ann .wrap{display:flex;gap:12px;align-items:center;padding-top:10px;padding-bottom:10px}
 #ann b{flex:none}
 #annText{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
-#ann button{background:transparent;border:1px solid #ffffff88;min-height:36px;padding:0 12px;flex:none}
+#ann button{background:transparent;color:var(--hi-ink);border:1px solid #2a200066;min-height:36px;padding:0 12px;flex:none}
 #status{font-size:14px;color:var(--mute);padding:10px 0 0;margin:0}
 #status:empty{display:none}
 </style>
 <div id="mbar">
   <button type="button" id="menuBtn" aria-label="Menü öffnen" aria-expanded="false" aria-controls="side"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="menuDot" hidden></span></button>
-  <svg width="32" height="32" viewBox="0 0 46 46" aria-hidden="true"><rect x="2" y="10" width="42" height="26" rx="13" fill="#ff3d7f"/><rect x="11" y="20" width="10" height="4" rx="1" fill="#fff"/><rect x="14" y="17" width="4" height="10" rx="1" fill="#fff"/><circle cx="31" cy="19" r="2.6" fill="#fff"/><circle cx="35" cy="25" r="2.6" fill="#fff"/></svg>
-  <b>Squad Hub</b><span class="sp"></span><span id="mTitle" style="font-size:14px;color:#cfe3e0"></span>
+  <svg width="32" height="32" viewBox="0 0 46 46" aria-hidden="true"><rect x="2" y="10" width="42" height="26" rx="13" fill="#f5c518"/><rect x="11" y="20" width="10" height="4" rx="1" fill="#163a7a"/><rect x="14" y="17" width="4" height="10" rx="1" fill="#163a7a"/><circle cx="31" cy="19" r="2.6" fill="#a3172d"/><circle cx="35" cy="25" r="2.6" fill="#a3172d"/></svg>
+  <b>Squad Hub</b><span class="sp"></span><span id="mTitle" style="font-size:14px;color:var(--soft)"></span>
 </div>
 <div id="scrim" hidden></div>
 <aside id="side" aria-label="Hauptmenü">
-  <a class="logo" href="#chat"><svg width="40" height="40" viewBox="0 0 46 46" aria-hidden="true"><rect x="2" y="10" width="42" height="26" rx="13" fill="#ff3d7f"/><rect x="11" y="20" width="10" height="4" rx="1" fill="#fff"/><rect x="14" y="17" width="4" height="10" rx="1" fill="#fff"/><circle cx="31" cy="19" r="2.6" fill="#fff"/><circle cx="35" cy="25" r="2.6" fill="#fff"/></svg><h1>Squad Hub</h1></a>
+  <a class="logo" href="#chat"><svg width="40" height="40" viewBox="0 0 46 46" aria-hidden="true"><rect x="2" y="10" width="42" height="26" rx="13" fill="#f5c518"/><rect x="11" y="20" width="10" height="4" rx="1" fill="#163a7a"/><rect x="14" y="17" width="4" height="10" rx="1" fill="#163a7a"/><circle cx="31" cy="19" r="2.6" fill="#a3172d"/><circle cx="35" cy="25" r="2.6" fill="#a3172d"/></svg><h1>Squad Hub</h1></a>
   <nav id="nav">
     <a href="#chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat<span class="ndot" id="chatDot" hidden></span><span class="ndot n" id="mentDot" hidden></span></a>
     <a href="#forum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h12v9H7l-4 3z"/><path d="M19 8h2v12l-3-3h-8v-2"/></svg>Forum<span class="ndot" id="forumDot" hidden></span></a>
@@ -190,6 +190,8 @@ main section[hidden]{display:none}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere}
 .send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);align-items:center;flex-wrap:wrap}
 .send input[type=text],.send textarea{flex:1 1 180px;width:auto}
+.dacts{display:flex;justify-content:flex-end;margin-top:2px}
+.dacts .del{min-height:26px;font-size:12px;padding:0 4px}
 #typing{min-height:22px;padding:0 14px;font-size:13px;color:var(--mute)}
 .poll{display:grid;gap:6px;margin-top:6px;min-width:min(260px,62vw)}
 .popt{position:relative;overflow:hidden;background:var(--panel);color:var(--ink);border:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;text-align:start;font-weight:600;min-height:42px;padding:0 12px}
@@ -199,8 +201,8 @@ main section[hidden]{display:none}
 .pc{font-size:13px;color:var(--mute);flex:none}
 .sres{display:block;width:100%;text-align:start;background:var(--bg);color:var(--ink);font-weight:400;padding:10px 12px;min-height:44px}
 .edited{font-style:italic}
-.cnt{flex:none;display:inline-block;background:var(--acc);color:#fff;border-radius:99px;min-width:22px;padding:0 7px;font-size:12px;font-weight:700;text-align:center;line-height:22px}
-.chp.on .cnt{background:#fff;color:var(--acc)}
+.cnt{flex:none;display:inline-block;background:var(--hi);color:var(--hi-ink);border-radius:99px;min-width:22px;padding:0 7px;font-size:12px;font-weight:700;text-align:center;line-height:22px}
+.chp.on .cnt{background:var(--hi);color:var(--hi-ink)}
 #pollForm{border-top:1px solid var(--line);margin:0;border-radius:0}
 .ment{color:var(--acc);font-weight:700}
 .ment.me{background:var(--acc);color:#fff;border-radius:5px;padding:0 4px}
@@ -399,14 +401,14 @@ main section[hidden]{display:none}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
 .kpi{background:var(--field);color:#fff;border-radius:16px;padding:14px 16px}
 .kpi b{display:block;font-family:"Russo One",sans-serif;font-size:34px;line-height:1.1}
-.kpi span{font-size:14px;color:#cfe3e0}
+.kpi span{font-size:14px;color:var(--soft)}
 .sbox{padding:16px}
 .sbox h3{font-family:Inter,sans-serif;font-weight:700;font-size:17px;margin-bottom:10px}
 .srow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0}
 .srow .av{width:30px;height:30px;font-size:12px}
 .sbar{height:10px;border-radius:99px;background:var(--acc)}
 .sname{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rulesbox{white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;background:#0b2a2b;border-radius:12px;padding:14px;max-height:45vh;overflow:auto;width:100%;color:#eaf4f2}
+.rulesbox{white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;background:var(--deep);border-radius:12px;padding:14px;max-height:45vh;overflow:auto;width:100%;color:#e9eefb}
 </style>
 <section id="v-statistik" hidden>
   <p class="card locked" id="lkStats" hidden>Deine Rolle darf die Statistik nicht sehen.</p>
@@ -462,20 +464,37 @@ main section[hidden]{display:none}
 </section>
 
 <style>
-.admin{display:grid;gap:30px}
-.admin h3{font-size:22px;margin-bottom:10px}
+.admin{display:grid;gap:22px}
+.admin h3{font-size:20px;margin-bottom:8px}
 .admin [hidden]{display:none}
-.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
-.rcard{padding:14px;display:grid;gap:10px;border-top:6px solid var(--c,#6b8583)}
+.admin [data-tab]:not(.act){display:none}
+.atabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.atabs button{flex:none;background:transparent;color:var(--mute);border-radius:10px 10px 0 0;min-height:42px;padding:0 14px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.atabs button.on{background:var(--panel);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+.atabs .ndot{margin-left:2px}
+.roles{display:grid;gap:8px}
+.rcard{padding:12px 14px;display:grid;gap:10px;border-left:6px solid var(--c,#6b8583)}
+details.rcard{padding:0;gap:0}
+.pgroups .perms{align-content:start}
+details.rcard>summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;font-weight:700;min-height:48px}
+details.rcard>summary::-webkit-details-marker{display:none}
+details.rcard>summary::after{content:"▸";margin-left:auto;color:var(--mute);transition:transform .15s}
+details.rcard[open]>summary::after{transform:rotate(90deg)}
+details.rcard>summary .meta{font-weight:400}
+.rbody{display:grid;gap:12px;padding:0 14px 14px}
+.pgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:4px 18px}
+.pgroups h4{margin:6px 0 2px;font-size:12px;font-weight:700;color:var(--mute);text-transform:none}
 .rcard .row{display:flex;gap:8px;align-items:center}
 .rcard input[type=color]{width:48px;height:44px;padding:2px;flex:none}
 .perms{display:grid;gap:0}
-.perms label{display:flex;gap:10px;align-items:center;min-height:38px;font-size:15px}
+.perms label{display:flex;gap:10px;align-items:center;min-height:34px;font-size:14px}
 .perms input{width:20px;height:20px;flex:none}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .bar select{width:auto}
 .assign{display:grid;gap:8px}
-.arow{display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap}
+.arow{display:flex;gap:10px;align-items:center;padding:6px 12px;flex-wrap:wrap;border-radius:12px}
+.arow .av{width:32px;height:32px;font-size:13px}
+.assign{gap:6px!important}
 .arow b{flex:1}
 .arow select{width:auto;max-width:55%}
 .smsg{color:var(--mute);font-size:14px}
@@ -483,19 +502,20 @@ main section[hidden]{display:none}
 #logList{padding:4px 16px;max-height:480px;overflow:auto}
 </style>
 <section id="v-verwaltung" hidden>
+  <div class="atabs" id="admTabs" role="tablist" aria-label="Bereiche der Verwaltung"></div>
   <div class="admin">
-    <div id="secReports">
+    <div id="secReports" data-tab="meldungen">
       <div class="fhead"><h3 style="margin:0">Meldungen</h3><label style="display:flex;gap:8px;align-items:center;font-size:15px"><input type="checkbox" id="repShowDone" style="width:20px;height:20px">Erledigte zeigen</label></div>
       <div class="assign" id="repList"></div>
     </div>
-    <div id="secAnn">
+    <div id="secAnn" data-tab="inhalte">
       <h3>Ankündigung</h3>
       <div class="card" style="padding:14px;display:grid;gap:10px">
         <textarea id="annIn" rows="2" maxlength="300" placeholder="z. B. Turnier am Samstag um 18 Uhr!" aria-label="Ankündigung"></textarea>
         <div class="bar"><button type="button" id="annPub">Veröffentlichen</button><button type="button" class="ghost" id="annDel">Ankündigung entfernen</button><span class="smsg" id="annMsg"></span></div>
       </div>
     </div>
-    <div id="secWelcome">
+    <div id="secWelcome" data-tab="inhalte">
       <h3>Willkommensnachricht</h3>
       <div class="card" style="padding:14px;display:grid;gap:10px">
         <label style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" id="welOn" style="width:20px;height:20px"> Neue Mitglieder automatisch im Chat begrüßen</label>
@@ -504,7 +524,7 @@ main section[hidden]{display:none}
         <div class="bar"><button type="button" id="welSave">Speichern</button><span class="smsg" id="welMsg"></span></div>
       </div>
     </div>
-    <div id="secRules">
+    <div id="secRules" data-tab="inhalte">
       <h3>Crew-Regeln</h3>
       <div class="card" style="padding:14px;display:grid;gap:10px">
         <textarea id="rulesIn" rows="7" maxlength="4000" aria-label="Regeln" placeholder="1. Respektvoll bleiben&#10;2. Kein Spam&#10;3. …"></textarea>
@@ -512,13 +532,13 @@ main section[hidden]{display:none}
         <div class="bar"><button type="button" id="rulesSave">Regeln veröffentlichen</button><button type="button" class="ghost" id="rulesDel">Regeln entfernen</button><span class="smsg" id="rulesMsg"></span></div>
       </div>
     </div>
-    <div id="secCh">
+    <div id="secCh" data-tab="kanaele">
       <div class="fhead"><h3 style="margin:0">Kanäle</h3><button type="button" id="addCh">Neuer Kanal</button></div>
       <p class="meta" style="margin:0 0 10px">Ohne Häkchen sehen alle den Kanal. Mit Häkchen nur die ausgewählten Rollen.</p>
       <div class="roles" id="chEdit"></div>
       <div class="bar" style="margin-top:12px"><button type="button" id="saveCh">Kanäle speichern</button><span class="smsg" id="chMsg"></span></div>
     </div>
-    <div id="secRoles">
+    <div id="secRoles" data-tab="rollen">
       <div class="fhead"><h3 style="margin:0">Rollen &amp; Rechte</h3><button type="button" id="addRole">Neue Rolle</button></div>
       <div class="roles" id="roles"></div>
       <div class="bar" style="margin-top:14px">
@@ -527,7 +547,7 @@ main section[hidden]{display:none}
         <button type="button" id="saveRoles">Rollen speichern</button><span class="smsg" id="aSaved"></span>
       </div>
     </div>
-    <div id="secAssign">
+    <div id="secAssign" data-tab="mitglieder">
       <h3>Mitglieder freischalten &amp; Rollen</h3>
       <p class="meta" style="margin:0 0 10px">Neue Leute registrieren sich selbst und warten dann hier. Wähle eine Rolle, um sie freizuschalten. Änderungen gelten sofort.</p>
       <div style="position:relative;margin-bottom:10px">
@@ -536,12 +556,12 @@ main section[hidden]{display:none}
       </div>
       <div class="assign" id="assign"></div>
     </div>
-    <div id="secBanned">
+    <div id="secBanned" data-tab="mitglieder">
       <h3>Entfernte Mitglieder</h3>
       <p class="meta" style="margin:0 0 10px">Entfernte Mitglieder können nichts mehr lesen oder schreiben, bis sie wieder aufgenommen werden.</p>
       <div class="assign" id="bannedList"></div>
     </div>
-    <div id="secLog">
+    <div id="secLog" data-tab="protokoll">
       <h3>Protokoll</h3>
       <div class="card" id="logList"><p class="empty">Noch keine Einträge.</p></div>
     </div>
@@ -579,10 +599,12 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const dk=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const COLORS=['#ff3d7f','#2e9cff','#19b36b','#f28c00','#8a5cf6','#e5484d','#0f3d3e','#c2a400'];
+const COLORS=['#a3172d','#2e6bd6','#19b36b','#f28c00','#8a5cf6','#e5484d','#163a7a','#c99a00'];
 const PLATS=['PC','PlayStation','Xbox','Switch','Mobile'];
 const EMO=['👍','❤️','😂','🔥','😮','😢'];
 const PERMS=[['chat_read','Chat lesen'],['chat_write','Im Chat schreiben'],['polls','Abstimmungen erstellen'],['dm','Direktnachrichten schreiben'],['react','Reagieren'],['upload_images','Bilder hochladen'],['forum_read','Forum lesen'],['forum_new','Neue Themen erstellen'],['forum_reply','Im Forum antworten'],['events_view','Kalender sehen'],['events_create','Termine erstellen'],['members_view','Mitgliederliste sehen'],['pin','Beiträge anpinnen'],['moderate','Beiträge anderer löschen'],['announce','Ankündigungen schreiben'],['manage_channels','Kanäle verwalten'],['assign_roles','Rollen zuweisen'],['manage_roles','Rollen & Rechte bearbeiten'],['remove_members','Mitglieder entfernen'],['reports','Meldungen bearbeiten'],['manage_rules','Regeln bearbeiten'],['view_log','Protokoll sehen']];
+const PGROUPS=[['Chat',['chat_read','chat_write','react','upload_images','polls','dm']],['Forum',['forum_read','forum_new','forum_reply']],['Kalender & Mitglieder',['events_view','events_create','members_view']],['Moderation',['pin','moderate','reports','announce']],['Verwaltung',['manage_channels','assign_roles','manage_roles','remove_members','manage_rules','view_log']]];
+const PNAME=Object.fromEntries(PERMS.map(([k,l])=>[k,l]));
 const ADMIN_PERMS=['reports','manage_rules','announce','manage_channels','assign_roles','manage_roles','remove_members','view_log'];
 const ALL=Object.fromEntries(PERMS.map(p=>[p[0],true]));
 const BASIC={chat_read:true,forum_read:true,events_view:true,members_view:true};
@@ -598,6 +620,7 @@ let draft=structuredClone(DEFAULT_CFG),draftDirty=false,chDraft=structuredClone(
 let formDirty=false,pColor=COLORS[0],pAvatar=null,entered=false,profLoaded=false,gateState='';
 const files={chat:null,nt:null,rp:null};
 const picked=new Set();
+let openRoles=new Set(),admTab='';try{admTab=localStorage.getItem('sh-admtab')||''}catch(_){}
 let prefs={mutedCh:[],mutedUsers:[]},revealed=new Set(),reports=[],repPath=null;
 const isMutedU=id=>(prefs.mutedUsers||[]).includes(id),isMutedCh=id=>(prefs.mutedCh||[]).includes(id);
 let rules=null,welcome=null,replyTo=null,desktop=null,notifOk=false,seenMsg=null,seenDm=null;
@@ -619,7 +642,7 @@ const colorOf=id=>rawProfiles[id]?.color||'#6b8583';
 const isAway=p=>!!p&&(p.awayUntil?p.awayUntil>=dk(new Date()):!!p.away);
 const awayTxt=p=>isAway(p)?`Abwesend${p.awayUntil?' bis '+new Date(p.awayUntil+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}):''}${p.away?' – '+p.away:''}`:'';
 const av=(id,big)=>{const p=rawProfiles[id],c=`av${big?' big':''}`;return `<span class="avw${isAway(p)?' away':online.has(id)?' on':''}"${isAway(p)?` title="${esc(awayTxt(p))}"`:''}>${p?.avatar?`<img class="${c}" src="${esc(blobUrl(p.avatar))}" alt="">`:`<span class="${c}" style="background:${esc(colorOf(id))}">${esc(nameOf(id).slice(0,1).toUpperCase())}</span>`}</span>`};
-const badge=id=>{if(adminIds.has(id)&&!assigns[id])return '<span class="rb" style="background:#0f3d3e">Admin</span>';const r=roleOf(id);return r?`<span class="rb" style="background:${esc(r.color)}">${esc(r.name)}</span>`:''};
+const badge=id=>{if(adminIds.has(id)&&!assigns[id])return '<span class="rb" style="background:#163a7a">Admin</span>';const r=roleOf(id);return r?`<span class="rb" style="background:${esc(r.color)}">${esc(r.name)}</span>`:''};
 const pic=aid=>aid?`<img class="pic" src="${esc(blobUrl(aid))}" alt="Geteiltes Bild" loading="lazy" data-zoom>`:'';
 const status=t=>$('#status').textContent=t||'';
 const docs=s=>s.docs.map(d=>({id:d.id??d.ref?.id,...d.data()}));
@@ -783,7 +806,21 @@ function gates(){
   $('#secAssign').hidden=!can('assign_roles');$('#secBanned').hidden=!can('remove_members');$('#secLog').hidden=!can('view_log');
   $('#pForm').hidden=!!(banned[me]&&!isAdmin);
   if(location.hash==='#verwaltung'&&!canAdm())location.hash='chat';
+  renderAdmTabs();
 }
+const ATABS=[['mitglieder','Mitglieder'],['rollen','Rollen'],['kanaele','Kanäle'],['inhalte','Ankündigung & Regeln'],['meldungen','Meldungen'],['protokoll','Protokoll']];
+function renderAdmTabs(){
+  const secs=[...document.querySelectorAll('.admin [data-tab]')];
+  const avail=ATABS.filter(([t])=>secs.some(x=>x.dataset.tab===t&&!x.hidden));
+  if(!avail.find(([t])=>t===admTab))admTab=avail[0]?.[0]||'';
+  const pending=can('assign_roles')?Object.keys(rawProfiles).filter(id=>!assigns[id]&&!banned[id]&&!adminIds.has(id)).length:0;
+  const openRep=can('reports')?reports.filter(x=>x.status==='open').length:0;
+  const cnt={mitglieder:pending,meldungen:openRep};
+  $('#admTabs').innerHTML=avail.map(([t,l])=>`<button type="button" role="tab" aria-selected="${t===admTab}" class="${t===admTab?'on':''}" data-atab="${t}">${l}${cnt[t]?` <span class="ndot n">${cnt[t]}</span>`:''}</button>`).join('');
+  $('#admTabs').hidden=avail.length<2;
+  for(const x of secs)x.classList.toggle('act',x.dataset.tab===admTab);
+}
+$('#admTabs').addEventListener('click',e=>{const b=e.target.closest('[data-atab]');if(!b)return;admTab=b.dataset.atab;try{localStorage.setItem('sh-admtab',admTab)}catch(_){};renderAdmTabs()});
 
 /* ---------- Header, Ankündigung, Online ---------- */
 function renderWho(){
@@ -1090,10 +1127,13 @@ function renderAdmin(){
   if(can('manage_roles')){
     if(!draftDirty)draft=structuredClone(cfg);
     if(!$('#roles').contains(document.activeElement)||!draftDirty)
-    $('#roles').innerHTML=draft.roles.map(r=>`<div class="card rcard" data-r="${esc(r.id)}" style="--c:${esc(r.color)}">
+    $('#roles').innerHTML=draft.roles.map(r=>{const n=PERMS.filter(([k])=>r.perms?.[k]).length;return `<details class="card rcard" data-r="${esc(r.id)}" style="--c:${esc(r.color)}"${openRoles.has(r.id)?' open':''}>
+      <summary><span class="rb" style="background:${esc(r.color)}">${esc(r.name||'Ohne Namen')}</span><span class="meta">${n} von ${PERMS.length} Rechten${r.id===draft.def?' · Standard':''}</span></summary>
+      <div class="rbody">
       <div class="row"><input data-f="name" maxlength="24" value="${esc(r.name)}" aria-label="Rollenname"><input type="color" data-f="color" value="${esc(r.color)}" aria-label="Rollenfarbe"><button type="button" class="ghost" data-rdel>Entfernen</button></div>
-      <div class="bar"><button type="button" class="ghost" data-allp="1" style="min-height:38px">Alle Rechte geben</button><button type="button" class="ghost" data-allp="0" style="min-height:38px">Alle entfernen</button></div>
-      <div class="perms">${PERMS.map(([k,l])=>`<label><input type="checkbox" data-p="${k}"${r.perms?.[k]?' checked':''}>${l}</label>`).join('')}</div></div>`).join('');
+      <div class="bar"><button type="button" class="ghost" data-allp="1" style="min-height:36px">Alle Rechte geben</button><button type="button" class="ghost" data-allp="0" style="min-height:36px">Alle entfernen</button></div>
+      <div class="pgroups">${PGROUPS.map(([g,keys])=>`<div class="perms"><h4>${g}</h4>${keys.map(k=>`<label><input type="checkbox" data-p="${k}"${r.perms?.[k]?' checked':''}>${esc(PNAME[k])}</label>`).join('')}</div>`).join('')}</div>
+      </div></details>`}).join('');
     renderDef();
   }
   if(can('manage_channels'))renderChEdit();
@@ -1105,13 +1145,15 @@ $('#roles').addEventListener('input',e=>{const c=e.target.closest('[data-r]');if
   if(e.target.dataset.f==='name'){r.name=e.target.value;renderDef()}
   if(e.target.dataset.f==='color'){r.color=e.target.value;c.style.setProperty('--c',r.color)}
   if(e.target.dataset.p)r.perms={...r.perms,[e.target.dataset.p]:e.target.checked};
+  const sm=c.querySelector('summary');if(sm){sm.querySelector('.rb').textContent=r.name||'Ohne Namen';sm.querySelector('.rb').style.background=r.color;sm.querySelector('.meta').textContent=`${PERMS.filter(([k])=>r.perms?.[k]).length} von ${PERMS.length} Rechten${r.id===draft.def?' · Standard':''}`}
   dirty()});
-$('#roles').addEventListener('click',e=>{const a=e.target.closest('[data-allp]');if(a){const c=a.closest('[data-r]'),r=draft.roles.find(x=>x.id===c.dataset.r);if(!r)return;const on=a.dataset.allp==='1';r.perms=Object.fromEntries(PERMS.map(([k])=>[k,on]));for(const i of c.querySelectorAll('[data-p]'))i.checked=on;dirty();return}
+$('#roles').addEventListener('toggle',e=>{const d=e.target.closest?.('details[data-r]');if(d)d.open?openRoles.add(d.dataset.r):openRoles.delete(d.dataset.r)},true);
+$('#roles').addEventListener('click',e=>{const a=e.target.closest('[data-allp]');if(a){const c=a.closest('[data-r]'),r=draft.roles.find(x=>x.id===c.dataset.r);if(!r)return;const on=a.dataset.allp==='1';r.perms=Object.fromEntries(PERMS.map(([k])=>[k,on]));for(const i of c.querySelectorAll('[data-p]'))i.checked=on;c.querySelector('summary .meta').textContent=`${on?PERMS.length:0} von ${PERMS.length} Rechten${r.id===draft.def?' · Standard':''}`;dirty();return}
   const b=e.target.closest('[data-rdel]');if(!b)return;const id=b.closest('[data-r]').dataset.r;
   if(id===draft.def){$('#aSaved').textContent='Die Standardrolle kann nicht entfernt werden.';return}
   if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sicher?';setTimeout(()=>{b.dataset.armed='';b.textContent='Entfernen'},3000);return}
   draft.roles=draft.roles.filter(r=>r.id!==id);draftDirty=true;document.activeElement?.blur();renderAdmin();dirty()});
-$('#addRole').addEventListener('click',()=>{draft.roles.push({id:newId(),name:'Neue Rolle',color:COLORS[draft.roles.length%COLORS.length],perms:{...BASIC}});draftDirty=true;renderAdmin();dirty();const ins=$('#roles').querySelectorAll('[data-f=name]');ins[ins.length-1]?.select()});
+$('#addRole').addEventListener('click',()=>{const nid=newId();openRoles.add(nid);draft.roles.push({id:nid,name:'Neue Rolle',color:COLORS[draft.roles.length%COLORS.length],perms:{...BASIC}});draftDirty=true;document.activeElement?.blur();renderAdmin();dirty();const ins=$('#roles').querySelectorAll('[data-f=name]');ins[ins.length-1]?.select()});
 $('#defRole').addEventListener('change',e=>{draft.def=e.target.value;dirty()});
 $('#saveRoles').addEventListener('click',async()=>{
   if(draft.roles.some(r=>!r.name.trim())){$('#aSaved').textContent='Jede Rolle braucht einen Namen.';return}
@@ -1178,13 +1220,16 @@ function renderDms(){
     const l=$('#dmLog'),atB=l.scrollHeight-l.scrollTop-l.clientHeight<80;
     $('#dmHead').innerHTML=`${av(dmPeer)}<b>${esc(nameOf(dmPeer))}</b>`;
     const conv=dms.filter(d=>peerOf(d)===dmPeer);
-    l.innerHTML=conv.length?conv.map(d=>`<div class="msg${d.from===me?' mine':''}"><div class="bub"><div class="meta">${esc(when(d.t))}</div><div class="txt">${esc(d.text)}</div></div></div>`).join(''):'<p class="empty">Schreib die erste Nachricht.</p>';
+    l.innerHTML=conv.length?conv.map(d=>`<div class="msg${d.from===me?' mine':''}"><div class="bub"><div class="meta">${esc(when(d.t))}</div><div class="txt">${esc(d.text)}</div><div class="dacts"><button type="button" class="del" data-dmdel="${esc(d.id)}" data-mine="${d.from===me?'1':''}">${d.from===me?'löschen':'für mich löschen'}</button></div></div></div>`).join(''):'<p class="empty">Schreib die erste Nachricht.</p>';
     if(atB)l.scrollTop=l.scrollHeight;
     $('#dmForm').hidden=!can('dm');
   }
 }
 function openDm(id){dmPeer=id;if(location.hash!=='#nachrichten')location.hash='nachrichten';renderDms();const l=$('#dmLog');l.scrollTop=l.scrollHeight;markSeen()}
 function markDmSeen(){let ch=false;for(const d of dms)if(d.to===me&&!d.seen&&peerOf(d)===dmPeer){d.seen=true;ch=true;db?.doc(`inbox/${me}/m/${d.id}`).update({seen:true}).catch(()=>{})}if(ch){renderDots();renderDms()}}
+$('#dmLog').addEventListener('click',async e=>{const b=e.target.closest('[data-dmdel]');if(!b||!dmPeer)return;const id=b.dataset.dmdel,mine=!!b.dataset.mine;
+  if(!b.dataset.armed){b.dataset.armed=1;b.textContent=mine?'wirklich für beide löschen?':'wirklich löschen?';setTimeout(()=>{b.dataset.armed='';b.textContent=mine?'löschen':'für mich löschen'},3000);return}
+  try{await db.doc(`inbox/${me}/m/${id}`).delete();if(mine)await db.doc(`inbox/${dmPeer}/m/${id}`).delete().catch(()=>{})}catch(err){fail(err)}});
 $('#dmList').addEventListener('click',e=>{const b=e.target.closest('[data-peer]');if(b)openDm(b.dataset.peer)});
 $('#dmNew').addEventListener('change',e=>{const v=e.target.value;e.target.value='';e.target.blur();if(v)openDm(v)});
 $('#dmBack').addEventListener('click',()=>{dmPeer=null;renderDms()});
@@ -1233,7 +1278,7 @@ $('#repForm').addEventListener('submit',async e=>{e.preventDefault();if(!repPath
 function renderReports(){
   const open=reports.filter(x=>x.status==='open');
   const pending=can('assign_roles')?Object.keys(rawProfiles).filter(id=>!assigns[id]&&!banned[id]&&!adminIds.has(id)).length:0;
-  const tot=(can('reports')?open.length:0)+pending;$('#repDot').hidden=!tot;$('#repDot').textContent=tot;updMenuDot();
+  const tot=(can('reports')?open.length:0)+pending;$('#repDot').hidden=!tot;$('#repDot').textContent=tot;updMenuDot();renderAdmTabs();
   if(!can('reports'))return;
   const list=$('#repShowDone').checked?reports:open;
   $('#repList').innerHTML=list.length?list.map(x=>`<div class="card rep${x.status==='done'?' done':''}" data-rid="${esc(x.id)}">

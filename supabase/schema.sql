@@ -115,7 +115,7 @@ declare
 begin
   if u is null then return false; end if;
   -- private Bereiche: nur die Person selbst
-  if s1 = 'inbox' then return s2 = u; end if;
+  if s1 = 'inbox' then return s2 = u or (d->>'from' = u and split_part(p, '/', 4) <> ''); end if;
   if s1 = 'data' then return s2 = 'users' and split_part(p, '/', 3) = u; end if;
   -- für den Login-Ablauf nötig
   if s1 in ('config', 'banned') then return true; end if;
@@ -158,6 +158,7 @@ begin
     if op = 'insert' then
       return d->>'from' = u and private.has_perm('dm') and (s2 = u or d->>'to' = s2);
     end if;
+    if op = 'delete' then return s2 = u or d->>'from' = u; end if;
     return s2 = u;
   end if;
 
