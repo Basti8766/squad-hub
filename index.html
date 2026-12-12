@@ -595,6 +595,10 @@ details.rcard>summary .meta{font-weight:400}
 <section id="v-verwaltung" hidden>
   <div class="atabs" id="admTabs" role="tablist" aria-label="Bereiche der Verwaltung"></div>
   <div class="admin">
+    <div id="secWarnCfg" data-tab="verwarnungen">
+      <div class="fhead"><h3>Automatischer Timeout <span class="tip" tabindex="0" title="Ab der eingestellten Zahl aktiver Verwarnungen gibt es automatisch einen Timeout. Ältere Verwarnungen verfallen." aria-label="Automatischer Timeout nach Verwarnungen">?</span></h3></div>
+      <div class="card cbox"><div class="bar"><span>Ab</span><input type="number" id="wcLimit" min="0" max="20" style="width:64px" aria-label="Anzahl"><span>Verwarnungen →</span><select id="wcDur" style="width:auto" aria-label="Timeout-Dauer"><option value="3600000">1 Std.</option><option value="86400000">1 Tag</option><option value="259200000">3 Tage</option><option value="604800000">1 Woche</option></select><span>Timeout · verfallen nach</span><input type="number" id="wcDays" min="0" max="3650" style="width:72px" aria-label="Tage"><span>Tagen</span><button type="button" id="wcSave">Speichern</button><span class="smsg" id="wcMsg"></span></div><p class="meta" style="margin:0">0 bei der Anzahl = kein automatischer Timeout. 0 Tage = Verwarnungen verfallen nie.</p></div>
+    </div>
     <div id="secWarns" data-tab="verwarnungen">
       <div class="fhead"><h3>Verwarnungen</h3><label class="chk"><input type="checkbox" id="wShowOld">Verfallene zeigen</label></div>
       <div class="bar" style="margin-bottom:8px"><input type="search" id="wSearch" placeholder="Nach Person oder Grund filtern …" aria-label="Verwarnungen filtern" style="flex:1 1 200px"></div>
@@ -679,10 +683,6 @@ details.rcard>summary .meta{font-weight:400}
         <div class="card" id="pHits" hidden style="position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;max-height:280px;overflow:auto"></div>
       </div>
       <div class="assign" id="assign"></div>
-    </div>
-    <div id="secWarnCfg" data-tab="mitglieder">
-      <div class="fhead"><h3>Verwarnungen <span class="tip" tabindex="0" title="Ab der eingestellten Zahl aktiver Verwarnungen gibt es automatisch einen Timeout. Ältere Verwarnungen verfallen." aria-label="Automatischer Timeout nach Verwarnungen">?</span></h3></div>
-      <div class="card cbox"><div class="bar"><span>Ab</span><input type="number" id="wcLimit" min="0" max="20" style="width:64px" aria-label="Anzahl"><span>Verwarnungen →</span><select id="wcDur" style="width:auto" aria-label="Timeout-Dauer"><option value="3600000">1 Std.</option><option value="86400000">1 Tag</option><option value="259200000">3 Tage</option><option value="604800000">1 Woche</option></select><span>Timeout · verfallen nach</span><input type="number" id="wcDays" min="0" max="3650" style="width:72px" aria-label="Tage"><span>Tagen</span><button type="button" id="wcSave">Speichern</button><span class="smsg" id="wcMsg"></span></div><p class="meta" style="margin:0">0 bei der Anzahl = kein automatischer Timeout. 0 Tage = Verwarnungen verfallen nie.</p></div>
     </div>
     <div id="secBanned" data-tab="mitglieder">
       <div class="assign" id="bannedList"></div>
