@@ -1454,7 +1454,7 @@ function card(id,p){
   ${(p.plats||[]).length?`<div class="meta">${esc(p.plats.join(' · '))}</div>`:''}
   ${p.handle?`<div class="meta">${esc(p.handle)}</div>`:''}
   ${p.bio?`<div>${esc(p.bio)}</div>`:''}
-  <div class="bar">${id!==me&&me?`<button type="button" class="ghost" data-mute="${esc(id)}" style="min-height:38px">${isMutedU(id)?'Stumm aufheben':'Stummschalten'}</button>`:''}${can('dm')&&id!==me?`<button type="button" class="ghost" data-dmto="${esc(id)}" style="min-height:38px">Nachricht senden</button>`:''}${toBtn(id)}${rmBtn(id)}</div></div>`;
+  <div class="bar">${id!==me&&me?`<button type="button" class="ghost" data-mute="${esc(id)}" style="min-height:38px">${isMutedU(id)?'Stumm aufheben':'Stummschalten'}</button>`:''}${can('dm')&&id!==me?`<button type="button" class="ghost" data-dmto="${esc(id)}" style="min-height:38px">Nachricht senden</button>`:''}${toBtn(id)}${warnBtn(id)}${rmBtn(id)}</div></div>`;
 }
 function renderMembers(){
   const list=Object.entries(profiles).sort((a,b)=>(a[1].tag||'').localeCompare(b[1].tag||''));
