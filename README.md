@@ -144,3 +144,20 @@ E-Mail + Passwort funktioniert jetzt schon.
 | Niemand kann sich mehr anmelden, Mail „project paused“ | In Supabase beim Projekt auf **Restore** klicken |
 
 Viel Spaß mit eurer Lobby! 🎮
+
+## Push-Meldungen (optional)
+
+Damit Meldungen auch bei geschlossener App ankommen:
+
+1. In `supabase/schema.sql` den Abschnitt „Push-Meldungen“ ausführen (braucht die Erweiterungen `pg_net` und `pg_cron`).
+2. Die Edge Function aus `supabase/functions/push/index.ts` unter dem Namen `push` deployen, **ohne** JWT-Prüfung (sie prüft selbst einen geheimen Schlüssel).
+3. VAPID-Schlüssel erzeugen (z. B. `npx web-push generate-vapid-keys`). Den **öffentlichen** Schlüssel in `config.js` bei `vapidPublicKey` eintragen.
+4. Im SQL Editor die Einstellungen hinterlegen. Diese Werte gehören **nicht** ins Repository:
+   ```sql
+   insert into private.push_cfg (k, v) values
+     ('url', 'https://DEIN-PROJEKT.supabase.co/functions/v1/push'),
+     ('secret', 'EIN-LANGER-ZUFÄLLIGER-TEXT'),
+     ('vapid_public', 'ÖFFENTLICHER-SCHLÜSSEL'),
+     ('vapid_private', 'PRIVATER-SCHLÜSSEL')
+   on conflict (k) do update set v = excluded.v;
+   ```

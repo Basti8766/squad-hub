@@ -67,7 +67,7 @@ language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}},
     {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true}},
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true}}
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true}}
   ]}'::jsonb
 $$;
 
@@ -105,6 +105,24 @@ begin
   return c->'roles' ? coalesce(private.my_role()->>'id', '');
 end $$;
 
+create or replace function private.in_group(gid text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((private.sh_doc('groups/' || gid)->'members') ? auth.uid()::text, false)
+$$;
+
+-- Forum-Kategorien: ohne Rollen-Auswahl für alle sichtbar
+create or replace function private.cat_visible(cat text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare cs jsonb; c jsonb;
+begin
+  if cat is null or cat = '' or private.is_admin() then return true; end if;
+  cs := private.sh_doc('config/forumcats')->'list';
+  if cs is null or jsonb_typeof(cs) <> 'array' then return true; end if;
+  select e into c from jsonb_array_elements(cs) e where e->>'id' = cat limit 1;
+  if c is null or jsonb_typeof(c->'roles') <> 'array' or jsonb_array_length(c->'roles') = 0 then return true; end if;
+  return c->'roles' ? coalesce(private.my_role()->>'id', '');
+end $$;
+
 -- ---------- Wer darf was lesen? ----------
 create or replace function private.can_read(p text, d jsonb) returns boolean
 language plpgsql stable security definer set search_path = public as $$
@@ -124,7 +142,10 @@ begin
   if not private.is_member() then return false; end if;
   case s1
     when 'chat'    then return private.has_perm('chat_read') and private.ch_visible(d->>'ch');
-    when 'threads' then return private.has_perm('forum_read');
+    when 'threads' then return private.has_perm('forum_read') and private.cat_visible(
+                           case when split_part(p, '/', 3) = '' then d->>'cat' else private.sh_doc('threads/' || s2)->>'cat' end);
+    when 'groups'  then return case when split_part(p, '/', 3) = '' then coalesce(d->'members' ? u, false) else private.in_group(s2) end;
+    when 'invites' then return private.has_perm('invite');
     when 'events'  then return private.has_perm('events_view');
     when 'log'     then return private.has_perm('view_log');
     when 'reports' then return private.has_perm('reports') or d->>'by' = u;
@@ -156,7 +177,8 @@ begin
   if s1 = 'inbox' then
     if n <> 4 or s3 <> 'm' then return false; end if;
     if op = 'insert' then
-      return d->>'from' = u and private.has_perm('dm') and (s2 = u or d->>'to' = s2);
+      return d->>'from' = u and private.has_perm('dm') and (s2 = u or d->>'to' = s2)
+         and (d->>'img' is null or private.has_perm('upload_images'));
     end if;
     if op = 'delete' then return s2 = u or d->>'from' = u; end if;
     return s2 = u;
@@ -178,6 +200,7 @@ begin
       when 'announce' then private.has_perm('announce')
       when 'welcome'  then private.has_perm('announce')
       when 'rules'    then private.has_perm('manage_rules')
+      when 'forumcats' then private.has_perm('manage_channels')
       else private.is_admin() end;
   end if;
 
@@ -203,12 +226,41 @@ begin
     return private.has_perm('chat_read') and private.ch_visible(d->>'ch');
   end if;
 
+  if s1 = 'groups' then
+    if n = 2 then
+      if op = 'insert' then
+        return d->>'by' = u and private.has_perm('dm') and coalesce(d->'members' ? u, false);
+      elsif op = 'delete' then
+        return d->>'by' = u;
+      end if;
+      return coalesce(d->'members' ? u, false) or private.in_group(s2);
+    end if;
+    if n <> 4 or s3 <> 'm' then return false; end if;
+    if op = 'insert' then
+      return d->>'from' = u and private.has_perm('dm') and private.in_group(s2)
+         and (d->>'img' is null or private.has_perm('upload_images'));
+    elsif op = 'delete' then
+      return d->>'from' = u;
+    end if;
+    return false;
+  end if;
+
+  if s1 = 'invites' then
+    if n <> 2 then return false; end if;
+    if op = 'insert' then
+      return private.has_perm('invite')
+         and (d->>'role' = coalesce(private.sh_doc('config/roles')->>'def', 'member') or private.has_perm('assign_roles'));
+    end if;
+    return private.has_perm('invite');
+  end if;
+
   if s1 = 'threads' then
     if not (n = 2 or (n = 4 and s3 = 'replies')) then return false; end if;
     if op = 'insert' then
       return d->>'by' = u
          and private.has_perm(case when n = 2 then 'forum_new' else 'forum_reply' end)
-         and (d->>'img' is null or private.has_perm('upload_images'));
+         and (d->>'img' is null or private.has_perm('upload_images'))
+         and (n = 4 or (private.cat_visible(d->>'cat') and (d->'poll' is null or private.has_perm('polls'))));
     elsif op = 'delete' then
       return d->>'by' = u or private.has_perm('moderate') or private.has_perm('reports');
     end if;
@@ -250,6 +302,18 @@ begin
   new.created_by := old.created_by; new.created_at := old.created_at;
   new.updated_at := now();
   if u is null or private.is_admin() then return new; end if;
+  if s1 = 'groups' then
+    if split_part(new.path, '/', 3) <> '' then raise exception 'Gruppennachrichten können nicht geändert werden'; end if;
+    if new.data->>'by' is distinct from old.data->>'by' then raise exception 'Der Ersteller kann nicht geändert werden'; end if;
+    if exists (select 1 from jsonb_array_elements_text(coalesce(old.data->'members', '[]'::jsonb)) x
+               where not coalesce(new.data->'members' ? x, false) and x <> u) then
+      raise exception 'Andere kannst du nicht aus der Gruppe entfernen';
+    end if;
+    if (coalesce(new.data->'seen', '{}'::jsonb) - u) is distinct from (coalesce(old.data->'seen', '{}'::jsonb) - u) then
+      raise exception 'Nur der eigene Lesestand darf geändert werden';
+    end if;
+    return new;
+  end if;
   if s1 not in ('chat', 'threads', 'events') then return new; end if;
 
   if new.data->>'by' is distinct from old.data->>'by' then
@@ -269,6 +333,13 @@ begin
     return new;
   end if;
 
+  -- fremde Termine bearbeiten
+  if s1 = 'events' and private.has_perm('edit_others')
+     and changed <@ array['title', 'game', 'desc', 'start', 'repeat', 'rsvp', 'rs', 'edited', 'editedBy', 'changed', 'changedBy'] then
+    if new.data->>'editedBy' is distinct from u then raise exception 'editedBy muss die eigene Kennung sein'; end if;
+    return new;
+  end if;
+
   foreach k in array changed loop
     if k = 're' then
       if not private.has_perm('react') then raise exception 'Keine Berechtigung zum Reagieren'; end if;
@@ -282,7 +353,7 @@ begin
       end if;
     elsif k = 'pinned' then
       if not private.has_perm('pin') then raise exception 'Keine Berechtigung zum Anpinnen'; end if;
-    elsif k in ('text', 'body', 'title', 'edited', 'editedBy') and s1 in ('chat', 'threads') then
+    elsif k in ('text', 'body', 'title', 'edited', 'editedBy', 'cat') and s1 in ('chat', 'threads') then
       if not private.has_perm('edit_others') then raise exception 'Keine Berechtigung, fremde Beiträge zu bearbeiten'; end if;
       if k = 'editedBy' and new.data->>'editedBy' is distinct from u then raise exception 'editedBy muss die eigene Kennung sein'; end if;
     elsif k = 'poll' then
@@ -319,6 +390,8 @@ language plpgsql security definer set search_path = public as $$
 begin
   if old.path ~ '^threads/[^/]+$' then
     delete from public.docs where parent = old.path || '/replies';
+  elsif old.path ~ '^groups/[^/]+$' then
+    delete from public.docs where parent = old.path || '/m';
   end if;
   return old;
 end $$;
@@ -415,15 +488,21 @@ begin
   return n;
 end $$;
 
-create or replace function public.clear_forum() returns integer
+drop function if exists public.clear_forum();
+create or replace function public.clear_forum(cat text default null) returns integer
 language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
   if auth.uid() is null or not private.has_perm('clear_forum') then
     raise exception 'Keine Berechtigung, das Forum zu leeren';
   end if;
-  delete from public.docs where parent like 'threads/%/replies';
-  delete from public.docs where parent = 'threads';
+  if cat is null then
+    delete from public.docs where parent like 'threads/%/replies';
+    delete from public.docs where parent = 'threads';
+  else
+    -- Antworten verschwinden über den Lösch-Trigger mit
+    delete from public.docs where parent = 'threads' and coalesce(data->>'cat', '') = cat;
+  end if;
   get diagnostics n = row_count;
   return n;
 end $$;
@@ -465,10 +544,139 @@ begin
 end $$;
 
 revoke execute on function public.clear_chat(text) from public, anon;
-revoke execute on function public.clear_forum() from public, anon;
+revoke execute on function public.clear_forum(text) from public, anon;
 revoke execute on function public.delete_dm_conv(text) from public, anon;
 revoke execute on function public.purge_member(uuid) from public, anon;
 grant execute on function public.clear_chat(text) to authenticated;
-grant execute on function public.clear_forum() to authenticated;
+grant execute on function public.clear_forum(text) to authenticated;
 grant execute on function public.delete_dm_conv(text) to authenticated;
 grant execute on function public.purge_member(uuid) to authenticated;
+
+-- ---------- Einladungslinks ----------
+create or replace function public.redeem_invite(code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare u text := auth.uid()::text; inv jsonb; ms numeric := extract(epoch from now()) * 1000;
+begin
+  if u is null then raise exception 'Bitte zuerst anmelden'; end if;
+  if exists (select 1 from public.docs where path = 'banned/' || u) then raise exception 'Du wurdest aus der Crew entfernt'; end if;
+  if exists (select 1 from public.docs where path = 'assign/' || u) then return 'schon'; end if;
+  select data into inv from public.docs where path = 'invites/' || code for update;
+  if inv is null or coalesce((inv->>'revoked')::boolean, false) then raise exception 'Dieser Einladungslink ist ungültig'; end if;
+  if (inv->>'until') is not null and (inv->>'until')::numeric < ms then raise exception 'Dieser Einladungslink ist abgelaufen'; end if;
+  if (inv->>'max') is not null and (inv->>'max')::int > 0 and coalesce((inv->>'used')::int, 0) >= (inv->>'max')::int then
+    raise exception 'Dieser Einladungslink wurde schon zu oft benutzt';
+  end if;
+  insert into public.docs (path, data) values ('assign/' || u, jsonb_build_object('role', inv->>'role', 'via', code));
+  update public.docs set data = data || jsonb_build_object('used', coalesce((inv->>'used')::int, 0) + 1) where path = 'invites/' || code;
+  return coalesce(inv->>'role', '');
+end $$;
+revoke execute on function public.redeem_invite(text) from public, anon;
+grant execute on function public.redeem_invite(text) to authenticated;
+
+-- ---------- Lesestand in Gruppen ----------
+create or replace function public.group_seen(gid text, t numeric) returns void
+language sql security invoker set search_path = public as $$
+  update public.docs
+     set data = jsonb_set(data, '{seen}', coalesce(data->'seen', '{}'::jsonb) || jsonb_build_object(auth.uid()::text, t))
+   where path = 'groups/' || gid;
+$$;
+revoke execute on function public.group_seen(text, numeric) from public, anon;
+grant execute on function public.group_seen(text, numeric) to authenticated;
+
+-- ---------- Gruppe verlassen ----------
+create or replace function public.leave_group(gid text) returns void
+language plpgsql security definer set search_path = public as $$
+declare u text := auth.uid()::text; m jsonb;
+begin
+  if u is null then return; end if;
+  select data->'members' into m from public.docs where path = 'groups/' || gid for update;
+  if m is null or not (m ? u) then return; end if;
+  m := m - u;
+  if jsonb_array_length(m) = 0 then
+    delete from public.docs where path = 'groups/' || gid;
+  else
+    update public.docs set data = jsonb_set(data, '{members}', m) - ('seen') || jsonb_build_object('seen', coalesce(data->'seen', '{}'::jsonb) - u)
+     where path = 'groups/' || gid;
+  end if;
+end $$;
+revoke execute on function public.leave_group(text) from public, anon;
+grant execute on function public.leave_group(text) to authenticated;
+
+-- =====================================================================
+--  Push-Meldungen (auch bei geschlossener App)
+--  Benötigt die Erweiterungen pg_net und pg_cron sowie die Edge Function "push".
+--  Die Schlüssel stehen in private.push_cfg (siehe README, nicht im Repository).
+-- =====================================================================
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+
+create table if not exists public.push_subs (
+  id     text primary key,
+  uid    uuid not null default auth.uid(),
+  sub    jsonb not null,
+  prefs  jsonb not null default '{}'::jsonb,
+  t      timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+drop policy if exists push_subs_own on public.push_subs;
+create policy push_subs_own on public.push_subs for all to authenticated
+  using (uid = auth.uid()) with check (uid = auth.uid() and private.is_member());
+revoke all on public.push_subs from anon;
+grant select, insert, update, delete on public.push_subs to authenticated;
+
+create table if not exists public.push_sent (key text primary key, t timestamptz not null default now());
+alter table public.push_sent enable row level security;
+revoke all on public.push_sent from anon, authenticated;
+
+create table if not exists private.push_cfg (k text primary key, v text not null);
+revoke all on private.push_cfg from public, anon, authenticated;
+
+-- Nur für die Edge Function (service_role)
+create or replace function public.push_config() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from private.push_cfg
+$$;
+revoke execute on function public.push_config() from public, anon, authenticated;
+grant execute on function public.push_config() to service_role;
+
+create or replace function private.push_call(body jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare url text; sec text;
+begin
+  select v into url from private.push_cfg where k = 'url';
+  select v into sec from private.push_cfg where k = 'secret';
+  if url is null or sec is null then return; end if;
+  perform net.http_post(url := url, body := body,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-sh-secret', sec),
+    timeout_milliseconds := 8000);
+end $$;
+revoke execute on function private.push_call(jsonb) from public, anon, authenticated;
+
+create or replace function private.docs_push() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' and new.parent = 'chat' and jsonb_typeof(new.data->'men') = 'array' and jsonb_array_length(new.data->'men') > 0 then
+    perform private.push_call(jsonb_build_object('type', 'chat', 'path', new.path, 'data', new.data));
+  elsif tg_op = 'INSERT' and new.parent ~ '^inbox/[^/]+/m$' and split_part(new.path, '/', 2) <> coalesce(new.data->>'from', '') then
+    perform private.push_call(jsonb_build_object('type', 'dm', 'path', new.path, 'data', new.data));
+  elsif tg_op = 'INSERT' and new.parent ~ '^groups/[^/]+/m$' then
+    perform private.push_call(jsonb_build_object('type', 'group', 'path', new.path, 'data', new.data));
+  elsif new.path = 'config/announce' and coalesce(new.data->>'text', '') <> ''
+        and (tg_op = 'INSERT' or old.data->>'t' is distinct from new.data->>'t') then
+    perform private.push_call(jsonb_build_object('type', 'ann', 'path', new.path, 'data', new.data));
+  end if;
+  return null;
+exception when others then
+  return null; -- Push darf das Speichern nie verhindern
+end $$;
+drop trigger if exists docs_push on public.docs;
+create trigger docs_push after insert or update on public.docs for each row execute function private.docs_push();
+
+-- Termin-Erinnerungen alle 5 Minuten prüfen
+do $$
+begin
+  if exists (select 1 from cron.job where jobname = 'sh-reminders') then
+    perform cron.unschedule('sh-reminders');
+  end if;
+  perform cron.schedule('sh-reminders', '*/5 * * * *', 'select private.push_call(''{"type":"reminders"}''::jsonb)');
+end $$;

@@ -11,5 +11,9 @@ window.SQUADHUB_CONFIG = {
   // oder bei älteren Projekten der "anon public" Key.
   // Dieser Schlüssel ist öffentlich und darf auf GitHub liegen.
   // NIEMALS den "secret" bzw. "service_role" Key hier eintragen!
-  supabaseKey: "sb_publishable_Eg00q6--X1MH3IjNJ4zaLw_vk7wITIS"
+  supabaseKey: "sb_publishable_Eg00q6--X1MH3IjNJ4zaLw_vk7wITIS",
+
+  // Öffentlicher Schlüssel für Push-Meldungen (VAPID). Darf öffentlich sein.
+  // Der private Gegenschlüssel liegt nur in der Datenbank (private.push_cfg).
+  vapidPublicKey: "BH2NOj48Vs3_0_Wk0RLpiC3wX_HsFvSSN4F9EfCgqQHfIfHAzv3JplSjQEHWc4MlC092g60qq5Qmg5xVqzddntw"
 };
