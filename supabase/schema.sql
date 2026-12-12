@@ -67,7 +67,7 @@ language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}},
     {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true}},
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true}}
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true}}
   ]}'::jsonb
 $$;
 
@@ -401,3 +401,74 @@ create policy sh_uploads_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'uploads' and (storage.foldername(name))[1] = auth.uid()::text and private.is_member());
 create policy sh_uploads_delete on storage.objects for delete to authenticated
   using (bucket_id = 'uploads' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------- Aufräum-Funktionen (Chat/Forum leeren, DM-Gespräch löschen, Mitglied endgültig löschen) ----------
+create or replace function public.clear_chat(ch text) returns integer
+language plpgsql security definer set search_path = public as $$
+declare n int; c text := coalesce(nullif(ch, ''), 'allgemein');
+begin
+  if auth.uid() is null or not private.has_perm('clear_chat') or not private.ch_visible(c) then
+    raise exception 'Keine Berechtigung, den Chat zu leeren';
+  end if;
+  delete from public.docs where parent = 'chat' and coalesce(data->>'ch', 'allgemein') = c;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+create or replace function public.clear_forum() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if auth.uid() is null or not private.has_perm('clear_forum') then
+    raise exception 'Keine Berechtigung, das Forum zu leeren';
+  end if;
+  delete from public.docs where parent like 'threads/%/replies';
+  delete from public.docs where parent = 'threads';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Löscht ein ganzes Gespräch nur im eigenen Postfach
+create or replace function public.delete_dm_conv(peer text) returns integer
+language plpgsql security invoker set search_path = public as $$
+declare n int;
+begin
+  if auth.uid() is null then return 0; end if;
+  delete from public.docs
+   where parent = 'inbox/' || auth.uid()::text || '/m'
+     and (data->>'from' = peer or data->>'to' = peer);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Entferntes Mitglied endgültig löschen (Profil, Rolle, Sperre, DMs, Einstellungen, Login-Konto)
+create or replace function public.purge_member(target uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare t text := target::text;
+begin
+  if auth.uid() is null or not private.has_perm('purge_members') then
+    raise exception 'Keine Berechtigung, Mitglieder endgültig zu löschen';
+  end if;
+  if target = auth.uid() or exists (select 1 from public.site_admins where uid = target) then
+    raise exception 'Dieses Konto kann nicht gelöscht werden';
+  end if;
+  if not exists (select 1 from public.docs where path = 'banned/' || t) then
+    raise exception 'Nur entfernte Mitglieder können endgültig gelöscht werden';
+  end if;
+  delete from public.docs
+   where path in ('profiles/' || t, 'assign/' || t, 'banned/' || t)
+      or path like ('data/users/' || t || '/%')
+      or parent = ('inbox/' || t || '/m')
+      or (parent like 'inbox/%/m' and data->>'from' = t);
+  delete from auth.users where id = target;
+  return true;
+end $$;
+
+revoke execute on function public.clear_chat(text) from public, anon;
+revoke execute on function public.clear_forum() from public, anon;
+revoke execute on function public.delete_dm_conv(text) from public, anon;
+revoke execute on function public.purge_member(uuid) from public, anon;
+grant execute on function public.clear_chat(text) to authenticated;
+grant execute on function public.clear_forum() to authenticated;
+grant execute on function public.delete_dm_conv(text) to authenticated;
+grant execute on function public.purge_member(uuid) to authenticated;
