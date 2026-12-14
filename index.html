@@ -2232,7 +2232,7 @@ const invLink=c=>location.origin+location.pathname+'?invite='+c;
 const invCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(12));return [...r].map(x=>a[x%a.length]).join('')};
 function renderInvites(){
   if(!can('invite'))return;
-  if(document.activeElement!==$('#invRole')){const def=cfg.def,opts=can('assign_roles')?cfg.roles:cfg.roles.filter(r=>r.id===def);$('#invRole').innerHTML=opts.map(r=>`<option value="${esc(r.id)}"${r.id===def?' selected':''}>${esc(r.name)}</option>`).join('')}
+  if(document.activeElement!==$('#invRole')){const def=cfg.def,opts=(can('assign_roles')?cfg.roles:cfg.roles.filter(r=>r.id===def)).filter(r=>isAdmin||roleRank(r.id)>myRank());$('#invRole').innerHTML=opts.map(r=>`<option value="${esc(r.id)}"${r.id===def?' selected':''}>${esc(r.name)}</option>`).join('')}
   const now=Date.now();
   $('#invList').innerHTML=invites.length?[...invites].sort((a,b)=>b.t-a.t).map(i=>{const r=cfg.roles.find(x=>x.id===i.role),exp=i.until&&i.until<now,full=i.max&&(i.used||0)>=i.max,dead=i.revoked||exp||full;
     return `<div class="card arow inv${dead?' dead':''}" data-inv="${esc(i.id)}"><span style="flex:1 1 220px;min-width:0"><code class="invc">${esc(invLink(i.id))}</code><span class="meta" style="display:block">${r?esc(r.name):'?'} · ${i.used||0}${i.max?' / '+i.max:''} benutzt · ${i.until?(exp?'abgelaufen':'gültig bis '+esc(new Date(i.until).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'}))):'unbegrenzt gültig'}${i.revoked?' · widerrufen':full?' · aufgebraucht':''} · von ${esc(nameOf(i.by))}</span></span>${dead?'':'<button type="button" class="ghost sm" data-invcopy>Kopieren</button><button type="button" class="ghost sm danger" data-invrev>Widerrufen</button>'}<button type="button" class="del" data-invdel>löschen</button></div>`}).join(''):'<p class="meta" style="margin:0">Noch keine Einladungslinks.</p>';
@@ -2477,12 +2477,12 @@ document.addEventListener('keydown',e=>{
 /* ---------- Automatische Rollen ---------- */
 let autoDraft=[],autoDirty=false;
 function renderAuto(){if(!can('manage_roles'))return;if(!autoDirty)autoDraft=structuredClone(autoRules);if(autoDirty&&$('#autoList').contains(document.activeElement))return;
-  const ro=sel=>cfg.roles.map(r=>`<option value="${esc(r.id)}"${r.id===sel?' selected':''}>${esc(r.name)}</option>`).join('');
+  const ro=sel=>cfg.roles.map((r,i)=>`<option value="${esc(r.id)}"${r.id===sel?' selected':''}${!isAdmin&&i<=myRank()?' disabled':''}>${esc(r.name)}</option>`).join('');
   $('#autoList').innerHTML=autoDraft.length?autoDraft.map(r=>`<div class="card arow auto-row" data-ar="${esc(r.id)}">Von <select data-af="from" aria-label="Von Rolle">${ro(r.from)}</select> zu <select data-af="to" aria-label="Zu Rolle">${ro(r.to)}</select> ab <input type="number" min="0" data-af="days" value="${r.days||''}" placeholder="–" aria-label="Tage dabei"> Tagen, <input type="number" min="0" data-af="msgs" value="${r.msgs||''}" placeholder="–" aria-label="Nachrichten"> Nachrichten, <input type="number" min="0" data-af="events" value="${r.events||''}" placeholder="–" aria-label="Events dabei"> Events <button type="button" class="del" data-ardel>entfernen</button></div>`).join(''):'<p class="meta" style="margin:0">Noch keine Regeln.</p>'}
 const autoD=()=>{autoDirty=true;$('#autoMsg').textContent='Ungespeicherte Änderungen'};
 $('#autoList').addEventListener('input',e=>{const row=e.target.closest('[data-ar]');if(!row)return;const r=autoDraft.find(x=>x.id===row.dataset.ar);const f=e.target.dataset.af;if(!r||!f)return;r[f]=['days','msgs','events'].includes(f)?(+e.target.value||0):e.target.value;autoD()});
 $('#autoList').addEventListener('click',e=>{const d=e.target.closest('[data-ardel]');if(!d)return;autoDraft=autoDraft.filter(x=>x.id!==d.closest('[data-ar]').dataset.ar);autoD();renderAuto()});
-$('#autoAdd').addEventListener('click',()=>{autoDraft.push({id:newId(),from:cfg.def,to:(cfg.roles.find(r=>r.id!==cfg.def)||cfg.roles[0])?.id,days:30,msgs:0,events:0});autoD();document.activeElement?.blur();renderAuto()});
+$('#autoAdd').addEventListener('click',()=>{const low=cfg.roles.filter((r,i)=>isAdmin||i>myRank());autoDraft.push({id:newId(),from:cfg.def,to:(low.find(r=>r.id!==cfg.def)||low[0]||cfg.roles[0])?.id,days:30,msgs:0,events:0});autoD();document.activeElement?.blur();renderAuto()});
 $('#autoSave').addEventListener('click',async()=>{if(autoDraft.some(r=>r.from===r.to)){$('#autoMsg').textContent='„Von“ und „zu“ müssen verschiedene Rollen sein.';return}
   try{await db.doc('config/autoroles').set({rules:autoDraft});autoDirty=false;$('#autoMsg').textContent='Gespeichert ✓';log('hat die automatischen Rollen geändert')}catch(err){fail(err)}});
 

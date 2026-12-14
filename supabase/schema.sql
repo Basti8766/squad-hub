@@ -283,13 +283,15 @@ begin
 
   if s1 = 'config' then
     return case s2
-      when 'roles'    then private.has_perm('manage_roles')
+      when 'roles'    then private.has_perm('manage_roles') and (private.is_admin() or exists (select 1 from public.docs where path = 'config/roles'))
       when 'channels' then private.has_perm('manage_channels')
       when 'announce' then private.has_perm('announce')
       when 'welcome'  then private.has_perm('announce')
       when 'rules'    then private.has_perm('manage_rules')
       when 'forumcats' then private.has_perm('manage_channels')
-      when 'autoroles' then private.has_perm('manage_roles')
+      when 'autoroles' then private.has_perm('manage_roles') and (private.is_admin() or not exists (
+                              select 1 from jsonb_array_elements(case when jsonb_typeof(d->'rules') = 'array' then d->'rules' else '[]'::jsonb end) r
+                               where private.role_rank(r->>'to') <= private.user_rank(u) or private.role_rank(r->>'from') <= private.user_rank(u)))
       when 'emojis'    then private.has_perm('emojis')
       when 'warncfg'   then private.has_perm('warn')
       when 'automod'   then private.has_perm('warn')
@@ -331,7 +333,7 @@ begin
 
   if s1 = 'scheduled' then
     if n <> 2 or d->>'by' is distinct from u then return false; end if;
-    if op = 'insert' then
+    if op in ('insert', 'update') then
       return case d->>'kind'
         when 'ann' then private.has_perm('announce')
         when 'dm' then private.has_perm('dm') and d->>'to' is distinct from u and private.member_id(d->>'to')
@@ -344,7 +346,7 @@ begin
   if s1 = 'chat' then
     if n <> 2 then return false; end if;
     if op = 'insert' then
-      if d->>'sys' = 'welcome' then return d->>'by' = u or private.has_perm('assign_roles'); end if;
+      if d->>'sys' = 'welcome' then return (d->>'by' = u or private.has_perm('assign_roles')) and coalesce(d->>'text', '') = '' and private.ch_visible(d->>'ch'); end if;
       return d->>'by' = u and private.has_perm('chat_write') and private.ch_visible(d->>'ch')
          and (d->'poll' is null or private.has_perm('polls'))
          and (d->>'img' is null or private.has_perm('upload_images'))
@@ -388,9 +390,10 @@ begin
 
   if s1 = 'invites' then
     if n <> 2 then return false; end if;
-    if op = 'insert' then
+    if op in ('insert', 'update') then
       return private.has_perm('invite')
-         and (d->>'role' = coalesce(private.sh_doc('config/roles')->>'def', 'member') or private.has_perm('assign_roles'));
+         and (d->>'role' = coalesce(private.sh_doc('config/roles')->>'def', 'member') or private.has_perm('assign_roles'))
+         and (private.is_admin() or private.role_rank(d->>'role') > private.user_rank(u));
     end if;
     return private.has_perm('invite');
   end if;
@@ -505,6 +508,11 @@ begin
     end if;
     return new;
   end if;
+  if s1 in ('lfg', 'findtime') and old.data->>'by' = u
+     and (new.data->>'game', new.data->>'text', new.data->>'title') is distinct from (old.data->>'game', old.data->>'text', old.data->>'title')
+     and not private.automod_ok(concat_ws(' ', new.data->>'game', new.data->>'text', new.data->>'title')) then
+    raise exception 'Der Text enthält ein gesperrtes Wort';
+  end if;
   if s1 = 'lfg' and old.data->>'by' is distinct from u then
     if (new.data - 'joined') is distinct from (old.data - 'joined') then raise exception 'Fremde Gesuche können nicht geändert werden'; end if;
     if (select coalesce(jsonb_agg(x order by x), '[]'::jsonb) from jsonb_array_elements_text(coalesce(new.data->'joined', '[]'::jsonb)) x where x <> u)
@@ -547,6 +555,23 @@ begin
   -- eigene Beiträge: alles außer Anpinnen ohne Recht
   if old.data->>'by' = u then
     if 'pinned' = any(changed) and not private.has_perm('pin') then raise exception 'Keine Berechtigung zum Anpinnen'; end if;
+    if s1 = 'chat' and (new.data->>'ch' is distinct from old.data->>'ch' or new.data->>'sys' is distinct from old.data->>'sys'
+                        or new.data->>'th' is distinct from old.data->>'th') then
+      raise exception 'Kanal oder Art einer Nachricht kann nicht geändert werden';
+    end if;
+    if new.data->>'img' is not null and new.data->>'img' is distinct from old.data->>'img' and not private.has_perm('upload_images') then
+      raise exception 'Keine Berechtigung für Bilder';
+    end if;
+    if new.data->>'audio' is not null and new.data->>'audio' is distinct from old.data->>'audio' and not private.has_perm('voice') then
+      raise exception 'Keine Berechtigung für Sprachnachrichten';
+    end if;
+    if new.data->'poll' is not null and old.data->'poll' is null and not private.has_perm('polls') then
+      raise exception 'Keine Berechtigung für Umfragen';
+    end if;
+    if (new.data->>'text', new.data->>'title', new.data->>'body') is distinct from (old.data->>'text', old.data->>'title', old.data->>'body')
+       and not private.automod_ok(concat_ws(' ', new.data->>'text', new.data->>'title', new.data->>'body')) then
+      raise exception 'Der Text enthält ein gesperrtes Wort';
+    end if;
     return new;
   end if;
 
