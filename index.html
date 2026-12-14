@@ -1730,15 +1730,16 @@ function renderLfg(){if(curView()!=='mitspieler')return;const now=Date.now();
   const mx=Math.max(0,...lfgs.filter(lfgActive).map(l=>l.t||0));if(mx)markRead('lfg',mx)}
 function renderLfgDot(){const n=can('lfg')?lfgs.filter(l=>lfgActive(l)&&!lfgFull(l)&&l.by!==me&&(l.t||0)>(reads.lfg||0)).length:0;$('#lfgDot').hidden=!n;$('#lfgDot').textContent=n}
 /* eigene Vorschlagsliste für das Spiel-Feld */
-let sugI=-1;
+let sugI=-1,sugFilter=false;
 const lfgGameList=()=>{const cnt={};for(const p of Object.values(rawProfiles))for(const g of (p.lib||[]).map(x=>x.n).filter(Boolean))cnt[g]=(cnt[g]||0)+1;for(const g of gameRoles)if(g.name)cnt[g.name]=(cnt[g.name]||0)+1;for(const l of lfgs)if(l.game)cnt[l.game]=(cnt[l.game]||0)+1;
   return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b))};
-function renderSug(){const i=$('#lfgGame'),box=$('#lfgSug'),q=i.value.trim().toLowerCase();
-  const list=lfgGameList().filter(g=>!q||g.toLowerCase().includes(q)).filter(g=>g.toLowerCase()!==q).slice(0,8);
+function renderSug(){const i=$('#lfgGame'),box=$('#lfgSug'),cur=i.value.trim().toLowerCase(),q=sugFilter?cur:'';
+  const list=lfgGameList().filter(g=>!q||g.toLowerCase().includes(q));
   box.hidden=!list.length||document.activeElement!==i;i.setAttribute('aria-expanded',String(!box.hidden));if(sugI>=list.length)sugI=list.length-1;
-  box.innerHTML=list.map((g,k)=>`<button type="button" role="option" class="${k===sugI?'on':''}" data-sug="${esc(g)}" aria-selected="${k===sugI}">🎮 ${esc(g)}</button>`).join('')}
-$('#lfgGame').addEventListener('input',()=>{sugI=-1;renderSug()});
-$('#lfgGame').addEventListener('focus',()=>{sugI=-1;renderSug()});
+  box.innerHTML=list.map((g,k)=>`<button type="button" role="option" class="${k===sugI?'on':''}${g.toLowerCase()===cur?' cur':''}" data-sug="${esc(g)}" aria-selected="${k===sugI}">🎮 ${esc(g)}${g.toLowerCase()===cur?' <span style="margin-left:auto">✓</span>':''}</button>`).join('')}
+$('#lfgGame').addEventListener('input',()=>{sugI=-1;sugFilter=true;renderSug()});
+$('#lfgGame').addEventListener('focus',()=>{sugI=-1;sugFilter=false;renderSug()});
+$('#lfgGame').addEventListener('click',()=>{if($('#lfgSug').hidden){sugFilter=false;renderSug()}});
 $('#lfgGame').addEventListener('blur',()=>setTimeout(()=>{$('#lfgSug').hidden=true;$('#lfgGame').setAttribute('aria-expanded','false')},150));
 $('#lfgGame').addEventListener('keydown',e=>{const box=$('#lfgSug');if(box.hidden)return;const n=box.children.length;
   if(e.key==='ArrowDown'){e.preventDefault();sugI=(sugI+1)%n;renderSug()}else if(e.key==='ArrowUp'){e.preventDefault();sugI=(sugI-1+n)%n;renderSug()}
@@ -3002,7 +3003,8 @@ form.send[hidden],#dmForm[hidden],#replyForm[hidden]{display:none!important}
 .sugw input{width:100%}
 .sugbox{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;display:grid;padding:4px;max-height:260px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .sugbox[hidden]{display:none}
-.sugbox button{background:none;color:var(--ink);text-align:start;font-weight:600;padding:8px 10px;min-height:0;border-radius:8px;font-size:14px}
+.sugbox button{display:flex;align-items:center;gap:6px;background:none;color:var(--ink);text-align:start;font-weight:600;padding:8px 10px;min-height:0;border-radius:8px;font-size:14px}
+.sugbox button.cur{color:var(--acc)}
 .sugbox button:hover,.sugbox button.on{background:color-mix(in srgb,var(--acc) 18%,transparent)}
 .lfg .lh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .lfg .lh b{font-size:16px}
