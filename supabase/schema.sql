@@ -29,6 +29,9 @@ create table if not exists public.docs (
   updated_at  timestamptz not null default now()
 );
 create index if not exists docs_parent_idx on public.docs (parent);
+-- schnelleres Sortieren/Filtern im Chat (neueste zuerst, pro Kanal)
+create index if not exists docs_parent_t_idx on public.docs (parent, (data->'t'));
+create index if not exists docs_chat_ch_idx on public.docs ((data->>'ch'), (data->'t')) where parent = 'chat';
 alter table public.docs replica identity full;
 
 create table if not exists public.site_admins (
@@ -44,9 +47,11 @@ language sql stable security definer set search_path = public as $$
   select data from public.docs where path = p
 $$;
 
+-- Owner-Rechte gibt es nur mit bestätigter Zwei-Faktor-Anmeldung (aal2)
 create or replace function private.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.site_admins where uid = auth.uid())
+  select coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2'
+     and exists (select 1 from public.site_admins where uid = auth.uid())
 $$;
 
 create or replace function private.is_banned() returns boolean
@@ -61,6 +66,10 @@ begin
   if private.is_admin() then return true; end if;
   if private.is_banned() or not exists (select 1 from public.docs where path = 'assign/' || auth.uid()::text) then return false; end if;
   -- Wartungsmodus: nur wer das Recht „Zugang im Wartungsmodus“ hat
+  -- Rolle verlangt Zwei-Faktor-Anmeldung
+  if coalesce((private.my_role()->'perms'->>'mfa_required')::boolean, false) and coalesce(auth.jwt()->>'aal', 'aal1') <> 'aal2' then
+    return false;
+  end if;
   if coalesce((select (data->>'on')::boolean from public.docs where path = 'config/maint'), false) then
     return coalesce((private.my_role()->'perms'->>'maint_access')::boolean, false);
   end if;
@@ -471,6 +480,8 @@ begin
   new.path := old.path; new.parent := old.parent; new.id := old.id;
   new.created_by := old.created_by; new.created_at := old.created_at;
   new.updated_at := now();
+  -- Systemänderungen aus geprüften Server-Funktionen (z. B. Konto löschen)
+  if current_setting('sh.sys', true) = '1' then return new; end if;
   if u is null or private.is_admin() then return new; end if;
   if s1 = 'groups' then
     if split_part(new.path, '/', 3) <> '' then
@@ -712,7 +723,7 @@ end $$;
 
 -- ---------- Bilder (Storage) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('uploads', 'uploads', true, 10485760, array['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/x-m4a'])
+values ('uploads', 'uploads', false, 10485760, array['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/x-m4a'])
 on conflict (id) do update set public = true, file_size_limit = 10485760,
   allowed_mime_types = array['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/x-m4a'];
 
@@ -720,6 +731,43 @@ drop policy if exists sh_uploads_insert on storage.objects;
 drop policy if exists sh_uploads_delete on storage.objects;
 create policy sh_uploads_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'uploads' and (storage.foldername(name))[1] = auth.uid()::text and private.is_member());
+-- Muss dieses Konto die Zwei-Faktor-Anmeldung nutzen? (Owner immer, sonst per Rollenrecht)
+create or replace function public.mfa_needed() returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and (exists (select 1 from public.site_admins where uid = auth.uid())
+    or coalesce((private.my_role()->'perms'->>'mfa_required')::boolean, false))
+$$;
+revoke execute on function public.mfa_needed() from public, anon;
+grant execute on function public.mfa_needed() to authenticated;
+
+-- Lesen nur für Berechtigte (Bucket ist privat, die Seite holt sich kurzlebige Links)
+create or replace function public.site_logo_path() returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select data->>'logo' from public.docs where path = 'config/site'), '')
+$$;
+grant execute on function public.site_logo_path() to anon, authenticated;
+create index if not exists docs_img_idx on public.docs ((data->>'img')) where data ? 'img';
+create index if not exists docs_audio_idx on public.docs ((data->>'audio')) where data ? 'audio';
+create index if not exists docs_avatar_idx on public.docs ((data->>'avatar')) where data ? 'avatar';
+create or replace function private.upload_ok(n text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and (
+       split_part(n, '/', 1) = auth.uid()::text
+    or (private.is_member() and (
+         exists (select 1 from public.docs d where d.data ? 'img' and d.data->>'img' = n and private.can_read(d.path, d.data))
+      or exists (select 1 from public.docs d where d.data ? 'audio' and d.data->>'audio' = n and private.can_read(d.path, d.data))
+      or exists (select 1 from public.docs d where d.data ? 'avatar' and d.data->>'avatar' = n and d.parent = 'profiles')
+      or coalesce(private.sh_doc('config/emojis')->'list', '[]'::jsonb) @> jsonb_build_array(jsonb_build_object('img', n))
+      or n = public.site_logo_path())))
+$$;
+drop policy if exists sh_uploads_select on storage.objects;
+create policy sh_uploads_select on storage.objects for select to authenticated
+  using (bucket_id = 'uploads' and private.upload_ok(name));
+drop policy if exists sh_uploads_select_logo on storage.objects;
+create policy sh_uploads_select_logo on storage.objects for select to anon
+  using (bucket_id = 'uploads' and name = public.site_logo_path());
+update storage.buckets set public = false where id = 'uploads';
+
 create policy sh_uploads_delete on storage.objects for delete to authenticated
   using (bucket_id = 'uploads' and (storage.foldername(name))[1] = auth.uid()::text);
 
@@ -1178,7 +1226,9 @@ grant execute on function public.cal_token(boolean) to authenticated;
 -- =====================================================================
 create or replace function public.delete_my_account(confirm_tag text) returns boolean
 language plpgsql security definer set search_path = public as $$
-declare u uuid := auth.uid(); t text := auth.uid()::text; tag text; nc int; nt int; nr int;
+-- Löscht das Konto samt aller Inhalte und Spuren (Beiträge, DMs, Reaktionen, Stimmen, Zusagen).
+-- Übrig bleibt nur ein Hinweis für die Verwaltung (Gamertag + Anzahl gelöschter Beiträge).
+declare u uuid := auth.uid(); t text := auth.uid()::text; tag text; nc int; nt int; nr int; n int;
 begin
   if u is null then raise exception 'Nicht angemeldet'; end if;
   if exists (select 1 from public.site_admins where uid = u) then
@@ -1191,21 +1241,44 @@ begin
   select count(*) into nc from public.docs where parent = 'chat' and data->>'by' = t and data->>'sys' is null;
   select count(*) into nt from public.docs where parent = 'threads' and data->>'by' = t;
   select count(*) into nr from public.docs where parent like 'threads/%/replies' and data->>'by' = t;
-  insert into public.docs (path, data) values ('deleted/' || t,
-    jsonb_build_object('tag', tag, 't', floor(extract(epoch from now()) * 1000), 'chat', nc, 'threads', nt, 'replies', nr, 'status', 'open'))
-  on conflict (path) do update set data = excluded.data;
-  insert into public.docs (path, data) values ('log/del-' || t,
-    jsonb_build_object('t', floor(extract(epoch from now()) * 1000), 'by', t, 'act', 'hat das eigene Konto gelöscht', 'target', '', 'detail', tag))
-  on conflict (path) do nothing;
-  delete from public.docs
-   where path in ('profiles/' || t, 'assign/' || t, 'seen/' || t, 'timeouts/' || t)
-      or path like ('data/users/' || t || '/%')
-      or parent = ('inbox/' || t || '/m')
-      or (parent = 'scheduled' and data->>'by' = t)
-      or (parent = 'warns' and data->>'target' = t)
-      or (parent = 'modnotes' and data->>'target' = t);
+  perform set_config('sh.sys', '1', true);
+  -- eigene Themen samt Antworten darin
+  delete from public.docs d using public.docs th
+   where th.parent = 'threads' and th.data->>'by' = t and d.parent like 'threads/' || th.id || '/%';
+  with x as (
+    delete from public.docs
+     where path in ('profiles/' || t, 'assign/' || t, 'seen/' || t, 'timeouts/' || t)
+        or path like ('data/users/' || t || '/%')
+        or parent like ('inbox/' || t || '/%')
+        or (parent like 'inbox/%/m' and data->>'from' = t)
+        or (parent like 'groups/%/m' and data->>'by' = t)
+        or (parent in ('chat', 'threads', 'lfg', 'findtime', 'events', 'scheduled', 'reports') and data->>'by' = t)
+        or (parent like 'threads/%/replies' and data->>'by' = t)
+        or (parent in ('warns', 'modnotes') and data->>'target' = t)
+     returning 1)
+  select count(*) into n from x;
+  -- Reaktionen, Stimmen, Zusagen und Teilnahmen entfernen
+  update public.docs set data = jsonb_set(data, '{re}', (select coalesce(jsonb_object_agg(k, v2), '{}'::jsonb) from (
+      select e.key k, (select coalesce(jsonb_agg(x), '[]'::jsonb) from jsonb_array_elements(e.value) x where x <> to_jsonb(t)) v2
+        from jsonb_each(data->'re') e where jsonb_typeof(e.value) = 'array') q where jsonb_array_length(v2) > 0))
+   where jsonb_typeof(data->'re') = 'object' and (data->'re')::text like '%' || t || '%';
+  update public.docs set data = data #- array['votes', t] where jsonb_typeof(data->'votes') = 'object' and data->'votes' ? t;
+  update public.docs set data = data #- array['rsvp', t] where jsonb_typeof(data->'rsvp') = 'object' and data->'rsvp' ? t;
+  update public.docs set data = jsonb_set(data, '{rs}', (select coalesce(jsonb_object_agg(e.key, case when jsonb_typeof(e.value) = 'object' then e.value - t else e.value end), '{}'::jsonb) from jsonb_each(data->'rs') e))
+   where parent = 'events' and jsonb_typeof(data->'rs') = 'object' and (data->'rs')::text like '%' || t || '%';
+  update public.docs set data = jsonb_set(data, '{joined}', coalesce((select jsonb_agg(x) from jsonb_array_elements(data->'joined') x where x <> to_jsonb(t)), '[]'::jsonb))
+   where jsonb_typeof(data->'joined') = 'array' and data->'joined' ? t;
   update public.docs set data = jsonb_set(data, '{members}', coalesce((select jsonb_agg(x) from jsonb_array_elements_text(data->'members') x where x <> t), '[]'::jsonb))
    where parent = 'groups' and coalesce(data->'members' ? t, false);
+  delete from public.docs where parent = 'groups' and jsonb_typeof(data->'members') = 'array' and jsonb_array_length(data->'members') = 0;
+  -- Hinweis für die Verwaltung (Bilder/Sprachnachrichten löscht die nächtliche Aufräumrunde, weil sie nun zu keinem Beitrag mehr gehören)
+  insert into public.docs (path, data) values ('deleted/' || t,
+    jsonb_build_object('tag', tag, 't', floor(extract(epoch from now()) * 1000), 'chat', nc, 'threads', nt, 'replies', nr,
+                       'status', 'purged', 'self', true, 'removed', nc + nt + nr))
+  on conflict (path) do update set data = excluded.data;
+  insert into public.docs (path, data) values ('log/del-' || t,
+    jsonb_build_object('t', floor(extract(epoch from now()) * 1000), 'by', t, 'act', 'hat das eigene Konto mit allen Daten gelöscht', 'target', '', 'detail', tag))
+  on conflict (path) do nothing;
   delete from public.push_subs where uid = u;
   delete from public.cal_tokens where uid = u;
   delete from auth.users where id = u;

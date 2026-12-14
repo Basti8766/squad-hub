@@ -1,0 +1,25 @@
+import {mk} from './load.mjs';
+const db=await mk();
+const O='11111111-1111-1111-1111-111111111111',CO='22222222-2222-2222-2222-222222222222',ME='44444444-4444-4444-4444-444444444444';
+async function as(uid,sql){await db.exec(`reset role; select set_config('test.uid','${uid}',false); set role authenticated;`);try{return JSON.stringify((await db.query(sql)).rows).slice(0,60)}catch(e){return 'ERR '+e.message.slice(0,70)}finally{await db.exec('reset role')}}
+const ins=(p,d)=>`insert into docs(path,data) values('${p}','${JSON.stringify(d).replace(/'/g,"''")}') on conflict (path) do update set data=excluded.data`;
+const upd=(p,d)=>`select merge_doc('${p}','${JSON.stringify(d).replace(/'/g,"''")}'::jsonb)`;
+await as(O,'select claim_owner()');
+const ALL={chat_read:true,chat_write:true,assign_roles:true,manage_roles:true,invite:true,announce:false};
+await as(O,ins('config/roles',{def:'member',roles:[{id:'admin',perms:ALL},{id:'co',perms:ALL},{id:'member',perms:{chat_read:true,chat_write:true}}]}));
+await as(O,ins('assign/'+CO,{role:'co'}));await as(O,ins('assign/'+ME,{role:'member'}));
+await db.query(ins('config/automod',{words:['doof']}));
+await as(O,ins('config/channels',{list:[{id:'allgemein',name:'a'},{id:'geheim',name:'g',roles:['admin']}]}));
+console.log('Co Einladung mit Admin-Rolle (fail):',await as(CO,ins('invites/i1',{role:'admin',by:CO})));
+console.log('Co Einladung Mitglied (ok):',await as(CO,ins('invites/i2',{role:'member',by:CO})));
+console.log('Co ändert Einladung auf Admin (fail):',await as(CO,upd('invites/i2',{role:'admin'})));
+console.log('Co Auto-Rolle → Admin (fail):',await as(CO,ins('config/autoroles',{rules:[{id:'r',from:'member',to:'admin',days:0}]})));
+console.log('Co Auto-Rolle → Mitglied (ok):',await as(CO,ins('config/autoroles',{rules:[]})));
+console.log('Mitglied plant Nachricht (ok):',await as(ME,ins('scheduled/s1',{by:ME,kind:'chat',ch:'allgemein',text:'hi',at:9e15})));
+console.log('… ändert zu Ankündigung (fail):',await as(ME,upd('scheduled/s1',{kind:'ann'})));
+console.log('… ändert in geheimen Kanal (fail):',await as(ME,upd('scheduled/s1',{ch:'geheim'})));
+console.log('Mitglied postet (ok):',await as(ME,ins('chat/c1',{text:'nett',by:ME,ch:'allgemein',t:1})));
+console.log('… editiert zu Schimpfwort (fail):',await as(ME,upd('chat/c1',{text:'du bist doof',edited:1})));
+console.log('… verschiebt in anderen Kanal (fail):',await as(ME,upd('chat/c1',{ch:'geheim'})));
+console.log('… normales Bearbeiten (ok):',await as(ME,upd('chat/c1',{text:'sehr nett',edited:1})));
+console.log('Fake-Begrüßung mit Text (fail):',await as(CO,ins('chat/w1',{sys:'welcome',by:ME,text:'Ich bin doof',ch:'allgemein',t:1})));

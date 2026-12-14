@@ -1,0 +1,4 @@
+node_modules/
+tests/web/site/index.html
+tests/web/site/config.js
+tests/web/*.png

@@ -1,0 +1,58 @@
+(()=>{
+const store=window.__store={};const admins=window.SEED_OWNER?['u-owner']:[];let sess=null;const ls=[];
+const uidFor=e=>e.startsWith('owner')?'u-owner':e.startsWith('max')?'u-max':'u-new';
+const parentOf=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+function exec(b){
+  if(b.table==='site_admins')return{data:admins.map(uid=>({uid})),error:null};
+  if(b.table!=='docs')return{data:null,error:{message:'no table'}};
+  if(b.op==='insert'||b.op==='upsert'){const r=b.row;if(b.op==='insert'&&store[r.path])return{error:{message:'duplicate'}};store[r.path]={path:r.path,parent:parentOf(r.path),id:r.path.split('/').pop(),data:JSON.parse(JSON.stringify(r.data))};return{data:null,error:null}}
+  const fv=(r,c)=>c.startsWith('data->>')?(r.data[c.slice(7)]==null?null:String(r.data[c.slice(7)])):r[c];
+  let rows=Object.values(store).filter(r=>b.filters.every(([c,v])=>fv(r,c)===v)&&(b.preds||[]).every(f=>f(r,fv)));
+  if(b.op==='delete'){rows.forEach(r=>delete store[r.path]);return{data:null,error:null}}
+  if(b.ord){const f=b.ord[0].replace('data->','');rows.sort((x,y)=>((x.data[f]??0)-(y.data[f]??0))*(b.ord[1]?1:-1))}
+  if(b.lim)rows=rows.slice(0,b.lim);
+  rows=rows.map(r=>({id:r.id,data:JSON.parse(JSON.stringify(r.data))}));
+  return{data:b.single?(rows[0]||null):rows,error:null};
+}
+function from(table){const b={table,op:'select',filters:[],ord:null,lim:0,single:false,
+  select(){return b},eq(c,v){b.filters.push([c,String(v)===v||c.startsWith('data->>')?String(v):v]);return b},
+  lt(c,v){(b.preds=b.preds||[]).push((r,fv)=>fv(r,c)!=null&&fv(r,c)<v);return b},gte(c,v){(b.preds=b.preds||[]).push((r,fv)=>fv(r,c)!=null&&fv(r,c)>=v);return b},
+  ilike(c,v){const re=new RegExp('^'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*')+'$','i');(b.preds=b.preds||[]).push((r,fv)=>re.test(fv(r,c)||''));return b},
+  or(expr){(b.preds=b.preds||[]).push((r,fv)=>expr.split(',').some(t=>{const [c,op,...v]=t.split('.');const val=fv(r,c);return op==='eq'?val===v.join('.'):op==='is'?val==null:false}));return b},order(c,o){b.ord=[c,o?.ascending!==false];return b},limit(n){b.lim=n;return b},range(a,z){b.lim=z-a+1;return b},maybeSingle(){b.single=true;return b},
+  insert(r){b.op='insert';b.row=r;return b},upsert(r){b.op='upsert';b.row=r;return b},delete(){b.op='delete';return b},
+  then(res,rej){return Promise.resolve(exec(b)).then(res,rej)}};return b}
+const MF=()=>window.__mfa||(window.__mfa={f:[],aal:'aal1',need:false});
+const client={
+  auth:{getSession:async()=>({data:{session:sess}}),onAuthStateChange(cb){ls.push(cb);return{data:{subscription:{unsubscribe(){}}}}},
+    async signInWithPassword({email}){sess={user:{id:uidFor(email),email}};setTimeout(()=>ls.forEach(f=>f('SIGNED_IN',sess)));return{data:{session:sess},error:null}},
+    async signUp(){return{data:{session:null},error:null}},async signOut(){sess=null;ls.forEach(f=>f('SIGNED_OUT',null));return{}},
+    mfa:{async getAuthenticatorAssuranceLevel(){const M=MF();return{data:{currentLevel:M.aal,nextLevel:M.f.some(f=>f.status==='verified')?'aal2':M.aal}}},
+      async listFactors(){const M=MF();return{data:{all:M.f,totp:M.f.filter(f=>f.status==='verified')}}},
+      async enroll(){const M=MF(),f={id:'f'+M.f.length,status:'unverified'};M.f.push(f);return{data:{id:f.id,totp:{qr_code:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',secret:'ABCDEFGH'}},error:null}},
+      async challengeAndVerify({factorId,code}){const M=MF();if(code!=='123456')return{data:null,error:{message:'Invalid TOTP code entered'}};M.f.find(f=>f.id===factorId).status='verified';M.aal='aal2';return{data:{},error:null}},
+      async unenroll({factorId}){const M=MF();M.f=M.f.filter(f=>f.id!==factorId);return{error:null}}},
+    async resetPasswordForEmail(){return{error:null}},async updateUser(){return{error:null}},async signInWithOAuth(){return{error:{message:'Unsupported provider: provider is not enabled'}}}},
+  from,
+  async rpc(n,a){if(n==='mfa_needed')return{data:!!MF().need||(!!MF().ownerNeed&&admins.includes(sess.user.id)),error:null}
+    if(n==='claim_owner'){if(!admins.length)admins.push(sess.user.id);return{data:admins.includes(sess.user.id)&&(!MF().ownerNeed||MF().aal==='aal2'),error:null}}
+    if(n==='clear_chat'){let c=0;for(const k in store)if(k.startsWith('chat/')&&(store[k].data.ch||'allgemein')===a.ch){delete store[k];c++}return{data:c,error:null}}
+    if(n==='clear_forum'){let c=0;const cat=a?.cat;const ids=Object.keys(store).filter(k=>k.startsWith('threads/')&&k.split('/').length===2&&(!cat||(store[k].data.cat||'')===cat)).map(k=>k.split('/')[1]);for(const k in store)if(ids.includes(k.split('/')[1])&&k.startsWith('threads/')){if(k.split('/').length===2)c++;delete store[k]}return{data:c,error:null}}
+    if(n==='group_seen'){const r=store['groups/'+a.gid];if(r)r.data.seen={...(r.data.seen||{}),[sess.user.id]:a.t};return{data:null,error:null}}
+    if(n==='leave_group'){const r=store['groups/'+a.gid];if(r){r.data.members=r.data.members.filter(x=>x!==sess.user.id);if(!r.data.members.length)delete store['groups/'+a.gid]}return{data:null,error:null}}
+    if(n==='redeem_invite'){const r=store['invites/'+a.code];if(!r||r.data.revoked)return{data:null,error:{message:'Dieser Einladungslink ist ungültig'}};if(store['assign/'+sess.user.id])return{data:'schon',error:null};store['assign/'+sess.user.id]={path:'assign/'+sess.user.id,parent:'assign',id:sess.user.id,data:{role:r.data.role,via:a.code}};r.data.used=(r.data.used||0)+1;return{data:r.data.role,error:null}}
+    if(n==='delete_dm_conv'){let c=0;const pre='inbox/'+sess.user.id+'/m/';for(const k in store)if(k.startsWith(pre)&&(store[k].data.from===a.peer||store[k].data.to===a.peer)){delete store[k];c++}return{data:c,error:null}}
+    if(n==='purge_member'){const t=a.target;if(!store['banned/'+t])return{data:null,error:{message:'Nur entfernte Mitglieder können endgültig gelöscht werden'}};for(const k in store)if(k==='profiles/'+t||k==='assign/'+t||k==='banned/'+t||k.startsWith('inbox/'+t+'/'))delete store[k];return{data:true,error:null}}
+    if(n==='cal_token'){if(!window.__cal||a?.renew)window.__cal='tok'+Math.random().toString(36).slice(2,8);return{data:window.__cal,error:null}}
+    if(n==='delete_my_account'){const u=sess.user.id,t=store['profiles/'+u]?.data?.tag||'';if(t.toLowerCase()!==String(a.confirm_tag).toLowerCase())return{data:null,error:{message:'Der eingegebene Gamertag stimmt nicht'}};store['deleted/'+u]={path:'deleted/'+u,parent:'deleted',id:u,data:{tag:t,t:Date.now(),chat:Object.values(store).filter(r=>r.parent==='chat'&&r.data.by===u).length,threads:0,replies:0,status:'open'}};delete store['profiles/'+u];delete store['assign/'+u];window.__deleted=u;return{data:true,error:null}}
+    if(n==='resolve_deleted'){const r=store['deleted/'+a.target];let c=0;if(a.purge)for(const k in store)if(store[k].parent==='chat'&&store[k].data.by===a.target){delete store[k];c++}r.data={...r.data,status:a.purge?'purged':'kept',removed:c,doneBy:sess.user.id};return{data:c,error:null}}
+    if(n==='badge_stats'){const u=a.target,ch=Object.values(store).filter(r=>r.parent==='chat'&&r.data.by===u);return{data:{msgs:ch.length,react:ch.reduce((s,r)=>s+Object.values(r.data.re||{}).reduce((x,y)=>x+y.length,0),0),voice:0,night:0,early:0,polls:ch.filter(r=>r.data.poll).length,tpolls:0,threads:0,replies:0,events:0,lfg:Object.values(store).filter(r=>r.parent==='lfg'&&(r.data.joined||[]).includes(u)).length,org:0,days:400,rank:1,complete:false},error:null}}
+    if(n==='automod_hit'){window.__amhit=(window.__amhit||0)+1;return{data:true,error:null}}
+    if(n==='merge_doc'){const r=store[a.p];if(!r)return{error:{message:'not found'}};r.data={...r.data,...a.patch};return{data:null,error:null}}},
+  storage:{from:()=>({upload:async(path,file)=>{window.__up={path,type:file.type,size:file.size};return{error:null}},getPublicUrl:id=>({data:{publicUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACw='}}),
+    createSignedUrls:async(paths,exp)=>{window.__signed=(window.__signed||0)+paths.length;return{data:paths.map(p=>({path:p,signedUrl:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#'+p})),error:null}}})},
+  channel(){const c={on(){return c},subscribe(cb){cb&&cb('SUBSCRIBED');return c},presenceState(){return{a:[{uid:sess?.user.id}],b:[{uid:'u-max',typing:'allgemein'}]}},track(){},untrack(){window.__untracked=(window.__untracked||0)+1}};return c}
+};
+window.supabase={createClient:()=>client};
+store['assign/u-max']={path:'assign/u-max',parent:'assign',id:'u-max',data:{role:'member'}};
+store['profiles/u-max']={path:'profiles/u-max',parent:'profiles',id:'u-max',data:{tag:'Max',color:'#19b36b'}};
+})();

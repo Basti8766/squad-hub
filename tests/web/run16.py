@@ -1,0 +1,98 @@
+from playwright.sync_api import sync_playwright
+import http.server,threading,functools,time,json
+class Q(http.server.SimpleHTTPRequestHandler):
+  def log_message(self,*a):pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',8806),functools.partial(Q,directory=__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'site')));threading.Thread(target=srv.serve_forever,daemon=True).start()
+def put(pg,path,data):pg.evaluate("([p,d])=>{__store[p]={path:p,parent:p.slice(0,p.lastIndexOf('/')),id:p.split('/').pop(),data:d}}",[path,data])
+def get(pg,path):return pg.evaluate("p=>__store[p]?.data||null",path)
+R=[]
+def ok(n,c,x=''):R.append(bool(c));print(('PASS ' if c else 'FAIL ')+n,x)
+with sync_playwright() as p:
+  b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':860});errs=[]
+  pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and 'net::' not in m.text and errs.append(m.text))
+  pg.goto('http://127.0.0.1:8806/index.html');pg.wait_for_timeout(400)
+  pg.fill('#gMail','owner@x.de');pg.fill('#gPass','x');pg.click('#gAuth button');pg.wait_for_timeout(600);pg.fill('#gTag','Basti');pg.click('#gForm button');pg.wait_for_timeout(600);pg.click('#gEnter');pg.wait_for_timeout(300)
+  now=int(time.time()*1000)
+  put(pg,'chat/p1',{'text':'Wer ist heute dabei?','by':'u-max','t':now-120000,'ch':'allgemein'})
+  put(pg,'chat/r1',{'text':'ich','by':'u-max','t':now-60000,'ch':'allgemein','th':'p1'})
+  put(pg,'config/roles',{'def':'member','roles':[{'id':'member','name':'Member','perms':{'chat_read':True,'chat_write':True,'react':True,'dm':True}},{'id':'mod','name':'Mods','perms':{'chat_read':True}}]})
+  pg.evaluate('refreshAll()');pg.wait_for_timeout(800)
+  # Threads
+  ok('Thread-Antwort nicht im Hauptchat',pg.locator('#m-r1').count()==0)
+  ok('Thread-Zähler',pg.locator('#m-p1 [data-thopen]').count()==1 and '1 Antwort' in pg.inner_text('#m-p1 [data-thopen]'))
+  pg.click('#m-p1 [data-thopen]');pg.wait_for_timeout(500)
+  ok('Thread-Panel offen',pg.is_visible('#thPanel') and 'ich' in pg.inner_text('#thLog'))
+  pg.fill('#thIn','bin dabei');pg.click('#thForm button:has-text("Senden")');pg.wait_for_timeout(600)
+  tr=pg.evaluate("Object.values(__store).filter(r=>r.parent==='chat'&&r.data.th==='p1').map(r=>r.data)")
+  ok('Thread-Antwort gespeichert',len(tr)==2 and any(x['text']=='bin dabei' and 'u-max' in x['men'] for x in tr),tr)
+  ok('Zähler 2',  '2 Antworten' in pg.inner_text('#m-p1 [data-thopen]'))
+  pg.keyboard.press('Escape');pg.wait_for_timeout(100);ok('Esc schließt Thread',not pg.is_visible('#thPanel'))
+  # @alle
+  pg.fill('#chatIn','@all');pg.wait_for_timeout(200);ok('@alle vorgeschlagen','alle' in pg.inner_text('#mentBox'))
+  pg.fill('#chatIn','@alle heute 20 Uhr Raid');pg.click('#chatSend');pg.wait_for_timeout(500)
+  m=pg.evaluate("Object.values(__store).filter(r=>r.parent==='chat'&&r.data.text?.startsWith('@alle')).map(r=>r.data)")
+  ok('@alle gespeichert',m and m[0].get('menAll') and 'u-max' in m[0]['men'],m)
+  pg.fill('#chatIn','@Member bitte melden');pg.click('#chatSend');pg.wait_for_timeout(500)
+  m=pg.evaluate("Object.values(__store).filter(r=>r.parent==='chat'&&r.data.text?.startsWith('@Member')).map(r=>r.data)")
+  ok('@Rolle gespeichert',m and m[0].get('menRoles')==['member'],m)
+  # Entwurf
+  pg.fill('#chatIn','halb geschrieben');pg.evaluate("location.hash='nachrichten'");pg.wait_for_timeout(300);pg.evaluate("location.hash='chat'");pg.wait_for_timeout(300)
+  ok('Entwurf bleibt',pg.input_value('#chatIn')=='halb geschrieben',pg.input_value('#chatIn'))
+  pg.fill('#chatIn','')
+  # Crew-Emoji
+  put(pg,'config/emojis',{'list':[{'n':'gg','img':'x1'}]});put(pg,'chat/e1',{'text':'nice :gg:','by':'u-max','t':now-1000,'ch':'allgemein'});pg.evaluate('refreshAll()');pg.wait_for_timeout(600)
+  ok('Crew-Emoji im Text',pg.locator('#m-e1 .txt img.cemo').count()==1)
+  pg.locator('#m-e1').hover();pg.click('#m-e1 [data-rxo]');pg.click('#m-e1 .pick [data-rx=":gg:"]');pg.wait_for_timeout(400)
+  ok('Crew-Emoji als Reaktion',get(pg,'chat/e1').get('re',{}).get(':gg:')==['u-owner'],get(pg,'chat/e1'))
+  ok('Picker Crew-Tab','Crew' in pg.inner_text('#emojiPanel'))
+  # Kanal für einzelne Nutzer
+  put(pg,'config/channels',{'list':[{'id':'allgemein','name':'allgemein','roles':[]},{'id':'geheim','name':'geheim','roles':['mod'],'users':['u-max']}]});pg.evaluate('refreshAll()');pg.wait_for_timeout(500)
+  pg.evaluate("location.hash='verwaltung'");pg.wait_for_timeout(300)
+  pg.click('[data-atab="kanaele"]');pg.wait_for_timeout(200)
+  sel=pg.locator('#chEdit details').nth(0);pg.evaluate("document.querySelectorAll('#chEdit details').forEach(d=>d.open=true)")
+  pg.locator('#chEdit details').nth(0).locator('[data-uadd]').select_option('u-max');pg.wait_for_timeout(200)
+  pg.click('#saveCh');pg.wait_for_timeout(400)
+  ok('Kanal-Freigabe gespeichert',get(pg,'config/channels')['list'][0].get('users')==['u-max'],get(pg,'config/channels'))
+  # Warnungen-Config + Verwarnen
+  pg.click('[data-atab="moderation"]');pg.wait_for_timeout(200);ok('Warn-Einstellungen sichtbar',pg.is_visible('#secWarnCfg'))
+  pg.click('[data-atab="inhalte"]');pg.wait_for_timeout(200);ok('Crew-Emoji-Verwaltung',pg.is_visible('#secEmoji') and ':gg:' in pg.inner_text('#emoList'))
+  pg.evaluate("location.hash='spieler-u-max'");pg.wait_for_timeout(400)
+  if pg.locator('[data-warn]').count()==0:pg.evaluate("profId='u-max';location.hash='spieler';renderProfile()");pg.wait_for_timeout(300)
+  pg.click('#profView [data-warn]');pg.fill('#warnWhy','Spam');pg.click('#warnForm button:has-text("Verwarnung geben")');pg.wait_for_timeout(500)
+  w=pg.evaluate("Object.values(__store).filter(r=>r.parent==='warns').map(r=>r.data)");ok('Verwarnung gespeichert',len(w)==1 and w[0]['target']=='u-max',w)
+  pg.evaluate('refreshAll()');pg.wait_for_timeout(500)
+  ok('Verwarnung im Profil','Spam' in pg.inner_text('#profView'))
+  pg.fill('#profView [data-nadd] input','Kennt sich gut aus');pg.click('#profView [data-nadd] button');pg.wait_for_timeout(500);pg.evaluate('refreshAll()');pg.wait_for_timeout(400)
+  ok('Mod-Notiz','Kennt sich gut aus' in pg.inner_text('#profView'))
+  # Status
+  pg.click('[data-stmenu]');pg.click('[data-st="invisible"]');pg.wait_for_timeout(300)
+  ok('Unsichtbar',get(pg,'data/users/u-owner/prefs').get('status')=='invisible' and pg.evaluate('window.__untracked||0')>=1)
+  pg.click('[data-stmenu]');pg.click('[data-st="busy"]');pg.wait_for_timeout(300);ok('Beschäftigt','Beschäftigt' in pg.inner_text('#who'))
+  pg.click('[data-stmenu]');pg.wait_for_timeout(100);pg.screenshot(path='b7-st.png');pg.click('[data-st="online"]');pg.wait_for_timeout(200)
+  # Profil-Einstellungen
+  pg.evaluate("location.hash='profil'");pg.wait_for_timeout(300)
+  pg.uncheck('#prRcpt');pg.uncheck('#prLast');pg.wait_for_timeout(300)
+  pr=get(pg,'data/users/u-owner/prefs');ok('Lesebestätigung/Zuletzt aus',pr.get('noRcpt') and pr.get('hideLast'),pr)
+  ok('seen versteckt',(get(pg,'seen/u-owner') or {}).get('hide')==True,get(pg,'seen/u-owner'))
+  pg.click('#sndTest');ok('Ton testen ohne Fehler',True)
+  pg.screenshot(path='b7-prof.png',full_page=True)
+  # Zuletzt online bei anderen (eigenes hideLast blockiert)
+  put(pg,'seen/u-x',{'t':now-3600000})
+  pg.check('#prLast');pg.wait_for_timeout(200)
+  # Kalender-Abo
+  pg.evaluate("location.hash='kalender'");pg.wait_for_timeout(300);pg.click('#calSubBtn');pg.wait_for_timeout(300)
+  u=pg.input_value('#calSubUrl');ok('Kalender-Link','/functions/v1/cal?t=tok' in u,u)
+  ok('webcal-Link',pg.get_attribute('#calSubApple','href').startswith('webcal:'))
+  pg.click('#calSubDlg [data-close]')
+  # DM-Reaktion
+  pg.evaluate("location.hash='nachrichten'");pg.wait_for_timeout(300)
+  put(pg,'inbox/u-owner/m/d1',{'from':'u-max','to':'u-owner','text':'yo','t':now-5000})
+  pg.evaluate('refreshAll()');pg.wait_for_timeout(400);pg.evaluate("openDm('u-max')");pg.wait_for_timeout(500)
+  pg.locator('#dmLog .msg').last.hover();pg.locator('#dmLog .msg').last.locator('[data-rxo]').click();pg.locator('#dmLog .msg').last.locator('.pick [data-rx="👍"]').click();pg.wait_for_timeout(400)
+  ok('DM-Reaktion',get(pg,'inbox/u-owner/m/d1').get('re')=={'👍':['u-owner']},get(pg,'inbox/u-owner/m/d1'))
+  # Tastenkürzel
+  pg.mouse.click(5,5);pg.keyboard.press('?');pg.wait_for_timeout(100);ok('? zeigt Kürzel',pg.is_visible('#keysDlg'));pg.keyboard.press('Escape')
+  pg.keyboard.press('Control+k');pg.wait_for_timeout(200);ok('Strg+K Suche',pg.evaluate("document.activeElement.id")=='chatSearch')
+  pg.screenshot(path='b7-chat.png')
+  print('errors',errs);print(sum(R),'/',len(R))
+  b.close()

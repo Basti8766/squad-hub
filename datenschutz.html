@@ -22,39 +22,58 @@ a{color:var(--acc)}
 <header><a href="./">← Squad Hub</a></header>
 <main>
 <h1>Datenschutzerklärung</h1>
-<p class="meta">Stand: Dezember 2026</p>
+<p class="meta">Stand: 14. Dezember 2026</p>
 
-<p>Squad Hub ist eine private Webseite für einen Freundeskreis zum gemeinsamen Zocken. Sie wird nicht gewerblich betrieben. Hier steht, welche Daten dabei anfallen und wofür sie genutzt werden.</p>
+<p>Squad Hub ist eine private Webseite für einen Freundeskreis zum gemeinsamen Zocken. Sie wird nicht gewerblich betrieben. Hier steht, welche Daten dabei anfallen, wofür sie genutzt werden und wer sie sehen kann.</p>
 
 <h2>Verantwortlich</h2>
-<p>Verantwortlich ist der Betreiber von Squad Hub (Benutzername „Basti8766“). Fragen und Löschwünsche kannst du ihm direkt in Squad Hub per Direktnachricht schicken.</p>
+<p>Verantwortlich ist der Betreiber von Squad Hub (Benutzername „Basti8766“). Fragen, Auskunfts- und Löschwünsche kannst du ihm direkt in Squad Hub per Direktnachricht schicken.</p>
 
 <h2>Welche Daten wir speichern</h2>
 <ul>
-<li><b>Anmeldung:</b> deine E-Mail-Adresse. Meldest du dich mit Discord oder Google an, übermitteln diese Dienste deinen Namen, deine E-Mail-Adresse und ggf. dein Profilbild. Ein Passwort wird nur verschlüsselt gespeichert.</li>
-<li><b>Profil:</b> was du selbst einträgst, z. B. Gamertag, Name, Lieblingsspiele, Plattformen, Profilbild.</li>
-<li><b>Inhalte:</b> Chat-Nachrichten, Forenbeiträge, Direktnachrichten, Termine, Abstimmungen, Reaktionen und hochgeladene Bilder.</li>
-<li><b>Technisch:</b> wer gerade online ist (nur während du die Seite geöffnet hast) und was du bereits gelesen hast.</li>
+<li><b>Anmeldung:</b> deine E-Mail-Adresse. Meldest du dich mit Discord oder Google an, übermitteln diese Dienste deinen Namen, deine E-Mail-Adresse und ggf. dein Profilbild. Passwörter werden nur als nicht umkehrbarer Hash gespeichert. Richtest du die Zwei-Faktor-Anmeldung ein, wird dafür ein geheimer Schlüssel für deine Authenticator-App gespeichert.</li>
+<li><b>Profil:</b> was du selbst einträgst, z. B. Gamertag, Name, Geburtstag, Lieblingsspiele, Spielrollen, Plattformen, Status und Profilbild.</li>
+<li><b>Inhalte:</b> Chat-Nachrichten, Forenbeiträge, Direkt- und Gruppennachrichten, Sprachnachrichten, Bilder, Reaktionen, Umfragen, Termine, Terminfindungen, Mitspieler-Gesuche und Lesezeichen.</li>
+<li><b>Nutzung:</b> wer gerade online ist, wann du zuletzt aktiv warst, was du bereits gelesen hast und ob eine Direktnachricht gelesen wurde (Lesebestätigung, abschaltbar). Für Abzeichen wird gezählt, wie viel du beigetragen hast.</li>
+<li><b>Moderation:</b> Rollen, Verwarnungen, Auszeiten, Meldungen und ein Protokoll über Verwaltungsaktionen. Ein automatischer Filter prüft neue Beiträge auf gesperrte Wörter und Links.</li>
+<li><b>Benachrichtigungen:</b> schaltest du Push-Meldungen ein, speichern wir die Push-Adresse deines Geräts und deine Einstellungen dazu (z. B. Ruhezeiten, stummgeschaltete Personen).</li>
 </ul>
 
 <h2>Wofür</h2>
-<p>Ausschließlich, um Squad Hub für die Mitglieder zu betreiben. Es gibt keine Werbung, kein Tracking und keine Weitergabe an Dritte zu eigenen Zwecken.</p>
-
-<h2>Wo die Daten liegen</h2>
-<ul>
-<li><b>Supabase</b> (Datenbank, Anmeldung, Bilder), Rechenzentrum in Irland (EU).</li>
-<li><b>GitHub Pages</b> stellt die Webseite selbst bereit. Dabei verarbeitet GitHub technisch notwendige Verbindungsdaten wie die IP-Adresse.</li>
-<li><b>Discord</b> und <b>Google</b>, nur wenn du dich darüber anmeldest.</li>
-</ul>
+<p>Ausschließlich, um Squad Hub für die Mitglieder zu betreiben und sicher zu halten. Es gibt keine Werbung, kein Tracking, keine Analyse-Dienste und keine Weitergabe an Dritte zu eigenen Zwecken.</p>
 
 <h2>Wer was sehen kann</h2>
-<p>Inhalte in Chat, Forum und Kalender sehen freigeschaltete Mitglieder, je nach ihrer Rolle. Direktnachrichten sehen nur Absender und Empfänger. Hochgeladene Bilder sind über einen zufälligen, nicht erratbaren Link erreichbar.</p>
+<ul>
+<li>Inhalte in Chat, Forum, Kalender und Mitspieler-Board sehen freigeschaltete Mitglieder, je nach Rolle und Kanal-Freigabe.</li>
+<li>Direktnachrichten sehen nur Absender und Empfänger, Gruppennachrichten nur die Mitglieder der Gruppe. Sie sind nicht Ende-zu-Ende-verschlüsselt; technisch liegen sie in der Datenbank beim Anbieter Supabase.</li>
+<li>Bilder und Sprachnachrichten liegen in einem nicht öffentlichen Speicher. Abrufen kann sie nur, wer den zugehörigen Beitrag sehen darf, und zwar über einen Link, der nach etwa einer Stunde abläuft. Ausnahme: das Logo der Seite ist öffentlich.</li>
+<li>Der Betreiber und berechtigte Moderatoren sehen zur Verwaltung u. a. Rollen, Verwarnungen, Meldungen, das Protokoll und wann Mitglieder zuletzt aktiv waren. Berechtigte können eine Sicherungskopie der Seite herunterladen; Direkt- und Gruppennachrichten sind darin nicht enthalten.</li>
+<li>Abonnierst du den Kalender in einer Kalender-App, erhältst du einen persönlichen, geheimen Link. Wer diesen Link kennt, kann die Termine lesen – gib ihn also nicht weiter.</li>
+</ul>
+
+<h2>Dienste, die dabei beteiligt sind</h2>
+<ul>
+<li><b>Supabase</b> (Datenbank, Anmeldung, Dateien, Push-Versand), Rechenzentrum in Irland (EU).</li>
+<li><b>GitHub Pages</b> (GitHub Inc., USA) stellt die Webseite selbst bereit und verarbeitet dabei technisch notwendige Verbindungsdaten wie die IP-Adresse.</li>
+<li><b>Google Fonts</b> (Google, USA): Die Schriften der Seite werden von Google geladen. Dabei erhält Google deine IP-Adresse.</li>
+<li><b>Discord</b> und <b>Google</b>, nur wenn du dich darüber anmeldest.</li>
+<li><b>Push-Dienst deines Browsers</b> (z. B. Google, Mozilla oder Apple), nur wenn du Push-Meldungen einschaltest. Die Meldungen werden verschlüsselt übertragen.</li>
+<li><b>Have I Been Pwned</b>: Beim Registrieren und Ändern des Passworts prüfen wir, ob das Passwort aus bekannten Datenlecks stammt. Dabei werden nur die ersten 5 Zeichen eines Hash-Werts übermittelt, nie das Passwort selbst.</li>
+<li><b>YouTube</b>: Für geteilte YouTube-Links wird der Videotitel über noembed.com abgerufen. Das Video selbst wird erst nach einem Klick über youtube-nocookie.com geladen.</li>
+<li><b>GIPHY</b>, nur wenn du die GIF-Suche benutzt; dabei wird dein Suchbegriff an GIPHY übermittelt.</li>
+</ul>
+
+<h2>Sicherheit</h2>
+<p>Die Verbindung ist immer verschlüsselt (HTTPS). Der Zugriff auf Daten ist in der Datenbank über Rollen und Rechte geregelt. Du kannst unter „Mein Profil“ eine Zwei-Faktor-Anmeldung mit einer Authenticator-App einrichten; für den Betreiber und bestimmte Rollen ist sie Pflicht.</p>
 
 <h2>Speicherdauer und Löschung</h2>
-<p>Deine Daten bleiben gespeichert, solange du Mitglied bist. Eigene Beiträge kannst du jederzeit selbst löschen. Möchtest du dein Konto samt Daten löschen lassen, schreib dem Betreiber. Du hast außerdem das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch sowie das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren.</p>
+<p>Deine Daten bleiben gespeichert, solange du Mitglied bist. Eigene Beiträge kannst du jederzeit selbst löschen. Dein Konto kannst du unter „Mein Profil“ jederzeit selbst löschen. Dabei werden alle deine Daten endgültig entfernt: Anmeldung, Profil, Einstellungen, alle deine Beiträge in Chat und Forum, Direkt- und Gruppennachrichten, Termine, Mitspieler-Gesuche sowie deine Reaktionen, Stimmen und Zusagen. Für die Verwaltung bleibt nur ein Hinweis mit deinem Gamertag, dass das Konto gelöscht wurde. Bilder und Sprachnachrichten, die zu keinem Beitrag mehr gehören, werden automatisch gelöscht.</p>
+
+<h2>Deine Rechte</h2>
+<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren.</p>
 
 <h2>Cookies und lokaler Speicher</h2>
-<p>Squad Hub speichert im Browser nur, was für die Anmeldung und Bedienung nötig ist (z. B. dass du angemeldet bist, dein gewähltes Design und den zuletzt geöffneten Kanal). Es gibt keine Werbe- oder Analyse-Cookies.</p>
+<p>Squad Hub speichert im Browser nur, was für die Anmeldung und Bedienung nötig ist (z. B. dass du angemeldet bist, dein gewähltes Design, den zuletzt geöffneten Kanal, Erinnerungen und Push-Einstellungen). Es gibt keine Werbe- oder Analyse-Cookies.</p>
 </main>
 </body>
 </html>

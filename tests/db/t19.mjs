@@ -1,0 +1,21 @@
+import {mk} from './load.mjs';
+const db=await mk();
+const O='11111111-1111-1111-1111-111111111111',ME='44444444-4444-4444-4444-444444444444',B='55555555-5555-5555-5555-555555555555';
+async function as(uid,sql){await db.exec(`reset role; select set_config('test.uid','${uid}',false); set role authenticated;`);try{return JSON.stringify((await db.query(sql)).rows).slice(0,120)}catch(e){return 'ERR '+e.message.slice(0,90)}finally{await db.exec('reset role')}}
+const ins=(p,d)=>`insert into docs(path,data) values('${p}','${JSON.stringify(d).replace(/'/g,"''")}') on conflict (path) do update set data=excluded.data`;
+await db.exec('create table if not exists public.push_subs(uid uuid); create table if not exists public.cal_tokens(uid uuid);');await db.query(`insert into auth.users values('${ME}'),('${B}'),('${O}')`);
+await as(O,'select claim_owner()');
+for(const u of [ME,B]) await db.query(ins('assign/'+u,{role:'member'}));
+await db.query(ins('profiles/'+ME,{tag:'Me'}));await db.query(ins('profiles/'+B,{tag:'B'}));
+await db.query(ins('chat/c1',{text:'x',by:ME,ch:'allgemein',t:1}));
+await db.query(ins('chat/c2',{text:'y',by:B,ch:'allgemein',t:2,re:{'👍':[ME,B],'😂':[ME]},poll:{q:'?'},votes:{[ME]:0,[B]:1}}));
+await db.query(ins('threads/t1',{title:'mein',by:ME}));await db.query(ins('threads/t1/replies/r1',{body:'b-antwort',by:B}));
+await db.query(ins('threads/t2',{title:'fremd',by:B}));await db.query(ins('threads/t2/replies/r2',{body:'meine',by:ME}));
+await db.query(ins(`inbox/${B}/m/d1`,{from:ME,to:B,text:'hi'}));await db.query(ins(`inbox/${ME}/m/d1`,{from:ME,to:B,text:'hi'}));
+await db.query(ins('groups/g1',{members:[ME,B]}));await db.query(ins('groups/g1/m/x',{by:ME,text:'g'}));
+await db.query(ins('events/e1',{by:B,rsvp:{[ME]:'yes'},rs:{'2026-12-20':{[ME]:'yes',[B]:'no'}}}));
+await db.query(ins('lfg/l1',{by:B,joined:[ME,B]}));
+console.log('Löschen:',await as(ME,"select delete_my_account('me')"));
+const r=(await db.query(`select path,data from docs order by path`)).rows;
+for(const x of r)console.log(x.path,JSON.stringify(x.data).slice(0,110));
+const r2=(await db.query("select data from docs where path in ('chat/c2','events/e1')")).rows;console.log(JSON.stringify(r2));
