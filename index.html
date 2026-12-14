@@ -860,7 +860,7 @@ const nameOf=id=>rawProfiles[id]?.tag||(deletedMap[id]?'Gelöschtes Mitglied ('+
 const colorOf=id=>rawProfiles[id]?.color||'#6b8583';
 const isAway=p=>!!p&&(p.awayEnd?p.awayEnd>Date.now():p.awayUntil?p.awayUntil>=dk(new Date()):!!p.away);
 const awayTxt=p=>isAway(p)?`Abwesend${p.awayEnd?' bis '+whenUntil(p.awayEnd):p.awayUntil?' bis '+new Date(p.awayUntil+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}):''}${p.away?' – '+p.away:''}`:'';
-const av=(id,big)=>{const p=rawProfiles[id],c=`av${big?' big':''}`;return `<span data-prof="${esc(id)}" class="avw${isAway(p)?' away':online.has(id)&&!(id===me&&myStatus()==='invisible')?(busySet.has(id)?' on busy':' on'):''}"${isAway(p)?` title="${esc(awayTxt(p))}"`:''}>${p?.avatar?`<img class="${c}" src="${esc(blobUrl(p.avatar))}" alt="">`:`<span class="${c}" style="background:${esc(colorOf(id))}">${esc(nameOf(id).slice(0,1).toUpperCase())}</span>`}</span>`};
+const av=(id,big)=>{const p=rawProfiles[id],c=`av${big?' big':''}`;return `<span data-prof="${esc(id)}" class="avw${isAway(p)?' away':(id===me&&myStatus()==='invisible')||invOn(id)?' on inv':online.has(id)?(busySet.has(id)?' on busy':' on'):''}"${isAway(p)?` title="${esc(awayTxt(p))}"`:''}>${p?.avatar?`<img class="${c}" src="${esc(blobUrl(p.avatar))}" alt="">`:`<span class="${c}" style="background:${esc(colorOf(id))}">${esc(nameOf(id).slice(0,1).toUpperCase())}</span>`}</span>`};
 const badge=id=>badge0(id)+(isBday(id)?' <span class="cake" title="Hat heute Geburtstag">🎂</span>':'');
 const badge0=id=>{if(deletedMap[id]&&!rawProfiles[id])return '';if(adminIds.has(id)&&!assigns[id])return '<span class="rb" style="background:#163a7a">Admin</span>';const r=roleOf(id);return r?`<span class="rb" style="background:${esc(r.color)}">${esc(r.name)}</span>`:''};
 const pic=aid=>aid?`<img class="pic" src="${esc(blobUrl(aid))}" alt="Geteiltes Bild" loading="lazy" data-zoom>`:'';
@@ -1593,7 +1593,7 @@ const toInfo=id=>timedOut(id)?`<div class="away">⏳ Timeout bis ${esc(whenUntil
 const rmBtn=id=>can('remove_members')&&id!==me&&!adminIds.has(id)&&outr(id)?`<button type="button" class="del" data-rm="${esc(id)}" style="justify-self:start">Mitglied entfernen</button>`:'';
 function card(id,p){
   const games=(p.games||'').split(',').map(s=>s.trim()).filter(Boolean);
-  return `<div class="card pcard"><div class="row">${av(id,true)}<div><h3 class="nml" data-prof="${esc(id)}">${esc(p.tag)}</h3>${badge(id)}${warnBadge(id)}${p.name?`<div class="meta">${esc(p.name)}</div>`:''}${lastTxt(id)?`<div class="lastseen">${esc(lastTxt(id))}</div>`:''}</div></div>
+  return `<div class="card pcard"><div class="row">${av(id,true)}<div><h3 class="nml" data-prof="${esc(id)}">${esc(p.tag)}</h3>${badge(id)}${warnBadge(id)}${p.name?`<div class="meta">${esc(p.name)}</div>`:''}${invTxt(id)?`<div class="lastseen">${esc(invTxt(id))}</div>`:''}${lastTxt(id)?`<div class="lastseen">${esc(lastTxt(id))}</div>`:''}</div></div>
   ${isAway(p)?`<div class="away">${esc(awayTxt(p))}</div>`:p.playing?`<div class="playing">Spielt gerade: ${esc(p.playing)}</div>`:''}${toInfo(id)}
   ${games.length?`<div class="chips">${games.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>`:''}
   ${(p.plats||[]).length?`<div class="meta">${esc(p.plats.join(' · '))}</div>`:''}
@@ -1603,7 +1603,7 @@ function card(id,p){
 }
 function renderMembers(){
   const list=Object.entries(profiles).sort((a,b)=>(a[1].tag||'').localeCompare(b[1].tag||''));
-  const on=list.filter(([id])=>online.has(id)),off=list.filter(([id])=>!online.has(id));
+  const isOn=id=>online.has(id)||invOn(id),on=list.filter(([id])=>isOn(id)),off=list.filter(([id])=>!isOn(id));
   $('#count').textContent=list.length?`${list.length} ${list.length===1?'Mitglied':'Mitglieder'} · ${on.length} online`:'';
   $('#members').innerHTML=list.length?(on.length?`<h3 class="subh">Online – ${on.length}</h3><div class="grid">${on.map(([i,p])=>card(i,p)).join('')}</div>`:'')+(off.length?`<h3 class="subh">Offline – ${off.length}</h3><div class="grid">${off.map(([i,p])=>card(i,p)).join('')}</div>`:''):'<p class="empty">Noch hat niemand ein Profil angelegt.</p>';
 }
@@ -2181,7 +2181,7 @@ function renderProfile(){
   let tc=threads.filter(t=>t.by===id).length;let ec=0;for(const e of events){const maps=e.repeat?Object.values(e.rs||{}):[e.rsvp||{}];for(const mp of maps)if(mp[id]==='yes')ec++}
   const bst=badgeCache[id]?.s;if(bst){mc=bst.msgs||0;rc=bst.react||0;tc=bst.threads||0;ec=bst.events||0}if(!badgeCache[id])loadBadges(id);
   const myGr=gameRoles.filter(g=>(p.groles||[]).includes(g.id));
-  const st=isAway(p)?`<span class="away">${esc(awayTxt(p))}</span>`:online.has(id)&&!(id===me&&myStatus()==='invisible')?(busySet.has(id)?'<span class="playing" style="color:#e5484d">⛔ Beschäftigt</span>':'<span class="playing">● Online</span>'):`<span class="meta">Offline${lastTxt(id)?' · '+esc(lastTxt(id)):''}</span>`;
+  const st=isAway(p)?`<span class="away">${esc(awayTxt(p))}</span>`:invTxt(id)?`<span class="meta">${esc(invTxt(id))}</span>`:online.has(id)?(busySet.has(id)?'<span class="playing" style="color:#e5484d">⛔ Beschäftigt</span>':'<span class="playing">● Online</span>'):`<span class="meta">Offline${lastTxt(id)?' · '+esc(lastTxt(id)):''}</span>`;
   $('#profView').innerHTML=`<div class="card pview"><div class="row">${av(id,true)}<div style="min-width:0"><h2 style="font-size:22px;margin:0">${esc(p.tag)}</h2><div>${badge(id)} ${st}</div>${p.name?`<div class="meta">${esc(p.name)}</div>`:''}${myGr.length?`<div class="groles" style="margin-top:4px">${myGr.map(grChip).join('')}</div>`:''}${badgesHTML(id)}</div></div>
     ${p.playing&&!isAway(p)?`<div class="playing">Spielt gerade: ${esc(p.playing)}</div>`:''}
     ${p.bio?`<div class="body">${esc(p.bio)}</div>`:''}
@@ -2390,7 +2390,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-stmenu]')){const m=$('#stMenu');if(m){const o=m.hidden;closeMenus();m.hidden=!o}return}
   const b=e.target.closest('[data-st]');if(b){prefs={...prefs,status:b.dataset.st};savePrefs();applyStatus();renderWho();$('#stMenu')?.setAttribute('hidden','');return}
   if(!e.target.closest('#stMenu'))$('#stMenu')?.setAttribute('hidden','')});
-function applyStatus(){const st=myStatus();try{room?.presence({st,typing:st==='invisible'?'':undefined})}catch(_){}
+function applyStatus(){const st=myStatus();setTimeout(()=>writeSeen(),0);try{room?.presence({st,typing:st==='invisible'?'':undefined})}catch(_){}
   if(st==='busy')busySet.add(me);else busySet.delete(me);renderWho();renderMembers()}
 let actx=null;
 function beep(vol){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,g=actx.createGain();g.connect(actx.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.01,vol)*0.4,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
@@ -2406,14 +2406,17 @@ $('#sndOn').addEventListener('change',saveSnd);$('#sndVol').addEventListener('ch
 $('#sndTest').addEventListener('click',()=>beep(+$('#sndVol').value));
 
 /* Zuletzt online */
+const invOn=id=>isAdmin&&!viewAs&&id!==me&&!online.has(id)&&!!lastSeen[id]?.inv&&Date.now()-(lastSeen[id].t||0)<150e3;
+const invTxt=id=>id===me&&myStatus()==='invisible'?'⚫ Unsichtbar – andere sehen dich offline':invOn(id)?'⚫ unsichtbar online – nur du siehst das':'';
+setInterval(()=>{if(isAdmin&&!viewAs){renderMembers();renderProfile()}},60e3);
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<2)return 'gerade eben';if(m<60)return `vor ${m} Min.`;const h=Math.round(m/60);if(h<24)return `vor ${h} Std.`;const d=Math.round(h/24);return d<30?`vor ${d} ${d===1?'Tag':'Tagen'}`:'vor über einem Monat'};
-const lastTxt=id=>{if(id===me||online.has(id))return '';const l=lastSeen[id],own=isAdmin&&!viewAs;if(!l?.t)return '';if(!own&&(prefs.hideLast||l.hide))return '';return `Zuletzt online ${ago(l.t)}`};
+const lastTxt=id=>{if(id===me||online.has(id)||invOn(id))return '';const l=lastSeen[id],own=isAdmin&&!viewAs;if(!l?.t)return '';if(!own&&(prefs.hideLast||l.hide))return '';return `Zuletzt online ${ago(l.t)}`};
 let seenT=0;
-function writeSeen(force){if(!db||!me||viewAs)return;const hide=!!prefs.hideLast||myStatus()==='invisible',prev=lastSeen[me]||{};
-  if(!force&&Date.now()-seenT<5*60e3&&!!prev.hide===hide)return;seenT=Date.now();const v=hide?{t:seenT,hide:true}:{t:seenT};lastSeen[me]=v;db.doc('seen/'+me).set(v).catch(()=>{})}
+function writeSeen(force,leaving){if(!db||!me||viewAs)return;const inv=myStatus()==='invisible'&&!leaving,hide=!!prefs.hideLast||myStatus()==='invisible',prev=lastSeen[me]||{};
+  if(!force&&Date.now()-seenT<(inv?55e3:5*60e3)&&!!prev.hide===hide&&!!prev.inv===inv)return;seenT=Date.now();const v={t:seenT,...(hide?{hide:true}:{}),...(inv?{inv:true}:{})};lastSeen[me]=v;db.doc('seen/'+me).set(v).catch(()=>{})}
 setInterval(()=>writeSeen(),60e3);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)writeSeen(true)});
-addEventListener('pagehide',()=>writeSeen(true));
+addEventListener('pagehide',()=>writeSeen(true,true));
 
 /* Kalender-Abo */
 let calTok='';
@@ -3056,6 +3059,7 @@ form.send[hidden],#dmForm[hidden],#replyForm[hidden]{display:none!important}
 .stdot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--on)}
 .stdot.busy{background:#e5484d}.stdot.invisible{background:#8a94a6}
 .avw.busy::after{background:#e5484d!important}
+.avw.inv::after{background:#8a94a6!important}
 #who .mmenu{bottom:calc(100% + 6px);left:0;right:0;min-width:0;color:var(--ink)}
 #stMenu button{display:block;width:100%;text-align:start;white-space:normal;padding:6px 8px;line-height:1.3}
 #who .whobtn{width:100%;justify-content:flex-start}
