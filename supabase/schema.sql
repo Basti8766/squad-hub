@@ -59,15 +59,16 @@ create or replace function private.is_member() returns boolean
 language sql stable security definer set search_path = public as $$
   select private.is_admin()
       or (not private.is_banned()
-          and exists (select 1 from public.docs where path = 'assign/' || auth.uid()::text))
+          and exists (select 1 from public.docs where path = 'assign/' || auth.uid()::text)
+          and not coalesce((select (data->>'on')::boolean from public.docs where path = 'config/maint'), false))
 $$;
 
 create or replace function private.sh_default_roles() returns jsonb
 language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}},
-    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true}}
+    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true}}
   ]}'::jsonb
 $$;
 
@@ -119,6 +120,19 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.docs where path = 'timeouts/' || auth.uid()::text
                  and coalesce((data->>'until')::numeric, 0) > extract(epoch from now()) * 1000)
     and not private.is_admin()
+$$;
+
+-- Automod: gesperrte Wörter und Link-Sperre für neue Mitglieder
+create or replace function private.automod_ok(txt text) returns boolean
+language sql stable security definer set search_path = public as $$
+  with c as (select coalesce((select data from public.docs where path = 'config/automod'), '{}'::jsonb) as d)
+  select private.is_admin() or private.has_perm('moderate') or coalesce(txt, '') = '' or (
+    not exists (select 1 from c, jsonb_array_elements_text(case when jsonb_typeof(c.d->'words') = 'array' then c.d->'words' else '[]'::jsonb end) w
+                where length(trim(w)) > 0 and position(lower(trim(w)) in lower(txt)) > 0)
+    and not (txt ~* '(https?://|www\.)'
+             and coalesce((select (d->>'linkDays')::int from c), 0) > 0
+             and coalesce((select created_at from public.docs where path = 'assign/' || auth.uid()::text), now())
+                 > now() - make_interval(days => coalesce((select (d->>'linkDays')::int from c), 0))))
 $$;
 
 -- Kanal-Einstellung lesen (archiviert, langsamer Modus)
@@ -188,6 +202,8 @@ begin
     when 'timeouts' then return true;
     when 'seen'     then return not coalesce((d->>'hide')::boolean, false) or s2 = u or private.is_admin();
     when 'deleted'  then return true;
+    when 'lfg'      then return private.has_perm('lfg');
+    when 'findtime' then return private.has_perm('events_view');
     when 'warns'    then return private.has_perm('warn') or d->>'target' = u;
     when 'modnotes' then return private.has_perm('modnotes');
     when 'scheduled' then return d->>'by' = u;
@@ -224,6 +240,7 @@ begin
     if n <> 4 or s3 <> 'm' then return false; end if;
     if op = 'insert' then
       return d->>'from' = u and private.has_perm('dm') and (s2 = u or d->>'to' = s2)
+         and (s2 = u or private.automod_ok(d->>'text'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
          and not private.timed_out();
@@ -252,6 +269,8 @@ begin
       when 'autoroles' then private.has_perm('manage_roles')
       when 'emojis'    then private.has_perm('emojis')
       when 'warncfg'   then private.has_perm('warn')
+      when 'automod'   then private.has_perm('warn')
+      when 'gameroles' then private.has_perm('manage_roles')
       else private.is_admin() end;
   end if;
 
@@ -307,8 +326,14 @@ begin
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
          and not private.timed_out() and not private.ch_archived(d->>'ch') and private.slow_ok(d->>'ch')
+         and private.automod_ok(d->>'text')
          and ((d->'menAll' is null and d->'menRoles' is null and coalesce(jsonb_array_length(case when jsonb_typeof(d->'men') = 'array' then d->'men' end), 0) <= 15)
-              or private.has_perm('mention_all'));
+              or private.has_perm('mention_all')
+              or (d->'menAll' is null and d->'menRoles' is null and jsonb_typeof(d->'menG') = 'array'
+                  and (select count(*) from jsonb_array_elements_text(case when jsonb_typeof(d->'men') = 'array' then d->'men' else '[]'::jsonb end) m
+                       where not exists (select 1 from public.docs pr where pr.path = 'profiles/' || m
+                                           and jsonb_typeof(pr.data->'groles') = 'array'
+                                           and pr.data->'groles' ?| array(select jsonb_array_elements_text(d->'menG')))) <= 15));
     elsif op = 'delete' then
       return d->>'by' = u or private.has_perm('moderate') or private.has_perm('reports');
     end if;
@@ -327,6 +352,7 @@ begin
     if n <> 4 or s3 <> 'm' then return false; end if;
     if op = 'insert' then
       return d->>'from' = u and private.has_perm('dm') and private.in_group(s2)
+         and private.automod_ok(d->>'text')
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
          and not private.timed_out();
@@ -350,6 +376,7 @@ begin
     if op = 'insert' then
       return d->>'by' = u
          and private.has_perm(case when n = 2 then 'forum_new' else 'forum_reply' end)
+         and private.automod_ok(concat_ws(' ', d->>'title', d->>'body', d->'poll'->>'q'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and not private.timed_out()
          and (n = 4 or (private.cat_visible(d->>'cat') and (d->'poll' is null or private.has_perm('polls'))))
@@ -358,6 +385,27 @@ begin
       return d->>'by' = u or private.has_perm('moderate') or private.has_perm('reports');
     end if;
     return private.has_perm('forum_read');
+  end if;
+
+  if s1 = 'lfg' then
+    if n <> 2 then return false; end if;
+    if op = 'insert' then
+      return d->>'by' = u and private.has_perm('lfg') and not private.timed_out()
+         and private.automod_ok(concat_ws(' ', d->>'game', d->>'text'));
+    elsif op = 'delete' then
+      return d->>'by' = u or private.has_perm('moderate');
+    end if;
+    return private.has_perm('lfg');
+  end if;
+
+  if s1 = 'findtime' then
+    if n <> 2 then return false; end if;
+    if op = 'insert' then
+      return d->>'by' = u and private.has_perm('events_create') and private.automod_ok(d->>'title');
+    elsif op = 'delete' then
+      return d->>'by' = u or private.has_perm('moderate');
+    end if;
+    return private.has_perm('events_view');
   end if;
 
   if s1 = 'events' then
@@ -416,6 +464,27 @@ begin
     if (coalesce(new.data->'seen', '{}'::jsonb) - u) is distinct from (coalesce(old.data->'seen', '{}'::jsonb) - u) then
       raise exception 'Nur der eigene Lesestand darf geändert werden';
     end if;
+    return new;
+  end if;
+  if s1 = 'lfg' and old.data->>'by' is distinct from u then
+    if (new.data - 'joined') is distinct from (old.data - 'joined') then raise exception 'Fremde Gesuche können nicht geändert werden'; end if;
+    if (select coalesce(jsonb_agg(x order by x), '[]'::jsonb) from jsonb_array_elements_text(coalesce(new.data->'joined', '[]'::jsonb)) x where x <> u)
+       is distinct from
+       (select coalesce(jsonb_agg(x order by x), '[]'::jsonb) from jsonb_array_elements_text(coalesce(old.data->'joined', '[]'::jsonb)) x where x <> u) then
+      raise exception 'Nur die eigene Teilnahme darf geändert werden';
+    end if;
+    if coalesce(new.data->'joined' ? u, false) and not coalesce(old.data->'joined' ? u, false) then
+      if jsonb_array_length(coalesce(old.data->'joined', '[]'::jsonb)) >= coalesce((old.data->>'slots')::int, 1) then raise exception 'Das Gesuch ist schon voll'; end if;
+      if coalesce((old.data->>'until')::numeric, 0) < extract(epoch from now()) * 1000 then raise exception 'Das Gesuch ist abgelaufen'; end if;
+    end if;
+    return new;
+  end if;
+  if s1 = 'findtime' and old.data->>'by' is distinct from u then
+    if (new.data - 'votes') is distinct from (old.data - 'votes') then raise exception 'Fremde Terminfindungen können nicht geändert werden'; end if;
+    if (coalesce(new.data->'votes', '{}'::jsonb) - u) is distinct from (coalesce(old.data->'votes', '{}'::jsonb) - u) then
+      raise exception 'Nur die eigene Stimme darf geändert werden';
+    end if;
+    if old.data->'closed' is not null then raise exception 'Die Terminfindung ist abgeschlossen'; end if;
     return new;
   end if;
   if s1 not in ('chat', 'threads', 'events') then return new; end if;
@@ -1101,3 +1170,64 @@ revoke execute on function public.delete_my_account(text) from public, anon;
 revoke execute on function public.resolve_deleted(text, boolean) from public, anon;
 grant execute on function public.delete_my_account(text) to authenticated;
 grant execute on function public.resolve_deleted(text, boolean) to authenticated;
+
+
+-- =====================================================================
+--  Automod-Treffer (automatische Verwarnung) und Abzeichen-Statistik
+-- =====================================================================
+create or replace function public.automod_hit(word text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare t text := auth.uid()::text; c jsonb; ms numeric := floor(extract(epoch from now()) * 1000);
+begin
+  if t is null or not private.is_member() or private.is_admin() or private.has_perm('moderate') then return false; end if;
+  c := coalesce(private.sh_doc('config/automod'), '{}'::jsonb);
+  if not coalesce((c->>'autoWarn')::boolean, false) then return false; end if;
+  if not exists (select 1 from jsonb_array_elements_text(case when jsonb_typeof(c->'words') = 'array' then c->'words' else '[]'::jsonb end) w
+                 where length(trim(w)) > 0 and position(lower(trim(w)) in lower(coalesce(word, ''))) > 0) then return false; end if;
+  if exists (select 1 from public.docs where parent = 'warns' and data->>'target' = t and data->>'by' = 'automod'
+             and coalesce((data->>'t')::numeric, 0) > ms - 600000) then return false; end if;
+  insert into public.docs (path, data) values ('warns/' || replace(gen_random_uuid()::text, '-', ''),
+    jsonb_build_object('target', t, 'by', 'automod', 'why', 'Automod: gesperrtes Wort verwendet', 't', ms));
+  return true;
+end $$;
+
+create or replace function public.badge_stats(target text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare r jsonb; pr jsonb; since timestamptz; rank int;
+begin
+  if auth.uid() is null or not private.is_member() then raise exception 'Keine Berechtigung'; end if;
+  if target <> auth.uid()::text and not private.has_perm('members_view') then raise exception 'Keine Berechtigung'; end if;
+  pr := private.sh_doc('profiles/' || target);
+  select least(coalesce((select created_at from public.docs where path = 'assign/' || target), now()),
+               coalesce((select created_at from public.docs where path = 'profiles/' || target), now())) into since;
+  select count(*) + 1 into rank from public.docs where parent = 'profiles'
+     and created_at < coalesce((select created_at from public.docs where path = 'profiles/' || target), now());
+  select jsonb_build_object(
+    'msgs',   count(*) filter (where data->>'sys' is null),
+    'voice',  count(*) filter (where data->>'audio' is not null),
+    'night',  count(*) filter (where data->>'sys' is null and extract(hour from to_timestamp((data->>'t')::numeric / 1000) at time zone 'Europe/Berlin') < 5),
+    'early',  count(*) filter (where data->>'sys' is null and extract(hour from to_timestamp((data->>'t')::numeric / 1000) at time zone 'Europe/Berlin') between 5 and 7),
+    'polls',  count(*) filter (where data->'poll' is not null),
+    'react',  coalesce(sum((select coalesce(sum(jsonb_array_length(v.value)), 0) from jsonb_each(case when jsonb_typeof(data->'re') = 'object' then data->'re' else '{}'::jsonb end) v where jsonb_typeof(v.value) = 'array')), 0)
+  ) into r from public.docs where parent = 'chat' and data->>'by' = target and (data->>'t') ~ '^[0-9.]+$';
+  r := r || jsonb_build_object(
+    'threads', (select count(*) from public.docs where parent = 'threads' and data->>'by' = target),
+    'tpolls',  (select count(*) from public.docs where parent = 'threads' and data->>'by' = target and data->'poll' is not null),
+    'replies', (select count(*) from public.docs where parent like 'threads/%/replies' and data->>'by' = target),
+    'events',  (select count(*) from public.docs where parent = 'events' and data->'rsvp'->>target = 'yes')
+             + (select count(*) from public.docs e, jsonb_each(case when jsonb_typeof(e.data->'rs') = 'object' then e.data->'rs' else '{}'::jsonb end) o
+                where e.parent = 'events' and o.value->>target = 'yes'),
+    'lfg',     (select count(*) from public.docs where parent = 'lfg' and coalesce(data->'joined' ? target, false)),
+    'org',     (select count(*) from public.docs where parent in ('events', 'findtime') and data->>'by' = target),
+    'days',    floor(extract(epoch from now() - since) / 86400),
+    'rank',    rank,
+    'complete', pr is not null and coalesce(pr->>'avatar', '') <> '' and coalesce(pr->>'bio', '') <> ''
+                and jsonb_typeof(pr->'lib') = 'array' and jsonb_array_length(pr->'lib') > 0
+                and jsonb_typeof(pr->'plats') = 'array' and jsonb_array_length(pr->'plats') > 0);
+  return r;
+end $$;
+
+revoke execute on function public.automod_hit(text) from public, anon;
+revoke execute on function public.badge_stats(text) from public, anon;
+grant execute on function public.automod_hit(text) to authenticated;
+grant execute on function public.badge_stats(text) to authenticated;
