@@ -956,6 +956,8 @@ begin
     m2 := m2 || jsonb_build_object(r.key, 'yes'); promoted := promoted || r.key; y := y + 1;
   end loop;
 end $$;
+alter function private.wl_apply(jsonb, jsonb, integer, numeric) set search_path = '';
+revoke execute on function private.wl_apply(jsonb, jsonb, integer, numeric) from public;
 
 create or replace function private.events_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
