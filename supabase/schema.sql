@@ -56,17 +56,21 @@ $$;
 
 -- Mitglied = Admin, oder freigeschaltet (hat eine Rollen-Zuweisung) und nicht gesperrt
 create or replace function private.is_member() returns boolean
-language sql stable security definer set search_path = public as $$
-  select private.is_admin()
-      or (not private.is_banned()
-          and exists (select 1 from public.docs where path = 'assign/' || auth.uid()::text)
-          and not coalesce((select (data->>'on')::boolean from public.docs where path = 'config/maint'), false))
-$$;
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if private.is_admin() then return true; end if;
+  if private.is_banned() or not exists (select 1 from public.docs where path = 'assign/' || auth.uid()::text) then return false; end if;
+  -- Wartungsmodus: nur wer das Recht „Zugang im Wartungsmodus“ hat
+  if coalesce((select (data->>'on')::boolean from public.docs where path = 'config/maint'), false) then
+    return coalesce((private.my_role()->'perms'->>'maint_access')::boolean, false);
+  end if;
+  return true;
+end $$;
 
 create or replace function private.sh_default_roles() returns jsonb
 language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true}},
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
     {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}}
   ]}'::jsonb
