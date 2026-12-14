@@ -723,7 +723,8 @@ details.rcard>summary .meta{font-weight:400}
       <div class="bar"><input id="grName" maxlength="24" placeholder="z. B. Apex" aria-label="Name der Spiele-Rolle" style="flex:1 1 160px;width:auto"><input type="color" id="grColor" value="#7c5cff" aria-label="Farbe" style="width:48px;padding:2px"><button type="button" id="grAdd">Hinzufügen</button></div></div>
     </div>
     <div id="secRoles" data-tab="rollen">
-      <div class="fhead"><h3>Rollen &amp; Rechte</h3><button type="button" id="addRole">Neue Rolle</button></div>
+      <div class="fhead"><h3>Rollen &amp; Rechte <span class="tip" tabindex="0" title="Oben steht die höchste Rolle. Man kann nur Leute mit niedrigerer Rolle entfernen, verwarnen, timeouten, ihre Beiträge bearbeiten oder löschen – und nur Rollen unterhalb der eigenen vergeben oder bearbeiten. Der Owner steht über allen." aria-label="Rangordnung">?</span></h3><button type="button" id="addRole">Neue Rolle</button></div>
+      <p class="meta" style="margin:0 0 8px">Reihenfolge = Rangordnung: oben die höchste Rolle.</p>
       <div class="roles" id="roles"></div>
       <div class="bar" style="margin-top:12px">
         <label for="defRole"><b>Standardrolle</b></label>
@@ -812,7 +813,7 @@ const ADMIN_PERMS=['reports','manage_rules','announce','manage_channels','assign
 const ALL=Object.fromEntries(PERMS.map(p=>[p[0],true]));
 const BASIC={chat_read:true,forum_read:true,events_view:true,members_view:true};
 const MEMBER={...BASIC,chat_write:true,polls:true,dm:true,react:true,upload_images:true,forum_new:true,forum_reply:true,events_create:true,lfg:true,games_view:true,stats_view:true,bookmarks:true,rules_view:true};
-const DEFAULT_CFG={def:'member',roles:[{id:'guest',name:'Gast',color:'#6b8583',perms:BASIC},{id:'member',name:'Mitglied',color:'#2e9cff',perms:MEMBER},{id:'mod',name:'Moderator',color:'#19b36b',perms:ALL}]};
+const DEFAULT_CFG={def:'member',roles:[{id:'mod',name:'Moderator',color:'#19b36b',perms:ALL},{id:'member',name:'Mitglied',color:'#2e9cff',perms:MEMBER},{id:'guest',name:'Gast',color:'#6b8583',perms:BASIC}]};
 const DEFAULT_CH=[{id:'allgemein',name:'allgemein',roles:[]}];
 
 let db=null,user=null,assets=null,room=null,me=null,isOwner=false,isAdmin=false,adminIds=new Set(),session=null,gMode='login',gMsg='';
@@ -841,6 +842,10 @@ const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDa
 const roleOf=id=>{const rid=assigns[id]?.role||cfg.def;return cfg.roles.find(r=>r.id===rid)||null};
 const WRITE_P=new Set(['chat_write','forum_new','forum_reply','dm','polls','events_create','upload_images','voice']);
 const timedOut=id=>{const t=timeouts[id];return !!t&&(t.until||0)>Date.now()&&!adminIds.has(id)};
+const roleRank=rid=>{const i=cfg.roles.findIndex(r=>r.id===rid);return i<0?999:i};
+const userRank=id=>adminIds.has(id)?-1:roleRank(roleOf(id)?.id);
+const myRank=()=>isAdmin?-1:userRank(me);
+const outr=id=>isAdmin||(!!id&&myRank()<userRank(id));
 let viewAs=null,pTarget=null,authUser=null,deletedMap={},delShowDone=false;
 const vAdmin=()=>viewAs?adminIds.has(viewAs):isAdmin;
 const can=p=>{if(viewAs){const u=viewAs;return adminIds.has(u)||(!banned[u]&&!!roleOf(u)?.perms?.[p]&&!(WRITE_P.has(p)&&timedOut(u)))}return isAdmin||(!!me&&!banned[me]&&!!roleOf(me)?.perms?.[p]&&!(WRITE_P.has(p)&&timedOut(me)))};
@@ -1142,8 +1147,8 @@ function acts(path,o,{pin,edit,reply,rep,nodel,fwd,bm,thread}={}){
   const pn=pin&&can('pin')?`<button type="button" class="del" data-pin>${o.pinned?'lösen':'anpinnen'}</button>`:'';
   const rp=reply&&can('chat_write')?`<button type="button" class="del" data-reply>antworten</button>`:'';
   const rpt=rep&&!mine&&me?`<button type="button" class="del" data-report>melden</button>`:'';
-  const ed=edit&&(mine||can('edit_others'))?`<button type="button" class="del" data-edit>bearbeiten</button>`:'';
-  const dl=!nodel&&(mine||can('moderate'))?`<button type="button" class="del" data-del data-owner="${esc(o.by)}">löschen</button>`:'';
+  const ed=edit&&(mine||(can('edit_others')&&outr(o.by)))?`<button type="button" class="del" data-edit>bearbeiten</button>`:'';
+  const dl=!nodel&&(mine||(can('moderate')&&outr(o.by)))?`<button type="button" class="del" data-del data-owner="${esc(o.by)}">löschen</button>`:'';
   const fw=(fwd&&can('dm')?`<button type="button" class="del" data-fwd>weiterleiten</button>`:'')+(path.startsWith('chat/')?`<button type="button" class="del" data-copylink>🔗 Link kopieren</button>`:'');
   const bk=bm&&me&&can('bookmarks')?`<button type="button" class="del" data-bm>${isBm(path)?'🔖 gemerkt':'merken'}</button>`:'';
   const tb=thread&&can('chat_read')?`<button type="button" class="del" data-thstart>💬 Im Thread antworten</button>`:'';
@@ -1584,9 +1589,9 @@ $('#evForm').addEventListener('submit',async e=>{e.preventDefault();if(!need())r
     $('#evForm').reset();$('#evTime').value='20:00';$('#evForm').hidden=true;selDay=dk(new Date(start));calMonth=new Date(new Date(start).getFullYear(),new Date(start).getMonth(),1);renderCal()}catch(err){fail(err)}});
 
 /* ---------- Mitglieder ---------- */
-const toBtn=id=>can('timeout')&&id!==me&&!adminIds.has(id)?(timedOut(id)?`<button type="button" class="del" data-tooff="${esc(id)}">Timeout aufheben</button>`:`<button type="button" class="del" data-to="${esc(id)}">Timeout</button>`):'';
+const toBtn=id=>can('timeout')&&id!==me&&!adminIds.has(id)&&outr(id)?(timedOut(id)?`<button type="button" class="del" data-tooff="${esc(id)}">Timeout aufheben</button>`:`<button type="button" class="del" data-to="${esc(id)}">Timeout</button>`):'';
 const toInfo=id=>timedOut(id)?`<div class="away">⏳ Timeout bis ${esc(whenUntil(timeouts[id].until))}${timeouts[id].why?' – '+esc(timeouts[id].why):''}</div>`:'';
-const rmBtn=id=>can('remove_members')&&id!==me&&!adminIds.has(id)?`<button type="button" class="del" data-rm="${esc(id)}" style="justify-self:start">Mitglied entfernen</button>`:'';
+const rmBtn=id=>can('remove_members')&&id!==me&&!adminIds.has(id)&&outr(id)?`<button type="button" class="del" data-rm="${esc(id)}" style="justify-self:start">Mitglied entfernen</button>`:'';
 function card(id,p){
   const games=(p.games||'').split(',').map(s=>s.trim()).filter(Boolean);
   return `<div class="card pcard"><div class="row">${av(id,true)}<div><h3 class="nml" data-prof="${esc(id)}">${esc(p.tag)}</h3>${badge(id)}${warnBadge(id)}${p.name?`<div class="meta">${esc(p.name)}</div>`:''}${lastTxt(id)?`<div class="lastseen">${esc(lastTxt(id))}</div>`:''}</div></div>
@@ -1845,12 +1850,15 @@ function renderAdmin(){
       <div class="bar"><button type="button" class="ghost" data-allp="1" style="min-height:36px">Alle Rechte geben</button><button type="button" class="ghost" data-allp="0" style="min-height:36px">Alle entfernen</button></div>
       <div class="pgroups">${PGROUPS.map(([g,keys])=>`<div class="perms"><h4>${g}</h4>${keys.map(k=>`<label><input type="checkbox" data-p="${k}"${r.perms?.[k]?' checked':''}>${esc(PNAME[k])}</label>`).join('')}</div>`).join('')}</div>
       </div></details>`}).join('');
-    renderDef();
+    renderDef();lockRoles();
   }
   if(can('manage_channels')){renderChEdit();renderCatEdit()}
   renderAssign();renderBanned();renderLog();
 }
-function renderDef(){$('#defRole').innerHTML=draft.roles.map(r=>`<option value="${esc(r.id)}"${r.id===draft.def?' selected':''}>${esc(r.name||'Ohne Namen')}</option>`).join('')}
+function renderDef(){$('#defRole').innerHTML=draft.roles.map((r,i)=>`<option value="${esc(r.id)}"${r.id===draft.def?' selected':''}${!isAdmin&&i<=myRank()?' disabled':''}>${esc(r.name||'Ohne Namen')}</option>`).join('')}
+function lockRoles(){if(isAdmin)return;const mr=myRank();document.querySelectorAll('#roles [data-r]').forEach((el,i)=>{if(i>mr)return;el.classList.add('locked');
+  el.querySelectorAll('input,select,textarea,button').forEach(x=>x.disabled=true);const sm=el.querySelector('summary');if(sm&&!sm.querySelector('.lockn'))sm.insertAdjacentHTML('beforeend','<span class="meta lockn">🔒 nur ansehen</span>')});
+  document.querySelectorAll('#roles [data-r]').forEach((el,i)=>{if(i===mr+1)el.querySelector('[data-rmv="-1"]')?.setAttribute('disabled','')})}
 const dirty=()=>{draftDirty=true;$('#aSaved').textContent='Ungespeicherte Änderungen'};
 $('#roles').addEventListener('input',e=>{const c=e.target.closest('[data-r]');if(!c)return;const r=draft.roles.find(x=>x.id===c.dataset.r);if(!r)return;
   if(e.target.dataset.f==='name'){r.name=e.target.value;renderDef()}
@@ -1859,14 +1867,14 @@ $('#roles').addEventListener('input',e=>{const c=e.target.closest('[data-r]');if
   const sm=c.querySelector('summary');if(sm){sm.querySelector('.rb').textContent=r.name||'Ohne Namen';sm.querySelector('.rb').style.background=r.color;sm.querySelector('.meta').textContent=`${PERMS.filter(([k])=>r.perms?.[k]).length} von ${PERMS.length} Rechten${r.id===draft.def?' · Standard':''}`}
   dirty()});
 $('#roles').addEventListener('toggle',e=>{const d=e.target.closest?.('details[data-r]');if(d)d.open?openRoles.add(d.dataset.r):openRoles.delete(d.dataset.r)},true);
-$('#roles').addEventListener('click',e=>{const mvb=e.target.closest('[data-rmv]');if(mvb){e.preventDefault();const i=draft.roles.findIndex(x=>x.id===mvb.closest('[data-r]').dataset.r),j=i+(+mvb.dataset.rmv);if(i<0||j<0||j>=draft.roles.length)return;[draft.roles[i],draft.roles[j]]=[draft.roles[j],draft.roles[i]];dirty();document.activeElement?.blur();renderAdmin();flashMoved('#roles','[data-r]',draft.roles[j].id,mvb.dataset.rmv,'data-rmv');return}
+$('#roles').addEventListener('click',e=>{const mvb=e.target.closest('[data-rmv]');if(mvb){e.preventDefault();const i=draft.roles.findIndex(x=>x.id===mvb.closest('[data-r]').dataset.r),j=i+(+mvb.dataset.rmv);if(i<0||j<0||j>=draft.roles.length)return;if(!isAdmin&&(i<=myRank()||j<=myRank()))return;[draft.roles[i],draft.roles[j]]=[draft.roles[j],draft.roles[i]];dirty();document.activeElement?.blur();renderAdmin();flashMoved('#roles','[data-r]',draft.roles[j].id,mvb.dataset.rmv,'data-rmv');return}
   const sw=e.target.closest('[data-sw]');if(sw){const c=sw.closest('[data-r]'),r=draft.roles.find(x=>x.id===c.dataset.r);if(!r)return;r.color=sw.dataset.sw;c.querySelector('[data-f=color]').value=r.color;c.style.setProperty('--c',r.color);c.querySelector('summary .rb').style.background=r.color;dirty();return}
   const a=e.target.closest('[data-allp]');if(a){const c=a.closest('[data-r]'),r=draft.roles.find(x=>x.id===c.dataset.r);if(!r)return;const on=a.dataset.allp==='1';r.perms=Object.fromEntries(PERMS.map(([k])=>[k,on]));for(const i of c.querySelectorAll('[data-p]'))i.checked=on;c.querySelector('summary .meta').textContent=`${on?PERMS.length:0} von ${PERMS.length} Rechten${r.id===draft.def?' · Standard':''}`;dirty();return}
   const b=e.target.closest('[data-rdel]');if(!b)return;const id=b.closest('[data-r]').dataset.r;
   if(id===draft.def){$('#aSaved').textContent='Die Standardrolle kann nicht entfernt werden.';return}
   if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sicher?';setTimeout(()=>{b.dataset.armed='';b.textContent='Entfernen'},3000);return}
   draft.roles=draft.roles.filter(r=>r.id!==id);draftDirty=true;document.activeElement?.blur();renderAdmin();dirty()});
-dragSort('#roles','[data-r]','r',()=>draft.roles,id=>{dirty();renderAdmin();flashMoved('#roles','[data-r]',id,'','x')});
+dragSort('#roles','[data-r]','r',()=>draft.roles,id=>{if(!isAdmin){const mr=myRank(),saved=cfg.roles.slice(0,mr+1).map(r=>r.id);if(draft.roles.slice(0,mr+1).map(r=>r.id).join()!==saved.join()){draft.roles=[...saved.map(x=>draft.roles.find(r=>r.id===x)),...draft.roles.filter(r=>!saved.includes(r.id))];status('Rollen auf oder über deiner Stufe kannst du nicht verschieben.');setTimeout(()=>status(''),3000)}}dirty();renderAdmin();flashMoved('#roles','[data-r]',id,'','x')});
 $('#addRole').addEventListener('click',()=>{const nid=newId();openRoles.add(nid);draft.roles.push({id:nid,name:'Neue Rolle',color:COLORS[draft.roles.length%COLORS.length],perms:{...BASIC}});draftDirty=true;document.activeElement?.blur();renderAdmin();dirty();const ins=$('#roles').querySelectorAll('[data-f=name]');ins[ins.length-1]?.select()});
 $('#defRole').addEventListener('change',e=>{draft.def=e.target.value;dirty()});
 $('#saveRoles').addEventListener('click',async()=>{
@@ -1934,7 +1942,7 @@ function renderAssign(){
   const ids=[...new Set([...Object.keys(rawProfiles),...picked])].filter(id=>!banned[id]&&!adminIds.has(id));
   renderMemF();
   const list=ids.filter(id=>memF!=='wartend'||!assigns[id]).map(id=>[id,nameOf(id)]).sort((a,b)=>(!!assigns[a[0]]-!!assigns[b[0]])||a[1].localeCompare(b[1]));
-  $('#assign').innerHTML=list.length?list.map(([id,n])=>`<div class="card arow">${av(id)}<b>${esc(n)}${id===me?' (du)':''}${assigns[id]?'':' <span class="pend">· wartet auf Freischaltung</span>'}</b>${adminIds.has(id)?'<span class="meta" style="margin-left:auto">👑 Owner – Rolle nicht änderbar</span>':`<select data-a="${esc(id)}"${id===me&&!isAdmin?' disabled title="Die eigene Rolle kann nur der Besitzer ändern"':''} aria-label="Rolle von ${esc(n)}"><option value="">Nicht freigeschaltet</option>${cfg.roles.map(r=>`<option value="${esc(r.id)}"${assigns[id]?.role===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`}${rmBtn(id)}</div>`).join(''):'<p class="empty">Noch keine Profile.</p>';
+  $('#assign').innerHTML=list.length?list.map(([id,n])=>`<div class="card arow">${av(id)}<b>${esc(n)}${id===me?' (du)':''}${assigns[id]?'':' <span class="pend">· wartet auf Freischaltung</span>'}</b>${adminIds.has(id)?'<span class="meta" style="margin-left:auto">👑 Owner – Rolle nicht änderbar</span>':`<select data-a="${esc(id)}"${id===me&&!isAdmin?' disabled title="Die eigene Rolle kann nur der Besitzer ändern"':!outr(id)?' disabled title="Gleiche oder höhere Rolle – nicht änderbar"':''} aria-label="Rolle von ${esc(n)}"><option value="">Nicht freigeschaltet</option>${cfg.roles.map((r,i)=>`<option value="${esc(r.id)}"${assigns[id]?.role===r.id?' selected':''}${!isAdmin&&i<=myRank()?' disabled':''}>${esc(r.name)}</option>`).join('')}</select>`}${rmBtn(id)}</div>`).join(''):'<p class="empty">Noch keine Profile.</p>';
 }
 $('#assign').addEventListener('change',async e=>{const s=e.target.closest('[data-a]');if(!s||(s.dataset.a===me&&!isAdmin))return;const id=s.dataset.a,r=cfg.roles.find(x=>x.id===s.value),wasNew=!assigns[id];
   try{if(s.value){await db.doc('assign/'+id).set({role:s.value});
@@ -2404,7 +2412,7 @@ $('#calSubBtn').hidden=false;
 const wcLim=()=>Math.max(0,+(warnCfg.limit??3)||0),wcDays=()=>Math.max(0,+(warnCfg.days??90)||0);
 const activeWarns=id=>{const days=wcDays(),min=days?Date.now()-days*864e5:0;return warns.filter(w=>w.target===id&&(w.t||0)>=min).sort((a,b)=>b.t-a.t)};
 const warnBadge=id=>{if(!can('warn'))return '';const n=activeWarns(id).length;return n?` <span class="warnb" title="Aktive Verwarnungen">⚠️ ${n}</span>`:''};
-const warnBtn=id=>can('warn')&&id!==me&&!adminIds.has(id)?`<button type="button" class="del" data-warn="${esc(id)}">⚠️ Verwarnen</button>`:'';
+const warnBtn=id=>can('warn')&&id!==me&&!adminIds.has(id)&&outr(id)?`<button type="button" class="del" data-warn="${esc(id)}">⚠️ Verwarnen</button>`:'';
 const warnRows=(list,del)=>list.map(w=>`<div class="wrow"><span>⚠️ ${esc(w.why||'Ohne Grund')}<span class="meta" style="display:block">${esc(new Date(w.t).toLocaleDateString('de-DE'))}${can('warn')?' · von '+esc(nameOf(w.by)):''}</span></span>${del?`<button type="button" class="ghost sm" data-wdel="${esc(w.id)}" aria-label="Verwarnung entfernen">✕</button>`:''}</div>`).join('');
 function warnSection(id){if(!can('warn'))return '';const l=activeWarns(id);if(!l.length)return '';return `<div class="wlist"><div class="meta">Verwarnungen (${l.length}${wcLim()?' von '+wcLim()+' bis Timeout':''})</div>${warnRows(l,true)}</div>`}
 function renderMyWarns(){const el=$('#myWarns');if(!el)return;const l=activeWarns(me);el.hidden=!l.length;el.innerHTML=l.length?`<b>Deine Verwarnungen</b>${wcLim()?`<p class="meta" style="margin:0">Ab ${wcLim()} Verwarnungen gibt es automatisch einen Timeout.</p>`:''}<div class="wlist">${warnRows(l,false)}</div>`:''}
@@ -2426,7 +2434,7 @@ function renderWarnAdmin(){if(!can('warn'))return;const days=wcDays(),min=days?D
 $('#wShowOld').addEventListener('change',renderWarnAdmin);$('#wSearch').addEventListener('input',renderWarnAdmin);
 
 /* Mod-Notizen */
-function notesSection(id){if(!can('modnotes')||id===me||adminIds.has(id))return '';const l=modnotes.filter(n=>n.target===id).sort((a,b)=>b.t-a.t);
+function notesSection(id){if(!can('modnotes')||id===me||adminIds.has(id)||!outr(id))return '';const l=modnotes.filter(n=>n.target===id).sort((a,b)=>b.t-a.t);
   return `<div class="notes"><div class="meta">🔒 Mod-Notizen (nur für Moderation sichtbar)</div>${l.map(n=>`<div class="wrow"><span>${esc(n.text)}<span class="meta" style="display:block">${esc(nameOf(n.by))} · ${esc(new Date(n.t).toLocaleDateString('de-DE'))}</span></span><button type="button" class="ghost sm" data-ndel="${esc(n.id)}" aria-label="Notiz löschen">✕</button></div>`).join('')}<form data-nadd="${esc(id)}"><input maxlength="300" placeholder="Notiz hinzufügen …" aria-label="Mod-Notiz"><button class="sm">+</button></form></div>`}
 document.addEventListener('submit',async e=>{const f=e.target.closest('[data-nadd]');if(!f)return;e.preventDefault();const i=f.querySelector('input'),v=i.value.trim();if(!v||!can('modnotes'))return;try{await db.doc('modnotes/'+newId()).set({target:f.dataset.nadd,by:me,text:v,t:Date.now()});i.value=''}catch(err){fail(err)}});
 document.addEventListener('click',async e=>{const d=e.target.closest('[data-ndel]');if(!d||!can('modnotes'))return;if(!armed(d,'✕','Löschen?',3000))return;try{await db.doc('modnotes/'+d.dataset.ndel).delete();modnotes=modnotes.filter(n=>n.id!==d.dataset.ndel);renderAll()}catch(err){fail(err)}});
@@ -3038,6 +3046,8 @@ form.send[hidden],#dmForm[hidden],#replyForm[hidden]{display:none!important}
 .wrow span{flex:1;min-width:0}
 .warnb{font-size:12px;font-weight:700;color:#c99a00}
 .mv{display:inline-flex;gap:2px;margin-right:6px;align-items:center}
+.rcard.locked{opacity:.7}
+.lockn{margin-left:6px;font-weight:400}
 .grip{cursor:grab;color:var(--mute);font-size:16px;padding:0 4px;user-select:none}
 .grip:active{cursor:grabbing}
 @media(pointer:coarse){.grip{display:none}}

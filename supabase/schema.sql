@@ -66,9 +66,9 @@ $$;
 create or replace function private.sh_default_roles() returns jsonb
 language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
-    {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}},
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true}},
     {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true}}
+    {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}}
   ]}'::jsonb
 $$;
 
@@ -133,6 +133,25 @@ language sql stable security definer set search_path = public as $$
              and coalesce((select (d->>'linkDays')::int from c), 0) > 0
              and coalesce((select created_at from public.docs where path = 'assign/' || auth.uid()::text), now())
                  > now() - make_interval(days => coalesce((select (d->>'linkDays')::int from c), 0))))
+$$;
+
+-- Rangordnung: Reihenfolge der Rollen (oben = höher). Owner steht über allen.
+create or replace function private.role_rank(rid text) returns int
+language sql stable security definer set search_path = public as $$
+  select coalesce((select (o - 1)::int
+                     from jsonb_array_elements(coalesce(private.sh_doc('config/roles')->'roles', private.sh_default_roles()->'roles'))
+                          with ordinality t(r, o)
+                    where r->>'id' = rid limit 1), 999)
+$$;
+create or replace function private.user_rank(uid text) returns int
+language sql stable security definer set search_path = public as $$
+  select case when exists (select 1 from public.site_admins s where s.uid::text = $1) then -1
+    else private.role_rank(coalesce((select data->>'role' from public.docs where path = 'assign/' || $1),
+                                    coalesce(private.sh_doc('config/roles')->>'def', 'member'))) end
+$$;
+create or replace function private.outranks(target text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select private.is_admin() or (target is not null and private.user_rank(auth.uid()::text) < private.user_rank(target))
 $$;
 
 -- Kanal-Einstellung lesen (archiviert, langsamer Modus)
@@ -231,7 +250,7 @@ begin
   if s1 = 'profiles' then
     if n <> 2 then return false; end if;
     if op = 'delete' then return private.is_admin() or (s2 <> u and private.has_perm('remove_members')
-                                  and not exists (select 1 from public.site_admins where uid::text = s2)); end if;
+                                  and not exists (select 1 from public.site_admins where uid::text = s2) and private.outranks(s2)); end if;
     if private.is_banned() and not private.is_admin() then return false; end if;
     return s2 = u or private.is_admin();
   end if;
@@ -276,12 +295,13 @@ begin
 
   if s1 = 'assign' then
     return n = 2 and private.has_perm('assign_roles') and (s2 <> u or private.is_admin())
-       and (private.is_admin() or not exists (select 1 from public.site_admins where uid::text = s2));
+       and (private.is_admin() or (not exists (select 1 from public.site_admins where uid::text = s2)
+            and private.outranks(s2) and private.role_rank(d->>'role') > private.user_rank(u)));
   end if;
 
   if s1 = 'banned' then
     return n = 2 and private.has_perm('remove_members') and s2 <> u
-       and not exists (select 1 from public.site_admins where uid::text = s2);
+       and not exists (select 1 from public.site_admins where uid::text = s2) and private.outranks(s2);
   end if;
 
   if s1 = 'seen' then return n = 2 and s2 = u; end if;
@@ -290,19 +310,19 @@ begin
     if n <> 2 or not private.has_perm('warn') then return false; end if;
     if op = 'insert' then
       return d->>'by' = u and d->>'target' is distinct from u
-         and not exists (select 1 from public.site_admins where uid::text = d->>'target');
+         and not exists (select 1 from public.site_admins where uid::text = d->>'target') and private.outranks(d->>'target');
     end if;
-    return op = 'delete';
+    return op = 'delete' and private.outranks(d->>'target');
   end if;
 
   if s1 = 'modnotes' then
     if n <> 2 or not private.has_perm('modnotes') then return false; end if;
-    return op <> 'insert' or (d->>'by' = u and not exists (select 1 from public.site_admins where uid::text = d->>'target'));
+    return op <> 'insert' or (d->>'by' = u and not exists (select 1 from public.site_admins where uid::text = d->>'target') and private.outranks(d->>'target'));
   end if;
 
   if s1 = 'timeouts' then
     return n = 2 and private.has_perm('timeout') and s2 <> u
-       and not exists (select 1 from public.site_admins where uid::text = s2);
+       and not exists (select 1 from public.site_admins where uid::text = s2) and private.outranks(s2);
   end if;
 
   if s1 = 'scheduled' then
@@ -335,7 +355,7 @@ begin
                                            and jsonb_typeof(pr.data->'groles') = 'array'
                                            and pr.data->'groles' ?| array(select jsonb_array_elements_text(d->'menG')))) <= 15));
     elsif op = 'delete' then
-      return d->>'by' = u or private.has_perm('moderate') or private.has_perm('reports');
+      return d->>'by' = u or ((private.has_perm('moderate') or private.has_perm('reports')) and private.outranks(d->>'by'));
     end if;
     return private.has_perm('chat_read') and private.ch_visible(d->>'ch') and not private.ch_archived(d->>'ch');
   end if;
@@ -382,7 +402,7 @@ begin
          and (n = 4 or (private.cat_visible(d->>'cat') and (d->'poll' is null or private.has_perm('polls'))))
          and (n = 2 or coalesce((private.sh_doc('threads/' || s2)->>'archived')::boolean, false) = false);
     elsif op = 'delete' then
-      return d->>'by' = u or private.has_perm('moderate') or private.has_perm('reports');
+      return d->>'by' = u or ((private.has_perm('moderate') or private.has_perm('reports')) and private.outranks(d->>'by'));
     end if;
     return private.has_perm('forum_read');
   end if;
@@ -393,7 +413,7 @@ begin
       return d->>'by' = u and private.has_perm('lfg') and not private.timed_out()
          and private.automod_ok(concat_ws(' ', d->>'game', d->>'text'));
     elsif op = 'delete' then
-      return d->>'by' = u or private.has_perm('moderate');
+      return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by'));
     end if;
     return private.has_perm('lfg');
   end if;
@@ -403,7 +423,7 @@ begin
     if op = 'insert' then
       return d->>'by' = u and private.has_perm('events_create') and private.automod_ok(d->>'title');
     elsif op = 'delete' then
-      return d->>'by' = u or private.has_perm('moderate');
+      return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by'));
     end if;
     return private.has_perm('events_view');
   end if;
@@ -411,7 +431,7 @@ begin
   if s1 = 'events' then
     if n <> 2 then return false; end if;
     if op = 'insert' then return d->>'by' = u and private.has_perm('events_create'); end if;
-    if op = 'delete' then return d->>'by' = u or private.has_perm('moderate'); end if;
+    if op = 'delete' then return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by')); end if;
     return private.has_perm('events_view');
   end if;
 
@@ -438,6 +458,8 @@ declare
   s1 text := split_part(new.path, '/', 1);
   changed text[];
   k text;
+  mr int;
+  i int;
 begin
   new.path := old.path; new.parent := old.parent; new.id := old.id;
   new.created_by := old.created_by; new.created_at := old.created_at;
@@ -463,6 +485,19 @@ begin
     end if;
     if (coalesce(new.data->'seen', '{}'::jsonb) - u) is distinct from (coalesce(old.data->'seen', '{}'::jsonb) - u) then
       raise exception 'Nur der eigene Lesestand darf geändert werden';
+    end if;
+    return new;
+  end if;
+  if new.path = 'config/roles' then
+    -- Rollen auf oder über der eigenen Stufe dürfen nicht verändert oder verschoben werden
+    mr := private.user_rank(u);
+    for i in 0..least(mr, 60) loop
+      if (old.data->'roles'->i) is distinct from (new.data->'roles'->i) then
+        raise exception 'Du kannst nur Rollen unterhalb deiner eigenen ändern';
+      end if;
+    end loop;
+    if (select (o - 1)::int from jsonb_array_elements(new.data->'roles') with ordinality t(r, o) where r->>'id' = new.data->>'def' limit 1) <= mr then
+      raise exception 'Die Standardrolle muss unter deiner eigenen liegen';
     end if;
     return new;
   end if;
@@ -512,6 +547,10 @@ begin
   end if;
 
   -- fremde Termine bearbeiten
+  if not private.outranks(old.data->>'by') and exists (select 1 from unnest(changed) c where c in ('text', 'body', 'title', 'edited', 'editedBy', 'cat', 'game', 'desc', 'start', 'repeat', 'limit', 'changed', 'changedBy', 'archived', 'poll')) then
+    raise exception 'Beiträge von Leuten mit gleicher oder höherer Rolle kannst du nicht bearbeiten';
+  end if;
+
   if s1 = 'events' and private.has_perm('edit_others')
      and changed <@ array['title', 'game', 'desc', 'start', 'repeat', 'limit', 'rsvp', 'rs', 'edited', 'editedBy', 'changed', 'changedBy'] then
     if new.data->>'editedBy' is distinct from u then raise exception 'editedBy muss die eigene Kennung sein'; end if;
@@ -708,7 +747,7 @@ begin
   if auth.uid() is null or not private.has_perm('purge_members') then
     raise exception 'Keine Berechtigung, Mitglieder endgültig zu löschen';
   end if;
-  if target = auth.uid() or exists (select 1 from public.site_admins where uid = target) then
+  if target = auth.uid() or exists (select 1 from public.site_admins where uid = target) or not private.outranks(t) then
     raise exception 'Dieses Konto kann nicht gelöscht werden';
   end if;
   if not exists (select 1 from public.docs where path = 'banned/' || t) then
