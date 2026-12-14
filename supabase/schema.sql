@@ -186,7 +186,7 @@ begin
     when 'groups'  then return case when split_part(p, '/', 3) = '' then coalesce(d->'members' ? u, false) else private.in_group(s2) end;
     when 'invites' then return private.has_perm('invite');
     when 'timeouts' then return true;
-    when 'seen'     then return true;
+    when 'seen'     then return not coalesce((d->>'hide')::boolean, false) or s2 = u or private.is_admin();
     when 'deleted'  then return true;
     when 'warns'    then return private.has_perm('warn') or d->>'target' = u;
     when 'modnotes' then return private.has_perm('modnotes');

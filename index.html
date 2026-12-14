@@ -2190,10 +2190,10 @@ $('#sndTest').addEventListener('click',()=>beep(+$('#sndVol').value));
 
 /* Zuletzt online */
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<2)return 'gerade eben';if(m<60)return `vor ${m} Min.`;const h=Math.round(m/60);if(h<24)return `vor ${h} Std.`;const d=Math.round(h/24);return d<30?`vor ${d} ${d===1?'Tag':'Tagen'}`:'vor über einem Monat'};
-const lastTxt=id=>{if(id===me||prefs.hideLast||online.has(id))return '';const l=lastSeen[id];return l?.t&&!l.hide?`Zuletzt online ${ago(l.t)}`:''};
+const lastTxt=id=>{if(id===me||online.has(id))return '';const l=lastSeen[id],own=isAdmin&&!viewAs;if(!l?.t)return '';if(!own&&(prefs.hideLast||l.hide))return '';return `Zuletzt online ${ago(l.t)}`};
 let seenT=0;
-function writeSeen(force){if(!db||!me)return;if(prefs.hideLast){if(force||!lastSeen[me]?.hide){lastSeen[me]={hide:true};db.doc('seen/'+me).set({hide:true}).catch(()=>{})}return}
-  if(myStatus()==='invisible')return;if(!force&&Date.now()-seenT<5*60e3)return;seenT=Date.now();lastSeen[me]={t:seenT};db.doc('seen/'+me).set({t:seenT}).catch(()=>{})}
+function writeSeen(force){if(!db||!me||viewAs)return;const hide=!!prefs.hideLast||myStatus()==='invisible',prev=lastSeen[me]||{};
+  if(!force&&Date.now()-seenT<5*60e3&&!!prev.hide===hide)return;seenT=Date.now();const v=hide?{t:seenT,hide:true}:{t:seenT};lastSeen[me]=v;db.doc('seen/'+me).set(v).catch(()=>{})}
 setInterval(()=>writeSeen(),60e3);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)writeSeen(true)});
 addEventListener('pagehide',()=>writeSeen(true));
