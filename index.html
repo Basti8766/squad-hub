@@ -490,8 +490,7 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
 <section id="v-mitspieler" hidden>
   <div class="fhead"><h2>Suche Mitspieler</h2><button id="lfgNew">+ Gesuch</button></div>
   <form class="card evf" id="lfgForm" hidden>
-    <div class="two"><input id="lfgGame" maxlength="60" required placeholder="Spiel, z. B. Apex" aria-label="Spiel" list="lfgGames"><select id="lfgSlots" aria-label="Gesuchte Mitspieler"><option value="1">1 Mitspieler</option><option value="2" selected>2 Mitspieler</option><option value="3">3 Mitspieler</option><option value="4">4 Mitspieler</option><option value="5">5 Mitspieler</option><option value="7">7 Mitspieler</option><option value="9">9 Mitspieler</option></select></div>
-    <datalist id="lfgGames"></datalist>
+    <div class="two"><div class="sugw"><input id="lfgGame" maxlength="60" required placeholder="Spiel, z. B. Apex" aria-label="Spiel" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lfgSug"><div class="card sugbox" id="lfgSug" role="listbox" hidden></div></div><select id="lfgSlots" aria-label="Gesuchte Mitspieler"><option value="1">1 Mitspieler</option><option value="2" selected>2 Mitspieler</option><option value="3">3 Mitspieler</option><option value="4">4 Mitspieler</option><option value="5">5 Mitspieler</option><option value="7">7 Mitspieler</option><option value="9">9 Mitspieler</option></select></div>
     <div class="two"><select id="lfgWhen" aria-label="Wann"><option value="now">Jetzt</option><option value="time">Um eine Uhrzeit …</option></select><input type="time" id="lfgTime" aria-label="Uhrzeit" hidden></div>
     <input id="lfgText" maxlength="160" placeholder="Kurzer Text, z. B. „Ranked, Mic Pflicht“ (optional)" aria-label="Text">
     <label class="chk">Gesuch läuft ab nach<select id="lfgExp" style="width:auto"><option value="1800000">30 Minuten</option><option value="3600000">1 Stunde</option><option value="7200000" selected>2 Stunden</option><option value="14400000">4 Stunden</option><option value="43200000">12 Stunden</option><option value="86400000">24 Stunden</option></select></label>
@@ -1723,7 +1722,6 @@ const lfgFull=l=>(l.joined||[]).length>=(l.slots||1);
 function renderLfg(){if(curView()!=='mitspieler')return;const now=Date.now();
   const list=lfgs.filter(l=>lfgActive(l)&&(!lfgFull(l)||l.by===me||(l.joined||[]).includes(me))).sort((a,b)=>(a.when||a.t)-(b.when||b.t));
   $('#lfgNew').hidden=!can('lfg');
-  $('#lfgGames').innerHTML=[...new Set([...Object.values(rawProfiles).flatMap(p=>(p.lib||[]).map(g=>g.n)),...gameRoles.map(g=>g.name)])].filter(Boolean).map(g=>`<option value="${esc(g)}">`).join('');
   $('#lfgList').innerHTML=list.length?list.map(l=>{const j=l.joined||[],mine=l.by===me,inn=j.includes(me),full=lfgFull(l),free=Math.max(0,(l.slots||1)-j.length);
     return `<div class="card lfg${full?' full':''}" data-lfg="${esc(l.id)}"><div class="lh">${av(l.by)}<b>${esc(l.game)}</b><span class="meta">${esc(nameOf(l.by))} · ${l.when?'um '+esc(new Date(l.when).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}))+' Uhr':'<b style="color:#19b36b">jetzt</b>'}</span></div>
     ${l.text?`<div>${fmt(l.text)}</div>`:''}
@@ -1731,6 +1729,22 @@ function renderLfg(){if(curView()!=='mitspieler')return;const now=Date.now();
     <div class="bar">${!mine&&can('lfg')?(inn?'<button type="button" class="ghost sm" data-lfgjoin>Doch nicht</button>':full?'':'<button type="button" class="sm" data-lfgjoin>🙋 Bin dabei</button>'):''}${!mine&&inn||mine?`<button type="button" class="ghost sm" data-lfgdm>💬 Nachricht an ${mine?'Mitspieler':esc(nameOf(l.by))}</button>`:''}${mine||can('moderate')?'<button type="button" class="ghost sm danger" data-lfgdel>Löschen</button>':''}</div></div>`}).join(''):'<p class="empty">Gerade sucht niemand Mitspieler. Starte ein Gesuch!</p>';
   const mx=Math.max(0,...lfgs.filter(lfgActive).map(l=>l.t||0));if(mx)markRead('lfg',mx)}
 function renderLfgDot(){const n=can('lfg')?lfgs.filter(l=>lfgActive(l)&&!lfgFull(l)&&l.by!==me&&(l.t||0)>(reads.lfg||0)).length:0;$('#lfgDot').hidden=!n;$('#lfgDot').textContent=n}
+/* eigene Vorschlagsliste für das Spiel-Feld */
+let sugI=-1;
+const lfgGameList=()=>{const cnt={};for(const p of Object.values(rawProfiles))for(const g of (p.lib||[]).map(x=>x.n).filter(Boolean))cnt[g]=(cnt[g]||0)+1;for(const g of gameRoles)if(g.name)cnt[g.name]=(cnt[g.name]||0)+1;for(const l of lfgs)if(l.game)cnt[l.game]=(cnt[l.game]||0)+1;
+  return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b))};
+function renderSug(){const i=$('#lfgGame'),box=$('#lfgSug'),q=i.value.trim().toLowerCase();
+  const list=lfgGameList().filter(g=>!q||g.toLowerCase().includes(q)).filter(g=>g.toLowerCase()!==q).slice(0,8);
+  box.hidden=!list.length||document.activeElement!==i;i.setAttribute('aria-expanded',String(!box.hidden));if(sugI>=list.length)sugI=list.length-1;
+  box.innerHTML=list.map((g,k)=>`<button type="button" role="option" class="${k===sugI?'on':''}" data-sug="${esc(g)}" aria-selected="${k===sugI}">🎮 ${esc(g)}</button>`).join('')}
+$('#lfgGame').addEventListener('input',()=>{sugI=-1;renderSug()});
+$('#lfgGame').addEventListener('focus',()=>{sugI=-1;renderSug()});
+$('#lfgGame').addEventListener('blur',()=>setTimeout(()=>{$('#lfgSug').hidden=true;$('#lfgGame').setAttribute('aria-expanded','false')},150));
+$('#lfgGame').addEventListener('keydown',e=>{const box=$('#lfgSug');if(box.hidden)return;const n=box.children.length;
+  if(e.key==='ArrowDown'){e.preventDefault();sugI=(sugI+1)%n;renderSug()}else if(e.key==='ArrowUp'){e.preventDefault();sugI=(sugI-1+n)%n;renderSug()}
+  else if(e.key==='Enter'&&sugI>=0){e.preventDefault();$('#lfgGame').value=box.children[sugI].dataset.sug;box.hidden=true}else if(e.key==='Escape'){box.hidden=true}});
+$('#lfgSug').addEventListener('mousedown',e=>e.preventDefault());
+$('#lfgSug').addEventListener('click',e=>{const b=e.target.closest('[data-sug]');if(!b)return;$('#lfgGame').value=b.dataset.sug;$('#lfgSug').hidden=true;$('#lfgSlots').focus()});
 $('#lfgNew').addEventListener('click',()=>{const f=$('#lfgForm');f.hidden=!f.hidden;if(!f.hidden)$('#lfgGame').focus()});
 $('#lfgCancel').addEventListener('click',()=>{$('#lfgForm').reset();$('#lfgTime').hidden=true;$('#lfgForm').hidden=true});
 $('#lfgWhen').addEventListener('change',e=>{$('#lfgTime').hidden=e.target.value!=='time';if(!$('#lfgTime').hidden){const d=new Date(Date.now()+30*60e3);$('#lfgTime').value=pad(d.getHours())+':'+pad(Math.floor(d.getMinutes()/15)*15)}});
@@ -2984,6 +2998,12 @@ form.send[hidden],#dmForm[hidden],#replyForm[hidden]{display:none!important}
 </style>
 <style id="batch12">
 .lfg{display:grid;gap:6px;padding:12px 14px}
+.sugw{position:relative;min-width:0}
+.sugw input{width:100%}
+.sugbox{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;display:grid;padding:4px;max-height:260px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.sugbox[hidden]{display:none}
+.sugbox button{background:none;color:var(--ink);text-align:start;font-weight:600;padding:8px 10px;min-height:0;border-radius:8px;font-size:14px}
+.sugbox button:hover,.sugbox button.on{background:color-mix(in srgb,var(--acc) 18%,transparent)}
 .lfg .lh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .lfg .lh b{font-size:16px}
 .lfg .slots{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
