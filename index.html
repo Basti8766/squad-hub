@@ -1068,7 +1068,7 @@ function updateGate(){
   setGate('hi:'+nameOf(me)+':'+(roleOf(me)?.id||'')+':'+(rawProfiles[me]?.avatar||''),`<div class="gme">${av(me,true)}<div style="text-align:start"><div class="gsmall">Angemeldet als</div><b>${esc(nameOf(me))}</b> ${badge(me)}</div></div><button type="button" id="gEnter">Lobby betreten</button>${logoutLink}`);
 }
 function enter(){entered=true;try{sessionStorage.setItem('sh-entered','1')}catch(_){};$('#gate').hidden=true;gateState='in'}
-async function logout(){try{sessionStorage.removeItem('sh-entered')}catch(_){};await sb?.auth.signOut().catch(()=>{});location.hash='';location.reload()}
+async function logout(){try{sessionStorage.removeItem('sh-entered')}catch(_){};await sb?.auth.signOut({scope:'local'}).catch(()=>{});location.hash='';location.reload()}
 $('#logoutBtn').addEventListener('click',logout);
 $('#gate').addEventListener('click',async e=>{
   if(e.target.closest('[data-logout]')){logout();return}
