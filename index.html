@@ -921,7 +921,9 @@ function mkWatcher(key,fetcher,fn,err){const w={...key,t:0,busy:false,again:fals
   schedule(ms=120){clearTimeout(w.t);w.t=setTimeout(()=>w.run(),ms)}};watchers.add(w);w.run();return()=>{watchers.delete(w);clearTimeout(w.t)}}
 function touch(path){const par=parentOf(path);if(par==='chat'&&typeof refreshOlder==='function')refreshOlder(path);for(const w of watchers)if(w.path===path||w.parent===par)w.schedule()}
 /* Eine einzelne Änderung einspielen (aus dem Live-Kanal oder nach eigenem Speichern) */
-function liveApply(ev,path,d){const par=parentOf(path),id=path.split('/').pop();
+const ownW=new Map();
+/* Live-Meldung kurz nach eigenem Speichern: frisch holen statt evtl. veralteten Stand einspielen */
+function liveApply(ev,path,d,remote){if(remote&&Date.now()-(ownW.get(path)||0)<5000){liveFetch(path);return}const par=parentOf(path),id=path.split('/').pop();
   if(ev!=='DELETE'&&(d===undefined||d===null)){liveFetch(path);return}
   if(par==='chat'){for(const ch in older){const j=older[ch].findIndex(m=>m.id===id);if(j<0)continue;if(ev==='DELETE')older[ch].splice(j,1);else older[ch][j]={id,...d};if(ch===curCh)renderChatKeep()}}
   for(const w of watchers)if(w.path===path||w.parent===par){if(!w.patch||!w.patch(ev,id,d))w.schedule()}}
@@ -933,9 +935,9 @@ function refreshAll(){for(const w of watchers)w.schedule(200)}
 function sbDoc(path){
   const get=async()=>{const {data,error}=await sb.from('docs').select('data').eq('path',path).maybeSingle();if(error)throw error;return{exists:!!data,id:path.split('/').pop(),data:()=>data?data.data:undefined}};
   return{get,
-    async set(v){if(viewAs)throw new Error('Vorschau: In der Ansicht als andere Person wird nichts gespeichert.');amCheck(path,v);const row={path,data:v};const {error}=INSERT_ONLY.test(path)?await sb.from('docs').insert(row):await sb.from('docs').upsert(row,{onConflict:'path'});if(error)throw error;liveApply('UPSERT',path,v)},
-    async update(v){if(viewAs)throw new Error('Vorschau: In der Ansicht als andere Person wird nichts gespeichert.');const {error}=await sb.rpc('merge_doc',{p:path,patch:v});if(error)throw error;liveFetch(path)},
-    async delete(){if(viewAs)throw new Error('Vorschau: In der Ansicht als andere Person wird nichts gespeichert.');const {error}=await sb.from('docs').delete().eq('path',path);if(error)throw error;liveApply('DELETE',path)},
+    async set(v){if(viewAs)throw new Error('Vorschau: In der Ansicht als andere Person wird nichts gespeichert.');amCheck(path,v);const row={path,data:v};const {error}=INSERT_ONLY.test(path)?await sb.from('docs').insert(row):await sb.from('docs').upsert(row,{onConflict:'path'});if(error)throw error;ownW.set(path,Date.now());liveApply('UPSERT',path,v)},
+    async update(v){if(viewAs)throw new Error('Vorschau: In der Ansicht als andere Person wird nichts gespeichert.');const {error}=await sb.rpc('merge_doc',{p:path,patch:v});if(error)throw error;ownW.set(path,Date.now());liveFetch(path)},
+    async delete(){if(viewAs)throw new Error('Vorschau: In der Ansicht als andere Person wird nichts gespeichert.');const {error}=await sb.from('docs').delete().eq('path',path);if(error)throw error;ownW.set(path,Date.now());liveApply('DELETE',path)},
     onSnapshot(fn,err){const id=path.split('/').pop();return mkWatcher({path,patch(ev,_,d){fn({exists:ev!=='DELETE',id,data:()=>ev==='DELETE'?undefined:d});return true}},get,fn,err)}};
 }
 function sbCollection(path){let ord=null,lim=1000;
@@ -2700,7 +2702,7 @@ $('#remLeads').addEventListener('change',()=>{prefs={...prefs,remLeads:[...$('#r
 
 /* ---------- Benachrichtigungen ---------- */
 const NICON={del:'🗑️',warn:'⚠️',ann:'📢',ment:'@',dm:'✉️',forum:'💬',ev:'📅',rem:'⏰',rep:'🚩',bd:'🎂'};
-const nKey=x=>`${x.k}|${x.go}|${x.t}`;
+const nKey=x=>x.key||`${x.k}|${x.go}|${x.t}`;
 let notifF='alle';
 function notifItems(){
   if(!me)return [];const out=[],now=Date.now(),seen=reads.notif||0;
@@ -2711,7 +2713,7 @@ function notifItems(){
     for(const m of msgs){const ch=m.ch||'allgemein';if(!mentionsMe(m)||!vis.has(ch))continue;const c=channels.find(x=>x.id===ch);
       out.push({k:'ment',t:m.t,txt:`${nameOf(m.by)} ${m.th?'hat im Thread geantwortet':m.menAll?'hat @alle erwähnt':m.reply?.by===me?'hat dir geantwortet':'hat dich erwähnt'} in #${c?.name||ch}: ${m.text||'Bild'}`,go:`m:${ch}:${m.id}`,done:m.t<=(reads['ch:'+ch]||0)})}}
   for(const d of dms)if(d.to===me&&!isMutedU(d.from))out.push({k:'dm',t:d.t,txt:`Nachricht von ${nameOf(d.from)}: ${d.text||'📷 Bild'}`,go:'d:'+d.from,done:dmSeen(d)});
-  if(can('remove_members'))for(const d of Object.values(deletedMap))out.push({k:'del',t:d.t,txt:`${d.tag} hat das Konto gelöscht – bitte über die Beiträge entscheiden`,go:'del',done:d.status!=='open'});
+  if(can('remove_members'))for(const d of Object.values(deletedMap))out.push({k:'del',t:d.t,txt:d.self?`${d.tag} hat das Konto mit allen Daten gelöscht`:`${d.tag} hat das Konto gelöscht – bitte über die Beiträge entscheiden`,go:'del',done:d.status!=='open'});
   for(const w of warns)if(w.target===me)out.push({k:'warn',t:w.t,txt:`Du hast eine Verwarnung bekommen: ${w.why||''}`,go:'warn'});
   for(const g of groups)if(g.last&&g.lastBy&&g.lastBy!==me)out.push({k:'dm',t:g.last,txt:`${nameOf(g.lastBy)} in „${g.name}“: ${g.lastText||''}`,go:'g:'+g.id,done:!gUnread(g)});
   if(can('forum_read'))for(const t of threads)if(t.by===me&&t.lastBy&&t.lastBy!==me)out.push({k:'forum',t:t.last,txt:`${nameOf(t.lastBy)} hat in deinem Thema „${t.title}“ geantwortet`,go:'t:'+t.id,done:!unreadTh(t)});
@@ -2723,7 +2725,7 @@ function notifItems(){
   }
   if(can('reports'))for(const x of reports)if(x.by!==me)out.push({k:'rep',t:x.t,txt:`Meldung gegen ${nameOf(x.target)}: ${x.reason}`,go:'rep',done:x.status!=='open'});
   for(const e of events){const pr=e.pr?.[me];if(pr&&pr.t>now-30*86400e3)out.push({k:'ev',t:pr.t,txt:`Du bist bei „${e.title}“ von der Warteliste nachgerückt – du bist dabei!`,go:'e:'+(pr.occ||dk(new Date(e.start)))})}
-  {const t8=new Date();t8.setHours(8,0,0,0);for(const id in profiles)if(id!==me&&isBday(id))out.push({k:'bd',t:Math.min(t8.getTime(),now),txt:`Heute hat ${nameOf(id)} Geburtstag 🎂`,go:'c:'})}
+  {const d0=new Date();d0.setHours(0,0,0,0);for(const id in profiles)if(id!==me&&isBday(id))out.push({k:'bd',t:d0.getTime(),key:`bd|${id}|${dk(d0)}`,txt:`Heute hat ${nameOf(id)} Geburtstag 🎂`,go:'c:'})}
   const hid=new Set(prefs.nHide||[]),clr=prefs.nClr||0;
   return out.filter(x=>x.t&&x.t>clr&&!hid.has(nKey(x))).sort((a,b)=>b.t-a.t).slice(0,150).map(x=>({...x,unread:x.t>seen&&!x.done}));
 }
@@ -2738,11 +2740,12 @@ function renderNotif(){
   $('#notifList').innerHTML=list.length?list.map(x=>`<div class="nitemw"><button type="button" class="card nitem${x.unread?' unread':''}" data-ngo="${esc(x.go)}"><span class="nic" aria-hidden="true">${NICON[x.k]}</span><span class="ntx">${esc(x.txt)}<span class="meta">${esc(when(x.t))}${x.unread?' · neu':''}</span></span></button><button type="button" class="nx" data-nx="${esc(nKey(x))}" aria-label="Benachrichtigung löschen" title="Löschen">✕</button></div>`).join(''):`<p class="empty">${notifF==='neu'?'Alles gelesen.':'Noch keine Benachrichtigungen.'}</p>`;
 }
 $('#notifF').addEventListener('click',e=>{const b=e.target.closest('[data-nf]');if(!b)return;notifF=b.dataset.nf;renderNotif()});
-$('#notifAll').addEventListener('click',()=>{markRead('notif',Date.now());renderNotif()});
+const nMax=()=>Math.max(Date.now(),...notifItems().map(x=>x.t||0));
+$('#notifAll').addEventListener('click',()=>{markRead('notif',nMax());renderNotif()});
 const hideN=keys=>{prefs={...prefs,nHide:[...new Set([...keys,...(prefs.nHide||[])])].slice(0,400)};savePrefs();renderNotif()};
 $('#notifList').addEventListener('click',e=>{const x=e.target.closest('[data-nx]');if(x)hideN([x.dataset.nx])});
 $('#notifClrRead').addEventListener('click',()=>hideN(notifItems().filter(x=>!x.unread).map(nKey)));
-$('#notifClrAll').addEventListener('click',e=>{const b=e.currentTarget;if(!armed(b,'Alle löschen','Wirklich alle löschen?',3500))return;disarm(b,'Alle löschen');prefs={...prefs,nClr:Date.now(),nHide:[]};savePrefs();renderNotif()});
+$('#notifClrAll').addEventListener('click',e=>{const b=e.currentTarget;if(!armed(b,'Alle löschen','Wirklich alle löschen?',3500))return;disarm(b,'Alle löschen');prefs={...prefs,nClr:nMax(),nHide:[]};savePrefs();renderNotif()});
 $('#notifList').addEventListener('click',e=>{const b=e.target.closest('[data-ngo]');if(!b)return;const g=b.dataset.ngo,[k,a,c]=g.split(':');
   if(g==='ann'){try{localStorage.removeItem('sh-ann')}catch(_){}renderAnn();scrollTo({top:0,behavior:'smooth'});return}
   if(g==='del'){admTab='mitglieder';location.hash='verwaltung';renderAdmTabs();setTimeout(()=>$('#secDeleted')?.scrollIntoView({behavior:'smooth'}),80);return}
@@ -2905,7 +2908,7 @@ async function start(sess){
     if(inv&&!own){try{const r=await redeemInvite(inv);if(r&&r!=='schon')status('Willkommen! Du bist über die Einladung freigeschaltet.')}catch(err){gInvMsg=String(err?.message||'Der Einladungslink hat nicht funktioniert.')}}
     const loadAdmins=async()=>{const {data}=await sb.from('site_admins').select('uid');adminIds=new Set((data||[]).map(r=>r.uid));isAdmin=adminIds.has(me)};
     await loadAdmins();
-    sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{const p=pl.new?.path||pl.old?.path;if(p)liveApply(pl.eventType,p,pl.eventType==='DELETE'?undefined:pl.new?.data)}).subscribe(st=>netLive(st));
+    sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{const p=pl.new?.path||pl.old?.path;if(p)liveApply(pl.eventType,p,pl.eventType==='DELETE'?undefined:pl.new?.data,1)}).subscribe(st=>netLive(st));
     room=sbRoom();
     room.onPeers(ps=>{online=new Set([me]);peers=[];busySet=new Set(myStatus()==='busy'?[me]:[]);for(const p of ps){if(p?.uid&&p.st!=='invisible'){const u=String(p.uid);online.add(u);if(p.st==='busy')busySet.add(u);peers.push({uid:u,typing:p.typing||''})}}
       renderTyping();const k=[...online].sort().join()+'|'+[...busySet].sort().join();if(k!==onlineKey){onlineKey=k;renderWho();renderMembers();renderChat();if(admTab==='uebersicht'&&canAdm())renderDash()}});
