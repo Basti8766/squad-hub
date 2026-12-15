@@ -49,7 +49,7 @@ const client={
     if(n==='automod_hit'){window.__amhit=(window.__amhit||0)+1;return{data:true,error:null}}
     if(n==='merge_doc'){const r=store[a.p];if(!r)return{error:{message:'not found'}};r.data={...r.data,...a.patch};return{data:null,error:null}}},
   storage:{from:()=>({upload:async(path,file)=>{window.__up={path,type:file.type,size:file.size};return{error:null}},getPublicUrl:id=>({data:{publicUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACw='}}),
-    createSignedUrls:async(paths,exp)=>{window.__signed=(window.__signed||0)+paths.length;return{data:paths.map(p=>({path:p,signedUrl:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#'+p})),error:null}}})},
+    createSignedUrls:async(paths,exp)=>{window.__signed=(window.__signed||0)+paths.length;return{data:paths.map(p=>({path:p,signedUrl:window.__signUrl?window.__signUrl(p):'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#'+p})),error:null}}})},
   channel(){const c={on(){return c},subscribe(cb){cb&&cb('SUBSCRIBED');return c},presenceState(){return{a:[{uid:sess?.user.id}],b:[{uid:'u-max',typing:'allgemein'}]}},track(){},untrack(){window.__untracked=(window.__untracked||0)+1}};return c}
 };
 window.supabase={createClient:()=>client};

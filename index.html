@@ -1122,7 +1122,7 @@ function route(){
   $('#forumList').hidden=!!th;$('#forumThread').hidden=!th;
   if(th!==curThread)openThread(th);
   if(v==='chat')scrollLog(true);
-  if(v==='nachrichten')renderDms();
+  if(v==='nachrichten'){renderDms();const l=$('#dmLog');l._stick=true;requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
   if(v==='statistik')renderStats();
   if(v==='benachrichtigungen')renderNotif();
   if(v==='spieler')renderProfile();
@@ -1291,7 +1291,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-unatt]');i
 const clearAtt=k=>{files[k]=null;$('#'+k+'Att').hidden=true;const sp=$('#'+k+'Spoil');if(sp)sp.checked=false};
 
 /* ---------- Chat ---------- */
-function scrollLog(force){const l=$('#log');requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
+function scrollLog(force){const l=$('#log');if(force)l._stick=true;requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
+/* Unten bleiben, wenn Bilder erst nach dem Anzeigen geladen werden und den Verlauf länger machen */
+for(const sel of ['#log','#dmLog','#thLog']){const l=$(sel);if(!l)continue;l._stick=true;
+  l.addEventListener('scroll',()=>{l._stick=l.scrollHeight-l.scrollTop-l.clientHeight<80},{passive:true});
+  const pin=()=>{if(l._stick&&l.offsetParent)l.scrollTop=l.scrollHeight};
+  l.addEventListener('load',pin,true);l.addEventListener('loadedmetadata',pin,true);
+  if('ResizeObserver' in window){const ro=new ResizeObserver(pin);new MutationObserver(()=>{ro.disconnect();for(const c of l.children)ro.observe(c)}).observe(l,{childList:true})}}
 function renderChannels(){
   const vc=visCh();if(!vc.find(c=>c.id===curCh))curCh=(vc.find(c=>!c.archived)||vc[0])?.id||'';
   const cur=vc.find(c=>c.id===curCh),arch=vc.filter(c=>c.archived),showA=showArch||!!cur?.archived;
@@ -2214,7 +2220,7 @@ function renderConv(){
 function openDm(id){closeConv();dmPeer=id;if(db)unsubPeerRe=db.collection(`inbox/${id}/m`).orderBy('t','desc').limit(300).onSnapshot(s=>{const n={};for(const d of docs(s))if(d.re&&Object.keys(d.re).length)n[d.id]=d.re;if(JSON.stringify(n)!==JSON.stringify(peerRe)){peerRe=n;if(dmPeer===id)renderConv()}},()=>{});if(location.hash!=='#nachrichten')location.hash='nachrichten';renderDms();const l=$('#dmLog');l.scrollTop=l.scrollHeight;markSeen()}
 function openGroup(gid){closeConv();dmGroup=gid;if(location.hash!=='#nachrichten')location.hash='nachrichten';
   if(db)unsubG=db.collection(`groups/${gid}/m`).orderBy('t','desc').limit(300).onSnapshot(s=>{gMsgs=docs(s).reverse();if(dmGroup===gid){renderConv();markSeen()}},()=>{});
-  renderDms();const l=$('#dmLog');l.scrollTop=l.scrollHeight;markSeen()}
+  renderDms();const l=$('#dmLog');l._stick=true;l.scrollTop=l.scrollHeight;markSeen()}
 function markDmSeen(){let ch=false,mx=0;for(const d of dms)if(d.to===me&&peerOf(d)===dmPeer){mx=Math.max(mx,d.t||0);if(!d.seen&&rcptOn()){d.seen=true;ch=true;db?.doc(`inbox/${me}/m/${d.id}`).update({seen:true}).catch(()=>{})}}
   if(mx&&(reads['dm:'+dmPeer]||0)<mx){markRead('dm:'+dmPeer,mx);ch=true}if(ch){renderDots();renderDms()}}
 function markGroupSeen(){const g=groups.find(x=>x.id===dmGroup);if(!g||!g.last)return;
@@ -2437,7 +2443,7 @@ async function sendGroup(gid,payload){const id=newId(),t=Date.now();await db.doc
 async function sendMedia(target,payload){
   if(target==='chat'){if(!can('chat_write')||!curCh)return;await db.doc('chat/'+newId()).set({text:'',by:me,t:Date.now(),ch:curCh,men:[],...payload});scrollLog(true)}
   else if(dmGroup)await sendGroup(dmGroup,payload);else if(dmPeer)await sendDm(dmPeer,payload);
-  const l=$('#dmLog');requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
+  const l=$('#dmLog');l._stick=true;requestAnimationFrame(()=>l.scrollTop=l.scrollHeight)}
 
 /* ---------- Sprachnachrichten ---------- */
 let rec=null;
