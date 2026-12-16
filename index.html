@@ -836,8 +836,8 @@ const COLORS=['#a3172d','#2e6bd6','#19b36b','#f28c00','#8a5cf6','#e5484d','#163a
 const PLATS=['PC','PlayStation','Xbox','Switch','Mobile'];
 const EMO=['👍','👎','❤️','😂','🤣','😮','😢','😡','🔥','🎉','💯','👀','🙏','💀','🤝','🎮'];
 const EMOJI_SET='😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 😎 🤓 🥳 😏 😒 🙄 😬 😌 😔 😪 😴 🤒 🤕 🤢 🤮 🥵 🥶 😵 🤯 🤠 😕 😟 🙁 😮 😯 😲 😳 🥺 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 💀 💩 🤡 👻 👽 🤖 👋 👌 ✌️ 🤞 🤟 🤘 👈 👉 👆 👇 👍 👎 👏 🙌 🤝 🙏 💪 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 💥 🔥 ✨ ⭐ 🎉 🎊 🏆 🥇 🎮 🕹️ 👾 🎯 🎲 ♟️ 🖥️ 🎧 🍕 🍔 🍟 🌭 🍿 🍺 🍻 ☕ 🥤 ⚽ 🏀 🚀 💤 👀 ✅ ❌ ❓ ❗'.split(' ');
-const PERMS=[['chat_read','Chat lesen'],['chat_write','Im Chat schreiben'],['polls','Abstimmungen erstellen'],['dm','Direktnachrichten schreiben'],['mention_all','@alle und @Rolle erwähnen'],['react','Reagieren'],['upload_images','Bilder hochladen'],['voice','Sprachnachrichten senden'],['forum_read','Forum lesen'],['forum_new','Neue Themen erstellen'],['forum_reply','Im Forum antworten'],['lfg','Mitspieler-Brett nutzen'],['games_view','Spiele ansehen'],['stats_view','Statistik ansehen'],['bookmarks','Lesezeichen nutzen'],['rules_view','Regeln ansehen'],['view_archive','Archive ansehen'],['events_view','Kalender sehen'],['events_create','Termine erstellen'],['members_view','Mitgliederliste sehen'],['pin','Beiträge anpinnen'],['edit_others','Beiträge anderer bearbeiten'],['moderate','Beiträge anderer löschen'],['timeout','Timeout vergeben'],['warn','Verwarnungen geben'],['modnotes','Mod-Notizen'],['clear_chat','Chat-Kanal leeren'],['clear_forum','Forum leeren'],['announce','Ankündigungen schreiben'],['manage_channels','Kanäle verwalten'],['assign_roles','Rollen zuweisen'],['manage_roles','Rollen & Rechte bearbeiten'],['remove_members','Mitglieder entfernen'],['purge_members','Mitglieder endgültig löschen'],['reports','Meldungen bearbeiten'],['manage_rules','Regeln bearbeiten'],['view_log','Protokoll sehen'],['invite','Einladungen erstellen'],['emojis','Crew-Emojis verwalten'],['backup','Datensicherung herunterladen'],['maint_access','Zugang im Wartungsmodus'],['mfa_required','Zwei-Faktor-Anmeldung ist Pflicht']];
-const PGROUPS=[['Chat',['chat_read','chat_write','react','upload_images','voice','polls','dm','mention_all']],['Forum',['forum_read','forum_new','forum_reply']],['Bereiche',['events_view','events_create','members_view','lfg','games_view','stats_view','bookmarks','rules_view']],['Moderation',['pin','edit_others','moderate','timeout','warn','modnotes','clear_chat','clear_forum','reports','announce','view_archive']],['Verwaltung',['manage_channels','assign_roles','manage_roles','remove_members','purge_members','manage_rules','view_log','invite','emojis','backup','maint_access','mfa_required']]];
+const PERMS=[['chat_read','Chat lesen'],['chat_write','Im Chat schreiben'],['polls','Abstimmungen erstellen'],['dm','Direktnachrichten schreiben'],['mention_all','@alle und @Rolle erwähnen'],['react','Reagieren'],['upload_images','Bilder hochladen'],['voice','Sprachnachrichten senden'],['forum_read','Forum lesen'],['forum_new','Neue Themen erstellen'],['forum_reply','Im Forum antworten'],['lfg','Mitspieler-Brett nutzen'],['games_view','Spiele ansehen'],['stats_view','Statistik ansehen'],['bookmarks','Lesezeichen nutzen'],['rules_view','Regeln ansehen'],['view_archive','Archive ansehen'],['events_view','Kalender sehen'],['events_create','Termine erstellen'],['members_view','Mitgliederliste sehen'],['pin','Beiträge anpinnen'],['edit_others','Beiträge anderer bearbeiten'],['moderate','Beiträge anderer löschen'],['timeout','Timeout vergeben'],['warn','Verwarnungen geben'],['modnotes','Mod-Notizen'],['clear_chat','Chat-Kanal leeren'],['clear_forum','Forum leeren'],['announce','Ankündigungen schreiben'],['manage_channels','Kanäle verwalten'],['assign_roles','Rollen zuweisen'],['manage_roles','Rollen & Rechte bearbeiten'],['remove_members','Mitglieder entfernen'],['purge_members','Mitglieder endgültig löschen'],['reports','Meldungen bearbeiten'],['manage_rules','Regeln bearbeiten'],['view_log','Protokoll sehen'],['invite','Einladungen erstellen'],['emojis','Crew-Emojis verwalten'],['backup','Datensicherung herunterladen'],['maint_access','Zugang im Wartungsmodus'],['mfa_required','Zwei-Faktor-Anmeldung ist Pflicht'],['groups_create','Gruppenchats erstellen'],['schedule','Nachrichten planen'],['links','Links posten'],['gifs','GIFs senden'],['chat_threads','Threads im Chat nutzen'],['nick_change','Gamertag ändern'],['avatar','Profilbild hochladen'],['see_lastseen','„Zuletzt online“ anderer sehen'],['slow_bypass','Slowmode ignorieren'],['automod_bypass','Automod ignorieren'],['automod_config','Automod einstellen'],['warns_delete','Verwarnungen löschen'],['polls_close','Fremde Umfragen beenden'],['events_edit','Fremde Termine bearbeiten'],['manage_groles','Spielrollen verwalten'],['manage_autoroles','Auto-Rollen verwalten'],['manage_welcome','Willkommensnachricht bearbeiten'],['maint_toggle','Wartungsmodus schalten'],['site_settings','Seiteneinstellungen (Name, Logo)'],['deleted_manage','Gelöschte Konten bearbeiten']];
+const PGROUPS=[['Chat',['chat_read','chat_write','chat_threads','react','upload_images','gifs','voice','polls','links','schedule','dm','groups_create','mention_all']],['Profil',['nick_change','avatar','see_lastseen']],['Forum',['forum_read','forum_new','forum_reply']],['Bereiche',['events_view','events_create','members_view','lfg','games_view','stats_view','bookmarks','rules_view']],['Moderation',['pin','edit_others','events_edit','moderate','polls_close','timeout','warn','warns_delete','modnotes','clear_chat','clear_forum','reports','announce','view_archive','slow_bypass','automod_bypass','automod_config']],['Verwaltung',['manage_channels','assign_roles','manage_roles','manage_groles','manage_autoroles','remove_members','purge_members','deleted_manage','manage_rules','manage_welcome','view_log','invite','emojis','backup','maint_toggle','site_settings','maint_access','mfa_required']]];
 const PNAME=Object.fromEntries(PERMS.map(([k,l])=>[k,l]));
 const ADMIN_PERMS=['reports','manage_rules','announce','manage_channels','assign_roles','manage_roles','remove_members','purge_members','view_log','invite','emojis','warn','backup'];
 const ALL=Object.fromEntries(PERMS.map(p=>[p[0],true]));
@@ -1090,6 +1090,7 @@ $('#gate').addEventListener('submit',async e=>{e.preventDefault();const f=e.targ
       else if(gMode==='reset'){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;gMode='login';gMsg='Wenn es ein Konto gibt, ist der Link unterwegs. Schau in dein Postfach.';updateGate()}
       else{const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
     }else if(f.id==='gMfa'){const code=$('#gMfaCode').value.replace(/\D/g,'');const {error}=await sb.auth.mfa.challengeAndVerify({factorId:mfaGate.factorId,code});if(error)throw Object.assign(new Error('Der Code stimmt nicht oder ist abgelaufen. Nimm den aktuellen aus der App.'),{mfa:1});
+      if($('#gMfaRem')?.checked)await devRemember();
       const done=mfaDone;mfaGate=null;mfaDone=null;gateState='';updateGate();done?.()
     }else if(f.id==='gPw'){await pwOk($('#gNewPw').value);const {error}=await sb.auth.updateUser({password:$('#gNewPw').value});if(error)throw error;gMode='login';gMsg='';gateState='';updateGate()}
     else if(f.id==='gForm'){const tag=$('#gTag').value.trim();if(!tag)return;
@@ -1150,18 +1151,19 @@ function gates(){
   show('#lkCal','#calWrap',can('events_view'));
   show('#lkMembers','#membersWrap',can('members_view'));
   show('#lkStats','#statsWrap',can('stats_view'));
-  $('#navRules').hidden=!rules?.text||!can('rules_view');navGates();$('#secRules').hidden=!can('manage_rules');$('#secWelcome').hidden=!can('announce');
+  $('#navRules').hidden=!rules?.text||!can('rules_view');navGates();$('#secRules').hidden=!can('manage_rules');$('#secWelcome').hidden=!can('manage_welcome');
   const up=!!assets&&can('upload_images');
   $('#chatForm').hidden=!can('chat_write')||!curCh;$('#chatImgL').hidden=!up;$('#pollBtn').hidden=!can('polls');
   for(const b of document.querySelectorAll('[data-mic]'))b.hidden=!(canRec()&&can('voice')&&assets);
-  for(const b of document.querySelectorAll('.gifbtn'))b.hidden=!(GKEY&&(b.dataset.gifFor==='chat'?can('chat_write'):can('dm')));
-  $('#schedBtn').hidden=!can('chat_write');renderToBan();
+  $('#grpNew').hidden=!can('groups_create');$('#pAvUp').hidden=!can('avatar');
+  for(const b of document.querySelectorAll('.gifbtn'))b.hidden=!(GKEY&&can('gifs')&&(b.dataset.gifFor==='chat'?can('chat_write'):can('dm')));
+  $('#schedBtn').hidden=!can('chat_write')||!can('schedule');renderToBan();
   $('#newBtn').hidden=!can('forum_new');$('#clearForum').hidden=!can('clear_forum');$('#clearCh').hidden=!can('clear_chat');$('#ntImgL').hidden=!up;
   $('#replyForm').hidden=!can('forum_reply');$('#rpImgL').hidden=!up;
   $('#evBtn').hidden=!can('events_create');
   $('#pAvCtl').hidden=!assets;
   $('#navAdmin').hidden=!canAdm();
-  $('#secAnn').hidden=!can('announce');$('#secEmoji').hidden=!can('emojis');$('#secWarnCfg').hidden=!can('warn');$('#secSite').hidden=!isAdmin;$('#secAuto').hidden=!can('manage_roles');$('#secCats').hidden=!can('manage_channels');$('#secInv').hidden=!can('invite');$('#secBackup').hidden=!can('backup');$('#secReports').hidden=!can('reports');$('#secWarns').hidden=!can('warn');$('#secCh').hidden=!can('manage_channels');$('#secRoles').hidden=!can('manage_roles');
+  $('#secAnn').hidden=!can('announce');$('#secEmoji').hidden=!can('emojis');$('#secWarnCfg').hidden=!can('warn');$('#secSite').hidden=!can('site_settings');$('#secAuto').hidden=!can('manage_autoroles');$('#secCats').hidden=!can('manage_channels');$('#secInv').hidden=!can('invite');$('#secBackup').hidden=!can('backup');$('#secReports').hidden=!can('reports');$('#secWarns').hidden=!can('warn');$('#secCh').hidden=!can('manage_channels');$('#secRoles').hidden=!can('manage_roles');
   $('#secAssign').hidden=!can('assign_roles');$('#secBanned').hidden=!(can('remove_members')||can('purge_members'));$('#secLog').hidden=!can('view_log');
   $('#pForm').hidden=!!(banned[me]&&!isAdmin);
   if(location.hash==='#verwaltung'&&!canAdm())location.hash='chat';
@@ -1174,7 +1176,7 @@ function renderAdmTabs(){
   if(!avail.find(([t])=>t===admTab))admTab=avail[0]?.[0]||'';
   const pending=can('assign_roles')?Object.keys(rawProfiles).filter(id=>!assigns[id]&&!banned[id]&&!adminIds.has(id)).length:0;
   const openRep=can('reports')?reports.filter(x=>x.status==='open').length:0;
-  const delOpen=can('remove_members')?Object.values(deletedMap).filter(d=>d.status==='open').length:0;
+  const delOpen=can('deleted_manage')?Object.values(deletedMap).filter(d=>d.status==='open').length:0;
   const cnt={mitglieder:pending+delOpen,moderation:openRep};
   $('#admTabs').innerHTML=avail.map(([t,l])=>`<button type="button" role="tab" aria-selected="${t===admTab}" class="${t===admTab?'on':''}" data-atab="${t}">${l}${cnt[t]?` <span class="ndot n">${cnt[t]}</span>`:''}</button>`).join('');
   $('#admTabs').hidden=avail.length<2;
@@ -1185,7 +1187,7 @@ function renderDash(){if(!$('#dashKpi'))return;
   const memb=Object.keys(rawProfiles).filter(id=>(assigns[id]||adminIds.has(id))&&!banned[id]),on=memb.filter(id=>online.has(id)).length;
   const pending=can('assign_roles')?Object.keys(rawProfiles).filter(id=>!assigns[id]&&!banned[id]&&!adminIds.has(id)).length:0;
   const openRep=can('reports')?reports.filter(x=>x.status==='open').length:0;
-  const delOpen=can('remove_members')?Object.values(deletedMap).filter(d=>d.status==='open').length:0;
+  const delOpen=can('deleted_manage')?Object.values(deletedMap).filter(d=>d.status==='open').length:0;
   const wAct=can('warn')?new Set(memb.filter(id=>activeWarns(id).length)).size:null;
   const day=new Date();day.setHours(0,0,0,0);const today=msgs.filter(m=>(m.t||0)>=day.getTime()).length;
   const tOut=Object.entries(timeouts||{}).filter(([,v])=>(v?.until||0)>Date.now()).length;
@@ -1200,7 +1202,7 @@ function renderDash(){if(!$('#dashKpi'))return;
   if(isOwner&&!mfaFactor)todo.push(['Zwei-Faktor-Anmeldung ist noch nicht eingerichtet','#profil','Einrichten']);
   $('#dashTodo').innerHTML=todo.length?todo.map(([t,go,b])=>`<div class="drow"><span class="dt">${t}</span><button type="button" class="ghost sm" data-goto="${esc(go)}">${b}</button></div>`).join(''):'<p class="meta" style="margin:0">✓ Alles erledigt.</p>';
   const st=[];const yes=(c,a,b)=>c?`<span style="color:#e5a50a;font-weight:700">${a}</span>`:`<span class="meta">${b}</span>`;
-  if(isAdmin)st.push(['Wartungsmodus',yes(!!maint.on,'An','Aus'),'system']);
+  if(can('maint_toggle'))st.push(['Wartungsmodus',yes(!!maint.on,'An','Aus'),'system']);
   if(can('announce'))st.push(['Ankündigung',yes(!!ann?.text,'Wird angezeigt','Keine'),'inhalte']);
   if(rules)st.push(['Crew-Regeln',rules?.text?`<span class="meta">Version ${esc(String(rules.v||1))}</span>`:'<span class="meta">Keine</span>','inhalte']);
   if(can('invite'))st.push(['Einladungslinks',`<span class="meta">${invites.filter(i=>!i.revoked).length} aktiv</span>`,'mitglieder']);
@@ -1255,7 +1257,7 @@ function acts(path,o,{pin,edit,reply,rep,nodel,fwd,bm,thread}={}){
   const dl=!nodel&&(mine||(can('moderate')&&outr(o.by)))?`<button type="button" class="del" data-del data-owner="${esc(o.by)}">löschen</button>`:'';
   const fw=(fwd&&can('dm')?`<button type="button" class="del" data-fwd>weiterleiten</button>`:'')+(path.startsWith('chat/')?`<button type="button" class="del" data-copylink>🔗 Link kopieren</button>`:'');
   const bk=bm&&me&&can('bookmarks')?`<button type="button" class="del" data-bm>${isBm(path)?'🔖 gemerkt':'merken'}</button>`:'';
-  const tb=thread&&can('chat_read')?`<button type="button" class="del" data-thstart>💬 Im Thread antworten</button>`:'';
+  const tb=thread&&can('chat_read')&&(can('chat_threads')||msgs.some(x=>x.th===o.id))?`<button type="button" class="del" data-thstart>💬 Im Thread antworten</button>`:'';
   const menu=tb+rp+fw+bk+pn+ed+dl+rpt;
   return `<div class="acts" data-path="${esc(path)}">${chips}${add}${menu?moreMenu(menu):''}</div>`;
 }
@@ -1380,7 +1382,7 @@ function pollHTML(m){
   const counts=(p.opts||[]).map((_,i)=>Object.values(v).filter(x=>x===i).length),top=Math.max(0,...counts);
   const winners=top?(p.opts||[]).filter((_,i)=>counts[i]===top):[];
   const info=cl?`<span class="pend">Beendet</span> · ${!winners.length?'Keine Stimmen':winners.length>1?'Unentschieden: '+winners.map(esc).join(', '):'Gewinner: '+esc(winners[0])}`:`${p.end?esc(endsIn(p.end))+' · ':''}${mv!==undefined?'nochmal tippen nimmt deine Stimme zurück':''}`;
-  const endBtn=!cl&&(m.by===me||can('moderate'))?` <button type="button" class="del" data-pend="${esc(m.id)}">jetzt beenden</button>`:'';
+  const endBtn=!cl&&(m.by===me||can('polls_close'))?` <button type="button" class="del" data-pend="${esc(m.id)}">jetzt beenden</button>`:'';
   return `<div class="poll" data-poll="${esc(m.id)}"><b>${esc(p.q)}</b>${pollFlags(p)?`<span class="meta">${pollFlags(p)}</span>`:''}${(p.opts||[]).map((o,i)=>{const c=counts[i],pc=n?Math.round(c*100/n):0;return `<button type="button" class="popt${mv===i?' me':''}${cl&&top&&c===top?' win':''}" data-vote="${i}"${cl?' disabled':''}><span class="pbar" style="width:${hide?0:pc}%"></span><span class="pl">${esc(o)}${!p.anon&&!hide?voterNames(Object.keys(v).filter(u=>v[u]===i)):''}</span><span class="pc">${hide?(mv===i?'✓':''):pc+'% · '+c}</span></button>`}).join('')}<div class="meta">${n} ${n===1?'Stimme':'Stimmen'}${hide?' · Ergebnis kommt nach dem Ende':info?' · '+info:''}${endBtn}</div></div>`;
 }
 const SKEL='<div class="skel" aria-label="Lädt" role="status"><i></i><i></i><i></i><i></i></div>';let chatReady=false,forumReady=false;
@@ -1455,7 +1457,7 @@ function renderThreadPanel(){if(!curTh)return;const root=findMsg(curTh),l=$('#th
   const c=root&&channels.find(x=>x.id===(root.ch||'allgemein'));$('#thCh').textContent=c?'#'+c.name:'';
   $('#thRoot').innerHTML=root?`<div class="meta"><span class="nml" data-prof="${esc(root.by)}">${esc(nameOf(root.by))}</span> · ${esc(when(root.t))}</div>${root.text?`<div class="txt">${fmt(root.text)}</div>`:''}${media(root)}`:'<p class="meta">Nachricht wird geladen …</p>';
   const r=thReplies(curTh);l.innerHTML=r.length?withDays(r,msgHTML):'<p class="empty">Noch keine Antworten. Schreib die erste!</p>';
-  $('#thForm').hidden=!can('chat_write')||!!c?.archived;if(atB)l.scrollTop=l.scrollHeight}
+  $('#thForm').hidden=!can('chat_write')||!can('chat_threads')||!!c?.archived;if(atB)l.scrollTop=l.scrollHeight}
 $('#thClose').addEventListener('click',closeThread);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-thopen]');if(b)openChTh(b.dataset.thopen)});
 $('#thIn').addEventListener('input',()=>{if(curTh)setDraft('th:'+curTh,$('#thIn').value)});
@@ -1628,7 +1630,7 @@ function evHTML(e){
   <div class="rsvp" data-ev="${esc(e.id)}" data-occ="${esc(e.occ||'')}">${[['yes','Dabei'],['maybe','Vielleicht'],['no','Nein']].map(([v,l])=>{const iw=v==='yes'&&isW(rs[me]),full=v==='yes'&&e.limit&&yes.length>=e.limit&&rs[me]!=='yes';return `<button type="button" data-rs="${v}" class="${rs[me]===v||iw?'on':''}">${iw?'Auf Warteliste':full?'Warteliste':l} ${v==='yes'?yes.length+(e.limit?'/'+e.limit:''):who(v).length}</button>`}).join('')}</div>
   ${(()=>{const wl=Object.keys(rs).filter(u=>isW(rs[u])).sort((a,b)=>rs[a].slice(2)-rs[b].slice(2));return wl.length?`<div class="evwait">⏳ Warteliste: ${wl.map(u=>esc(nameOf(u))).join(', ')}${wl.includes(me)?` · du bist Platz ${wl.indexOf(me)+1}`:''}</div>`:''})()}
   ${yes.length?`<div class="avs" aria-label="Dabei">${yes.map(u=>av(u)).join('')}</div>`:''}
-  <div class="bar">${past?'':remSel(e)}<button type="button" class="ghost sm" data-ics="${esc(e.id)}">📅 In Kalender</button>${(e.by===me||can('edit_others'))?`<button type="button" class="ghost sm" data-evedit="${esc(e.id)}">Bearbeiten</button>`:''}${(e.by===me||can('moderate'))?`<span class="acts" data-path="events/${esc(e.id)}" style="margin:0"><button type="button" class="del" data-del data-owner="${esc(e.by)}">${e.repeat?'Ganze Serie löschen':'Termin löschen'}</button></span>`:''}</div></div></details>`;
+  <div class="bar">${past?'':remSel(e)}<button type="button" class="ghost sm" data-ics="${esc(e.id)}">📅 In Kalender</button>${(e.by===me||can('events_edit'))?`<button type="button" class="ghost sm" data-evedit="${esc(e.id)}">Bearbeiten</button>`:''}${(e.by===me||can('moderate'))?`<span class="acts" data-path="events/${esc(e.id)}" style="margin:0"><button type="button" class="del" data-del data-owner="${esc(e.by)}">${e.repeat?'Ganze Serie löschen':'Termin löschen'}</button></span>`:''}</div></div></details>`;
 }
 function renderCal(){
   const y=calMonth.getFullYear(),mo=calMonth.getMonth();
@@ -1671,7 +1673,7 @@ $('#evCancel').addEventListener('click',()=>{$('#evForm').hidden=true;evEdit=nul
 let evEdit=null;
 $('#calList').addEventListener('click',e=>{
   const ic=e.target.closest('[data-ics]');if(ic){const ev=events.find(x=>x.id===ic.dataset.ics);if(ev)downloadIcs(ev);return}
-  const b=e.target.closest('[data-evedit]');if(!b)return;const ev=events.find(x=>x.id===b.dataset.evedit);if(!ev||!(ev.by===me||can('edit_others')))return;
+  const b=e.target.closest('[data-evedit]');if(!b)return;const ev=events.find(x=>x.id===b.dataset.evedit);if(!ev||!(ev.by===me||can('events_edit')))return;
   evEdit=ev.id;const d=new Date(ev.start);$('#evTitle').value=ev.title||'';$('#evDate').value=dk(d);$('#evTime').value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;$('#evGame').value=ev.game||'';$('#evRep').value=ev.repeat||'';$('#evDesc').value=ev.desc||'';$('#evLimit').value=ev.limit||'';
   $('#evSave').textContent='Änderungen speichern';$('#evForm').hidden=false;$('#evForm').scrollIntoView({block:'start',behavior:'smooth'});$('#evTitle').focus()});
 const icsEsc=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
@@ -1687,7 +1689,7 @@ function downloadIcs(ev){
   a.href=URL.createObjectURL(blob);a.download=(ev.title||'Termin').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,60)+'.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 const shiftKey=(k,days)=>{const d=new Date(k+'T12:00');d.setDate(d.getDate()+days);return dk(d)};
 $('#evForm').addEventListener('submit',async e=>{e.preventDefault();if(!need())return;const start=new Date(`${$('#evDate').value}T${$('#evTime').value||'20:00'}`).getTime();if(!start)return;
-  if(evEdit){const ev=events.find(x=>x.id===evEdit);if(!ev||!(ev.by===me||can('edit_others')))return;const rep=$('#evRep').value,now=Date.now();
+  if(evEdit){const ev=events.find(x=>x.id===evEdit);if(!ev||!(ev.by===me||can('events_edit')))return;const rep=$('#evRep').value,now=Date.now();
     const patch={title:$('#evTitle').value.trim(),game:$('#evGame').value.trim(),desc:$('#evDesc').value.trim(),start,repeat:rep||null,limit:+$('#evLimit').value||null,edited:now,editedBy:me};
     const days=Math.round((new Date(dk(new Date(start))+'T12:00')-new Date(dk(new Date(ev.start))+'T12:00'))/864e5);
     if(rep&&!ev.repeat)patch.rs={[dk(new Date(start))]:ev.rsvp||{}};
@@ -1747,7 +1749,7 @@ function paintAv(){
 paintAv();
 function fillForm(){
   const p=rawProfiles[pid()];if(!p||formDirty)return;
-  $('#pTag').value=p.tag||'';$('#pName').value=p.name||'';$('#pGames').value=p.games||'';$('#pHandle').value=p.handle||'';$('#pBio').value=p.bio||'';$('#pPlaying').value=p.playing||'';$('#pAway').value=p.away||'';$('#pAwayUntil').value=p.awayUntil||'';
+  $('#pTag').value=p.tag||'';{const lk=!!p.tag&&!can('nick_change')&&!isAdmin;$('#pTag').readOnly=lk;$('#pTag').title=lk?'Deine Rolle darf den Gamertag nicht ändern':''}$('#pName').value=p.name||'';$('#pGames').value=p.games||'';$('#pHandle').value=p.handle||'';$('#pBio').value=p.bio||'';$('#pPlaying').value=p.playing||'';$('#pAway').value=p.away||'';$('#pAwayUntil').value=p.awayUntil||'';
   {const sel=$('#pAwayDur');sel.querySelector('[value=keep]')?.remove();if(p.awayEnd&&p.awayEnd>Date.now()){sel.insertAdjacentHTML('afterbegin',`<option value="keep">bis ${esc(whenUntil(p.awayEnd))} (aktuell)</option>`);sel.value='keep'}else sel.value=p.awayUntil&&p.awayUntil>=dk(new Date())?'date':'';$('#pAwayUntilL').hidden=sel.value!=='date'}
   {const [bm,bd]=(p.bday||'-').split('-');$('#pBdD').value=bd?String(+bd):'';$('#pBdM').value=bm?String(+bm):''}
   pLib=libOf(p).map(g=>({...g}));renderLibEd();
@@ -1791,7 +1793,7 @@ new ResizeObserver(()=>{const ae=document.activeElement;if(innerWidth<=700&&ae&&
 /* ---------- Spiele-Rollen ---------- */
 const grChip=g=>`<span class="gchip" style="background:${esc(g.color||'#7c5cff')}">@${esc(g.name)}</span>`;
 let grDraft=null;
-function renderGR(){const sec=$('#secGRoles');sec.hidden=!can('manage_roles');if(sec.hidden)return;if(!grDraft)grDraft=structuredClone(gameRoles);
+function renderGR(){const sec=$('#secGRoles');sec.hidden=!can('manage_groles');if(sec.hidden)return;if(!grDraft)grDraft=structuredClone(gameRoles);
   $('#grList').innerHTML=grDraft.length?grDraft.map(g=>`<div class="bar" data-gr="${esc(g.id)}">${grChip(g)}<span class="meta">${Object.values(rawProfiles).filter(p=>(p.groles||[]).includes(g.id)).length} Mitglieder</span><span style="flex:1"></span><button type="button" class="ghost sm" data-grdel>✕</button></div>`).join(''):'<p class="meta" style="margin:0">Noch keine Spiele-Rollen.</p>'}
 async function saveGR(){try{await db.doc('config/gameroles').set({list:grDraft});gameRoles=structuredClone(grDraft);$('#grMsg').textContent='Gespeichert ✓';setTimeout(()=>$('#grMsg').textContent='',2000)}catch(err){fail(err)}}
 $('#grAdd').addEventListener('click',()=>{const n=$('#grName').value.trim().replace(/^@/,'').replace(/\s+/g,' ');if(!n)return;if(!/^[\wäöüÄÖÜß.\- ]{2,24}$/.test(n)){$('#grMsg').textContent='2–24 Zeichen: Buchstaben, Zahlen, Leerzeichen, - und _.';return}
@@ -1899,12 +1901,14 @@ $('#ftList').addEventListener('click',async e=>{const c=e.target.closest('[data-
 /* ---------- Automod ---------- */
 let mySince=0;
 const amWords=()=>(Array.isArray(automod.words)?automod.words:[]).map(w=>String(w).trim().toLowerCase()).filter(Boolean);
-function amCheck(path,v){if(!v||isAdmin||can('moderate'))return;if(!/^(chat|threads|lfg|findtime)\//.test(path)&&!/^inbox\/[^/]+\/m\//.test(path)&&!/^groups\/[^/]+\/m\//.test(path))return;
+function amCheck(path,v){if(!v||isAdmin)return;
+  if(!can('links')&&(/^(chat|threads|lfg|findtime)\//.test(path)||/^(inbox|groups)\/[^/]+\/m\//.test(path))){const t=[v.text,v.title,v.body,v.game].filter(Boolean).join(' ');if(/(https?:\/\/|www\.)/i.test(t))throw new Error('Du darfst keine Links posten.')}
+  if(can('automod_bypass'))return;if(!/^(chat|threads|lfg|findtime)\//.test(path)&&!/^inbox\/[^/]+\/m\//.test(path)&&!/^groups\/[^/]+\/m\//.test(path))return;
   if(/^inbox\//.test(path)&&path.split('/')[1]===me)return;
   const txt=[v.text,v.title,v.body,v.game,v.poll?.q].filter(Boolean).join(' ');if(!txt)return;const lo=txt.toLowerCase();
   const hit=amWords().find(w=>lo.includes(w));if(hit){if(automod.autoWarn)sb?.rpc('automod_hit',{word:lo}).then(()=>{});throw new Error('Deine Nachricht enthält ein gesperrtes Wort und wurde nicht gesendet.')}
   const days=+automod.linkDays||0;if(days&&/https?:\/\/|www\./i.test(txt)&&mySince&&Date.now()-mySince<days*864e5)throw new Error(`Neue Mitglieder dürfen in den ersten ${days} Tagen keine Links posten.`)}
-function renderAM(){const sec=$('#secAM');sec.hidden=!can('warn');if(sec.hidden||sec.contains(document.activeElement))return;
+function renderAM(){const sec=$('#secAM');sec.hidden=!can('automod_config');if(sec.hidden||sec.contains(document.activeElement))return;
   $('#amWords').value=(automod.words||[]).join('\n');$('#amDays').value=automod.linkDays||0;$('#amWarn').checked=!!automod.autoWarn}
 $('#amSave').addEventListener('click',async()=>{const v={words:[...new Set($('#amWords').value.split(/[\n,]/).map(w=>w.trim()).filter(Boolean))].slice(0,300),linkDays:Math.max(0,Math.min(365,+$('#amDays').value||0)),autoWarn:$('#amWarn').checked};
   try{await db.doc('config/automod').set(v);automod=v;$('#amMsg').textContent='Gespeichert ✓';log('hat den Wortfilter geändert');setTimeout(()=>$('#amMsg').textContent='',2000)}catch(err){fail(err)}});
@@ -1912,7 +1916,7 @@ $('#amSave').addEventListener('click',async()=>{const v={words:[...new Set($('#a
 /* ---------- Wartungsmodus ---------- */
 let maintWas=null;
 function renderMaint(){const on=!!maint.on,mAcc=isAdmin||(!!roleOf(me)?.perms?.maint_access&&!banned[me]);if(maintWas&&!on&&me&&!mAcc){location.reload();return}maintWas=on;$('#maintOv').hidden=!(on&&me&&!mAcc);$('#maintTxt').textContent=maint.text||'Wir sind gleich zurück.';$('#maintBar').hidden=!(on&&mAcc);
-  const sec=$('#secMaint');sec.hidden=!isAdmin;if(sec.hidden||sec.contains(document.activeElement))return;$('#mtOn').checked=on;$('#mtText').value=maint.text||''}
+  const sec=$('#secMaint');sec.hidden=!can('maint_toggle');if(sec.hidden||sec.contains(document.activeElement))return;$('#mtOn').checked=on;$('#mtText').value=maint.text||''}
 $('#mtSave').addEventListener('click',async()=>{const v={on:$('#mtOn').checked,text:$('#mtText').value.trim()};try{await db.doc('config/maint').set(v);maint=v;renderMaint();log(v.on?'hat den Wartungsmodus eingeschaltet':'hat den Wartungsmodus ausgeschaltet');$('#mtMsg').textContent='Gespeichert ✓';setTimeout(()=>$('#mtMsg').textContent='',2000)}catch(err){fail(err)}});
 
 /* ---------- Konto löschen ---------- */
@@ -1924,7 +1928,7 @@ $('#delForm').addEventListener('submit',async e=>{e.preventDefault();if(viewAs||
     try{for(const k of Object.keys(localStorage))if(k.startsWith('sh-'))localStorage.removeItem(k)}catch(_){}
     await sb.auth.signOut().catch(()=>{});alert('Dein Konto wurde gelöscht. Tschüss!');location.hash='';location.reload()}
   catch(err){msg.textContent=String(err?.message||err);b.disabled=false;b.dataset.armed='';b.textContent='Konto endgültig löschen'}});
-function renderDeleted(){const sec=$('#secDeleted');sec.hidden=!can('remove_members');if(sec.hidden)return;
+function renderDeleted(){const sec=$('#secDeleted');sec.hidden=!can('deleted_manage');if(sec.hidden)return;
   const all=Object.entries(deletedMap).sort((a,b)=>b[1].t-a[1].t),list=delShowDone?all:all.filter(([,d])=>d.status==='open');
   $('#delList').innerHTML=list.length?list.map(([id,d])=>`<div class="card rep${d.status!=='open'?' done':''}"><div><b>${esc(d.tag)}</b> <span class="meta">· Konto gelöscht ${esc(when(d.t))}</span></div>
     <div class="meta">${d.chat||0} Chat-Nachrichten · ${d.threads||0} Forenthemen · ${d.replies||0} Forenantworten</div>
@@ -1938,17 +1942,17 @@ $('#delList').addEventListener('click',async e=>{const k=e.target.closest('[data
 /* ---------- Passwort ändern ---------- */
 const hasPw=()=>!!authUser&&((authUser.identities||[]).some(i=>i.provider==='email')||authUser.app_metadata?.provider==='email'||(authUser.app_metadata?.providers||[]).includes('email'));
 function renderPw(){if(!authUser)return;const pw=hasPw(),prov=(authUser.app_metadata?.providers||[authUser.app_metadata?.provider]).filter(x=>x&&x!=='email').map(x=>x==='discord'?'Discord':x==='google'?'Google':x);
-  $('#pwMail').value=authUser.email||'';$('#pwOld').hidden=!pw;$('#pwOld').required=pw;$('#pwCode').hidden=!(pw&&mfaFactor);
+  $('#pwMail').value=authUser.email||'';$('#pwOld').hidden=!pw;$('#pwOld').required=pw;$('#pwCode').hidden=!(pw&&mfaFactor&&!devTok());
   $('#pwHead').textContent=pw?'Passwort ändern':'Passwort festlegen';
   $('#pwInfo').textContent=pw?'Gib zuerst dein aktuelles Passwort ein.':`Du meldest dich bisher mit ${prov.join(' / ')||'einem anderen Dienst'} an. Mit einem Passwort kannst du dich zusätzlich mit deiner E-Mail ${authUser.email||''} anmelden.`}
 $('#pwForm').addEventListener('submit',async e=>{e.preventDefault();if(viewAs)return;const msg=$('#pwMsg'),n1=$('#pwNew').value,n2=$('#pwNew2').value;msg.textContent='';
   if(n1.length<8){msg.textContent='Mindestens 8 Zeichen.';return}if(n1!==n2){msg.textContent='Die beiden neuen Passwörter sind nicht gleich.';return}
   const btn=$('#pwBtn');btn.disabled=true;
   try{if(hasPw()){if(!$('#pwOld').value){msg.textContent='Bitte aktuelles Passwort eingeben.';return}if($('#pwOld').value===n1){msg.textContent='Das neue Passwort ist dasselbe wie das alte.';return}
-      if(mfaFactor&&!/^\d{6}$/.test($('#pwCode').value.trim())){msg.textContent='Bitte den 6-stelligen Code aus deiner Authenticator-App eingeben.';return}
+      if(mfaFactor&&!devTok()&&!/^\d{6}$/.test($('#pwCode').value.trim())){msg.textContent='Bitte den 6-stelligen Code aus deiner Authenticator-App eingeben.';return}
       try{await pwOk(n1)}catch(err){msg.textContent=err.message;return}
       const {error:e1}=await sb.auth.signInWithPassword({email:authUser.email,password:$('#pwOld').value});if(e1){msg.textContent='Das aktuelle Passwort stimmt nicht.';return}
-      if(mfaFactor){const {error:e2}=await sb.auth.mfa.challengeAndVerify({factorId:mfaFactor.id,code:$('#pwCode').value.trim()});if(e2){msg.textContent='Der Code stimmt nicht. Bitte melde dich neu an.';setTimeout(logout,2500);return}}}
+      if(mfaFactor&&!(devTok()&&await devLogin())){const {error:e2}=await sb.auth.mfa.challengeAndVerify({factorId:mfaFactor.id,code:$('#pwCode').value.trim()});if(e2){msg.textContent='Der Code stimmt nicht. Bitte melde dich neu an.';setTimeout(logout,2500);return}}}
     else{try{await pwOk(n1)}catch(err){msg.textContent=err.message;return}}
     const {data,error}=await sb.auth.updateUser({password:n1});if(error)throw error;if(data?.user)authUser=data.user;
     $('#pwForm').reset();$('#pwMail').value=authUser.email||'';msg.textContent='Passwort gespeichert ✓';renderPw()}
@@ -1973,26 +1977,43 @@ async function mfaEnroll(){const d=await mfaLoad();for(const f of (d?.all||[]).f
   return{factorId:data.id,qr:data.totp.qr_code,secret:data.totp.secret}}
 const mfaQR=st=>`<div style="display:grid;gap:8px;justify-items:center;text-align:center"><img src="${esc(st.qr)}" alt="QR-Code für die Authenticator-App" style="width:190px;height:190px;background:#fff;border-radius:10px;padding:6px">
   <div class="gsmall">Oder diesen Schlüssel von Hand eintragen:<br><code style="user-select:all;word-break:break-all">${esc(st.secret)}</code></div></div>`;
-function mfaGateHTML(){const g=mfaGate,form=`<form id="gMfa"><input id="gMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required placeholder="6-stelliger Code" aria-label="Code aus der Authenticator-App"><button>Bestätigen</button></form><p class="gerr" id="gErr"></p>`;
+function mfaGateHTML(){const g=mfaGate,form=`<form id="gMfa"><input id="gMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required placeholder="6-stelliger Code" aria-label="Code aus der Authenticator-App"><button>Bestätigen</button>${remBox}</form><p class="gerr" id="gErr"></p>`;
   if(g.mode==='challenge')return `<p><b>Zwei-Faktor-Anmeldung</b></p><p>Gib den aktuellen Code aus deiner Authenticator-App ein.</p>${form}${logoutLink}`;
   return `<p><b>Zwei-Faktor-Anmeldung einrichten</b></p><p>Für dein Konto ist sie Pflicht. Du brauchst eine Authenticator-App, z. B. Google Authenticator, Microsoft Authenticator oder 2FAS.</p>`+
     (g.qr?`${mfaQR(g)}<p class="gsmall">Scanne den Code mit der App und gib danach den angezeigten 6-stelligen Code ein.</p>${form}`:`<button type="button" id="gMfaStart">Einrichtung starten</button><p class="gerr" id="gErr"></p>`)+logoutLink}
+/* „Dieses Gerät 30 Tage merken“ */
+let devTrusted=false,devList=null;
+const devKey=()=>'sh-dev-'+me,devTok=()=>{try{return localStorage.getItem(devKey())||''}catch(_){return ''}};
+const devLabel=()=>{const u=navigator.userAgent,os=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac OS X/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Linux/.test(u)?'Linux':'Gerät',
+  br=/Edg/.test(u)?'Edge':/CriOS|Chrome/.test(u)?'Chrome':/FxiOS|Firefox/.test(u)?'Firefox':/Safari/.test(u)?'Safari':'Browser';return os+' · '+br};
+async function devRemember(){try{const {data,error}=await sb.rpc('trust_device',{label:devLabel()});if(error)throw error;localStorage.setItem(devKey(),data);devTrusted=true;devList=null}catch(e){console.warn('Gerät merken',e)}}
+async function devLogin(){const t=devTok();if(!t)return false;try{const {data,error}=await sb.rpc('device_login',{token:t});if(error)throw error;if(data){devTrusted=true;return true}try{localStorage.removeItem(devKey())}catch(_){}}catch(e){console.warn('Gerät',e)}return false}
+async function devLoad(){try{const {data}=await sb.rpc('my_devices');devList=data||[];devTrusted=devList.some(d=>d.current)}catch(_){devList=[]}renderMfa()}
+const remBox=`<label class="gsmall" style="display:flex;gap:8px;align-items:center;margin:6px 0 0"><input type="checkbox" id="gMfaRem" checked style="width:auto;min-height:0"> Dieses Gerät 30 Tage merken</label>`;
 /* Vor dem Laden: Code abfragen bzw. Einrichtung erzwingen */
 async function mfaCheck(){try{const {data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();await mfaLoad();
     const {data:need}=await sb.rpc('mfa_needed');mfaNeed=!!need;
     if(al?.currentLevel==='aal2')return;
+    if(mfaFactor&&await devLogin())return;
     if(mfaFactor)mfaGate={mode:'challenge',factorId:mfaFactor.id};else if(mfaNeed)mfaGate={mode:'enroll'};else return;
     gateState='';updateGate();await new Promise(r=>mfaDone=r);await mfaLoad()}
   catch(e){console.warn('2FA',e)}}
 function renderMfa(){const box=$('#mfaBox');if(!box||!authUser)return;
   if(mfaSetup){box.innerHTML=`<p class="meta" style="margin:0">Scanne den Code mit deiner Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator oder 2FAS) und gib danach den angezeigten Code ein.</p>${mfaQR(mfaSetup)}
     <form id="mfaVer" class="bar"><input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="6-stelliger Code" aria-label="Code aus der Authenticator-App" style="flex:1"><button>Aktivieren</button><button type="button" class="ghost" id="mfaCancel">Abbrechen</button></form><span class="smsg" id="mfaMsg"></span>`;return}
-  box.innerHTML=mfaFactor?`<p class="meta" style="margin:0">✓ Aktiv. Beim Anmelden fragen wir zusätzlich nach dem Code aus deiner Authenticator-App.</p>${mfaNeed?`<p class="meta" style="margin:0">Für dein Konto ist sie Pflicht und kann nicht ausgeschaltet werden.</p>`:`<div class="bar"><button type="button" class="ghost" id="mfaOff">Ausschalten</button><span class="smsg" id="mfaMsg"></span></div>`}`
+  if(mfaFactor&&devList===null){devList=[];devLoad()}
+  const devs=mfaFactor?`<div class="meta" style="margin-top:4px"><b>Gemerkte Geräte</b> – hier fragen wir 30 Tage lang nicht nach dem Code.</div>${(devList||[]).map(d=>`<div class="drow"><span class="dt">${esc(d.label||'Gerät')}${d.current?' <b>(dieses Gerät)</b>':''}<span class="meta" style="display:block">gemerkt am ${esc(new Date(d.created).toLocaleDateString('de-DE'))} · bis ${esc(new Date(d.expires).toLocaleDateString('de-DE'))}</span></span><button type="button" class="ghost sm" data-devdel="${esc(d.id)}">Entfernen</button></div>`).join('')||'<p class="meta" style="margin:0">Keine.</p>'}
+    <div class="bar">${devTrusted?'':`<button type="button" class="ghost sm" id="devAdd">Dieses Gerät merken</button>`}${(devList||[]).length>1?`<button type="button" class="ghost sm danger" data-devdel="">Alle entfernen</button>`:''}<span class="smsg" id="devMsg"></span></div>`:'';
+  box.innerHTML=mfaFactor?`<p class="meta" style="margin:0">✓ Aktiv. Beim Anmelden fragen wir zusätzlich nach dem Code aus deiner Authenticator-App.</p>${devs}${mfaNeed?`<p class="meta" style="margin:0">Für dein Konto ist sie Pflicht und kann nicht ausgeschaltet werden.</p>`:`<div class="bar"><button type="button" class="ghost" id="mfaOff">Ausschalten</button><span class="smsg" id="mfaMsg"></span></div>`}`
     :`<p class="meta" style="margin:0">Schützt dein Konto zusätzlich mit einem Code aus einer Authenticator-App – auch wenn jemand dein Passwort kennt.</p><div class="bar"><button type="button" id="mfaOn">Einrichten</button><span class="smsg" id="mfaMsg"></span></div>`}
 $('#mfaCard').addEventListener('click',async e=>{if(viewAs)return;const msg=()=>$('#mfaMsg');
+  const dd=e.target.closest('[data-devdel]');if(dd){const id=dd.dataset.devdel;if(!armed(dd,dd.textContent,id?'Wirklich?':'Alle wirklich?',3000))return;
+    try{const {error}=await sb.rpc('forget_device',{dev:id||null});if(error)throw error;if(!id||devList?.find(d=>d.id===id)?.current){try{localStorage.removeItem(devKey())}catch(_){}devTrusted=false}devLoad()}catch(err){$('#devMsg').textContent='Das hat nicht geklappt.'}return}
+  if(e.target.closest('#devAdd')){const b=e.target.closest('#devAdd');b.disabled=true;const {data:al}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(al?.currentLevel!=='aal2'){$('#devMsg').textContent='Geht nur direkt nach einer Anmeldung mit Code.';b.disabled=false;return}await devRemember();devLoad();return}
   if(e.target.closest('#mfaOn')){e.target.disabled=true;try{mfaSetup=await mfaEnroll();renderMfa();$('#mfaCode')?.focus()}catch(err){msg().textContent=mfaErr(err);e.target.disabled=false}}
   if(e.target.closest('#mfaCancel')){const id=mfaSetup?.factorId;mfaSetup=null;renderMfa();if(id)sb.auth.mfa.unenroll({factorId:id}).catch(()=>{})}
-  if(e.target.closest('#mfaOff')){e.target.disabled=true;try{const {error}=await sb.auth.mfa.unenroll({factorId:mfaFactor.id});if(error)throw error;await mfaLoad();renderMfa();renderPw()}catch(err){msg().textContent='Ausschalten geht nur direkt nach einer Anmeldung mit Code. Melde dich neu an und versuch es nochmal.';e.target.disabled=false}}});
+  if(e.target.closest('#mfaOff')){e.target.disabled=true;try{const {error}=await sb.auth.mfa.unenroll({factorId:mfaFactor.id});if(error)throw error;await sb.rpc('forget_device',{dev:null}).catch(()=>{});try{localStorage.removeItem(devKey())}catch(_){};devTrusted=false;devList=null;await mfaLoad();renderMfa();renderPw()}catch(err){msg().textContent='Ausschalten geht nur direkt nach einer Anmeldung mit Code. Melde dich neu an und versuch es nochmal.';e.target.disabled=false}}});
 $('#mfaCard').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id!=='mfaVer')return;const b=e.target.querySelector('button');b.disabled=true;
   try{const {error}=await sb.auth.mfa.challengeAndVerify({factorId:mfaSetup.factorId,code:$('#mfaCode').value.replace(/\D/g,'')});if(error)throw error;mfaSetup=null;await mfaLoad();renderMfa();renderPw();$('#mfaMsg')&&($('#mfaMsg').textContent='Aktiviert ✓')}
   catch(err){$('#mfaMsg').textContent=mfaErr(err);b.disabled=false}});
@@ -2321,7 +2342,7 @@ const tvOf=v=>Array.isArray(v)?v:(typeof v==='number'?[v]:[]);
 function tpollHTML(t){
   const p=t.poll,v=t.votes||{},voters=Object.keys(v).filter(u=>tvOf(v[u]).length),n=voters.length,mv=tvOf(v[me]),cl=pollClosed(p),hide=p.hidden&&!cl;
   const counts=(p.opts||[]).map((_,i)=>voters.filter(u=>tvOf(v[u]).includes(i)).length),top=Math.max(0,...counts);
-  const endBtn=!cl&&(t.by===me||can('moderate'))?` <button type="button" class="del" data-tpend>jetzt beenden</button>`:'';
+  const endBtn=!cl&&(t.by===me||can('polls_close'))?` <button type="button" class="del" data-tpend>jetzt beenden</button>`:'';
   return `<div class="poll tpoll" data-tpoll="${esc(t.id)}"><b>📊 ${esc(p.q)}</b>${[p.multi?'Mehrfachauswahl möglich':'',pollFlags(p)].filter(Boolean).length?`<span class="meta">${[p.multi?'Mehrfachauswahl möglich':'',pollFlags(p)].filter(Boolean).join(' · ')}</span>`:''}${(p.opts||[]).map((o,i)=>{const c=counts[i],pc=n?Math.round(c*100/n):0;return `<button type="button" class="popt${mv.includes(i)?' me':''}${cl&&top&&c===top?' win':''}" data-tv="${i}"${cl||!can('forum_read')?' disabled':''}><span class="pbar" style="width:${hide?0:pc}%"></span><span class="pl">${p.multi?(mv.includes(i)?'☑ ':'☐ '):''}${esc(o)}${!p.anon&&!hide?voterNames(voters.filter(u=>tvOf(v[u]).includes(i))):''}</span><span class="pc">${hide?(mv.includes(i)?'✓':''):pc+'% · '+c}</span></button>`}).join('')}<div class="meta">${n} ${n===1?'Person hat':'Personen haben'} abgestimmt${hide&&!cl?' · Ergebnis kommt nach dem Ende':''}${cl?' · <span class="pend">Beendet</span>':p.end?' · '+esc(endsIn(p.end)):''}${endBtn}</div></div>`;
 }
 $('#tOp').addEventListener('click',async e=>{const box=e.target.closest('[data-tpoll]');if(!box||!need())return;const t=threads.find(x=>x.id===box.dataset.tpoll);if(!t?.poll)return;
@@ -2503,7 +2524,7 @@ $('#annPlan').addEventListener('click',async()=>{const text=$('#annIn').value.tr
 /* ---------- Langsamer Modus ---------- */
 let slowT=0;
 function renderSlow(){clearTimeout(slowT);const c=channels.find(x=>x.id===curCh),sec=c?.slow||0,h=$('#slowHint'),btn=$('#chatSend');
-  if(!sec||isAdmin||can('moderate')||c?.archived){h.hidden=true;if(btn.dataset.slow){btn.disabled=false;delete btn.dataset.slow}return}
+  if(!sec||isAdmin||can('slow_bypass')||c?.archived){h.hidden=true;if(btn.dataset.slow){btn.disabled=false;delete btn.dataset.slow}return}
   const last=Math.max(0,...msgs.filter(m=>m.by===me&&!m.sys&&(m.ch||'allgemein')===curCh).map(m=>m.t)),left=Math.ceil((sec*1000-(Date.now()-last))/1000);
   h.hidden=false;const lbl=sec>=60?(sec/60)+' Min.':sec+' Sek.';
   if(left>0){h.textContent=`🐢 Langsamer Modus · nächste Nachricht in ${left} Sek.`;btn.disabled=true;btn.dataset.slow=1;slowT=setTimeout(renderSlow,1000)}
@@ -2569,7 +2590,7 @@ const invOn=id=>isAdmin&&!viewAs&&id!==me&&!online.has(id)&&!!lastSeen[id]?.inv&
 const invTxt=id=>id===me&&myStatus()==='invisible'?'⚫ Unsichtbar – andere sehen dich offline':invOn(id)?'⚫ unsichtbar online – nur du siehst das':'';
 setInterval(()=>{if(isAdmin&&!viewAs){renderMembers();renderProfile()}},60e3);
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<2)return 'gerade eben';if(m<60)return `vor ${m} Min.`;const h=Math.round(m/60);if(h<24)return `vor ${h} Std.`;const d=Math.round(h/24);return d<30?`vor ${d} ${d===1?'Tag':'Tagen'}`:'vor über einem Monat'};
-const lastTxt=id=>{if(id===me||online.has(id)||invOn(id))return '';const l=lastSeen[id],own=isAdmin&&!viewAs;if(!l?.t)return '';if(!own&&(prefs.hideLast||l.hide))return '';return `Zuletzt online ${ago(l.t)}`};
+const lastTxt=id=>{if(id===me||online.has(id)||invOn(id)||(!can('see_lastseen')&&!isAdmin))return '';const l=lastSeen[id],own=isAdmin&&!viewAs;if(!l?.t)return '';if(!own&&(prefs.hideLast||l.hide))return '';return `Zuletzt online ${ago(l.t)}`};
 let seenT=0;
 function writeSeen(force,leaving){if(!db||!me||viewAs)return;const inv=myStatus()==='invisible'&&!leaving,hide=!!prefs.hideLast||myStatus()==='invisible',prev=lastSeen[me]||{};
   if(!force&&Date.now()-seenT<(inv?55e3:5*60e3)&&!!prev.hide===hide&&!!prev.inv===inv)return;seenT=Date.now();const v={t:seenT,...(hide?{hide:true}:{}),...(inv?{inv:true}:{})};lastSeen[me]=v;db.doc('seen/'+me).set(v).catch(()=>{})}
@@ -2591,11 +2612,11 @@ const activeWarns=id=>{const days=wcDays(),min=days?Date.now()-days*864e5:0;retu
 const warnBadge=id=>{if(!can('warn'))return '';const n=activeWarns(id).length;return n?` <span class="warnb" title="Aktive Verwarnungen">⚠️ ${n}</span>`:''};
 const warnBtn=id=>can('warn')&&id!==me&&!adminIds.has(id)&&outr(id)?`<button type="button" class="del" data-warn="${esc(id)}">⚠️ Verwarnen</button>`:'';
 const warnRows=(list,del)=>list.map(w=>`<div class="wrow"><span>⚠️ ${esc(w.why||'Ohne Grund')}<span class="meta" style="display:block">${esc(new Date(w.t).toLocaleDateString('de-DE'))}${can('warn')?' · von '+esc(nameOf(w.by)):''}</span></span>${del?`<button type="button" class="ghost sm" data-wdel="${esc(w.id)}" aria-label="Verwarnung entfernen">✕</button>`:''}</div>`).join('');
-function warnSection(id){if(!can('warn'))return '';const l=activeWarns(id);if(!l.length)return '';return `<div class="wlist"><div class="meta">Verwarnungen (${l.length}${wcLim()?' von '+wcLim()+' bis Timeout':''})</div>${warnRows(l,true)}</div>`}
+function warnSection(id){if(!can('warn'))return '';const l=activeWarns(id);if(!l.length)return '';return `<div class="wlist"><div class="meta">Verwarnungen (${l.length}${wcLim()?' von '+wcLim()+' bis Timeout':''})</div>${warnRows(l,can('warns_delete'))}</div>`}
 function renderMyWarns(){const el=$('#myWarns');if(!el)return;const l=activeWarns(me);el.hidden=!l.length;el.innerHTML=l.length?`<b>Deine Verwarnungen</b>${wcLim()?`<p class="meta" style="margin:0">Ab ${wcLim()} Verwarnungen gibt es automatisch einen Timeout.</p>`:''}<div class="wlist">${warnRows(l,false)}</div>`:''}
 let warnTarget=null;
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-warn]');if(b&&can('warn')){warnTarget=b.dataset.warn;$('#warnT').textContent='Verwarnen: '+nameOf(warnTarget);$('#warnWhy').value='';const n=activeWarns(warnTarget).length,lim=wcLim();$('#warnInfo').textContent=`Bisher ${n} aktive Verwarnung${n===1?'':'en'}.`+(lim&&(n+1)%lim===0?' Mit dieser gibt es automatisch einen Timeout.':'');$('#warnDlg').hidden=false;$('#warnWhy').focus();return}
-  const d=e.target.closest('[data-wdel]');if(d&&can('warn')){if(!armed(d,'✕','Löschen?',3000))return;try{await db.doc('warns/'+d.dataset.wdel).delete();warns=warns.filter(w=>w.id!==d.dataset.wdel);renderAll()}catch(err){fail(err)}}});
+  const d=e.target.closest('[data-wdel]');if(d&&can('warns_delete')){if(!armed(d,'✕','Löschen?',3000))return;try{await db.doc('warns/'+d.dataset.wdel).delete();warns=warns.filter(w=>w.id!==d.dataset.wdel);renderAll()}catch(err){fail(err)}}});
 $('#warnForm').addEventListener('submit',async e=>{e.preventDefault();const why=$('#warnWhy').value.trim();if(!why||!warnTarget)return;
   try{await db.doc('warns/'+newId()).set({target:warnTarget,by:me,why,t:Date.now()});log('hat verwarnt',warnTarget,why);$('#warnDlg').hidden=true;status('Verwarnung vergeben ✓');setTimeout(()=>status(''),2500)}catch(err){fail(err)}});
 function renderWarnCfg(){if($('#secWarnCfg').contains(document.activeElement))return;$('#wcLimit').value=warnCfg.limit??3;$('#wcDur').value=String(warnCfg.dur||86400000);$('#wcDays').value=warnCfg.days??90}
@@ -2607,7 +2628,7 @@ function renderWarnAdmin(){if(!can('warn'))return;const days=wcDays(),min=days?D
   const lim=wcLim();
   $('#wList').innerHTML=ppl.length?ppl.map(([id,l])=>{const act=activeWarns(id).length;l.sort((a,b)=>b.t-a.t);return `<div class="card rep">
     <div class="bar" style="justify-content:space-between">${av(id)}<div style="flex:1;min-width:0"><b class="nml" data-prof="${esc(id)}">${esc(nameOf(id))}</b> <span class="warnb">⚠️ ${act} aktiv${lim?' / '+lim:''}</span>${timedOut(id)?`<div class="away">⏳ Timeout bis ${esc(whenUntil(timeouts[id].until))}${timeouts[id].why?' – '+esc(timeouts[id].why):''}</div>`:''}</div><div class="bar">${toBtn(id)}<button type="button" class="ghost sm" data-warn="${esc(id)}">⚠️ Verwarnen</button></div></div>
-    <div class="wlist">${l.map(w=>`<div class="wrow"${(w.t||0)<min?' style="opacity:.55"':''}><span>${esc(w.why||'Ohne Grund')}<span class="meta" style="display:block">${esc(when(w.t))} · von ${esc(nameOf(w.by))}${(w.t||0)<min?' · verfallen':''}</span></span><button type="button" class="ghost sm" data-wdel="${esc(w.id)}" aria-label="Verwarnung löschen">✕</button></div>`).join('')}</div></div>`}).join(''):`<p class="empty">${q?'Nichts gefunden.':'Keine Verwarnungen. 🎉'}</p>`}
+    <div class="wlist">${l.map(w=>`<div class="wrow"${(w.t||0)<min?' style="opacity:.55"':''}><span>${esc(w.why||'Ohne Grund')}<span class="meta" style="display:block">${esc(when(w.t))} · von ${esc(nameOf(w.by))}${(w.t||0)<min?' · verfallen':''}</span></span>${can('warns_delete')?`<button type="button" class="ghost sm" data-wdel="${esc(w.id)}" aria-label="Verwarnung löschen">✕</button>`:''}</div>`).join('')}</div></div>`}).join(''):`<p class="empty">${q?'Nichts gefunden.':'Keine Verwarnungen. 🎉'}</p>`}
 $('#wShowOld').addEventListener('change',renderWarnAdmin);$('#wSearch').addEventListener('input',renderWarnAdmin);
 
 /* Mod-Notizen */
@@ -2653,11 +2674,11 @@ function applySite(){const n=siteName();
   const h=document.querySelector('a.logo h1');if(h)h.textContent=n;$('#mName').textContent=n;{const ms=$('#mbar>svg');let mi=$('#mbar img.sitelogo');if(site.logo&&sb){if(!mi){mi=document.createElement('img');mi.className='sitelogo';mi.alt='';mi.style.cssText='width:32px;height:32px;border-radius:8px;object-fit:cover';ms?.after(mi)}setBlob(mi,site.logo);if(ms)ms.style.display='none'}else{mi?.remove();if(ms)ms.style.display=''}}$('#gTitle').textContent=n;
   let sub=$('#gSub');if(site.sub){if(!sub){sub=document.createElement('p');sub.id='gSub';sub.className='meta';$('#gTitle').after(sub)}sub.textContent=site.sub}else sub?.remove();
   if(!/\(|•/.test(document.title))document.title=n}
-function renderSiteForm(){if(!isAdmin||$('#secSite').contains(document.activeElement))return;if(siteLogoDraft===undefined){$('#siteName').value=site.name||'';$('#siteSub').value=site.sub||''}
+function renderSiteForm(){if(!can('site_settings')||$('#secSite').contains(document.activeElement))return;if(siteLogoDraft===undefined){$('#siteName').value=site.name||'';$('#siteSub').value=site.sub||''}
   const lg=siteLogoDraft!==undefined?siteLogoDraft:site.logo;$('#siteLogoPrev').innerHTML=lg?`<img ${bsrc(lg)} alt="Logo">`:'🎮';$('#siteLogoDel').hidden=!lg}
 $('#siteLogoIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#siteMsg').textContent='Lädt hoch …';try{siteLogoDraft=await upload(f,512);$('#siteMsg').textContent='Hochgeladen. Jetzt „Speichern“ tippen.';renderSiteForm()}catch(err){$('#siteMsg').textContent='Hochladen hat nicht geklappt.'}});
 $('#siteLogoDel').addEventListener('click',()=>{siteLogoDraft=null;$('#siteMsg').textContent='Jetzt „Speichern“ tippen.';renderSiteForm()});
-$('#siteSave').addEventListener('click',async()=>{if(!isAdmin)return;const lg=siteLogoDraft!==undefined?siteLogoDraft:site.logo;
+$('#siteSave').addEventListener('click',async()=>{if(!can('site_settings'))return;const lg=siteLogoDraft!==undefined?siteLogoDraft:site.logo;
   const data={name:$('#siteName').value.trim(),sub:$('#siteSub').value.trim(),...(lg?{logo:lg}:{})};
   try{await db.doc('config/site').set(data);site=data;siteLogoDraft=undefined;try{localStorage.setItem('sh-site',JSON.stringify(site))}catch(_){}applySite();$('#siteMsg').textContent='Gespeichert ✓';log('hat Name und Logo der Seite geändert')}catch(err){fail(err)}});
 applySite();
@@ -2719,7 +2740,7 @@ function notifItems(){
     for(const m of msgs){const ch=m.ch||'allgemein';if(!mentionsMe(m)||!vis.has(ch))continue;const c=channels.find(x=>x.id===ch);
       out.push({k:'ment',t:m.t,txt:`${nameOf(m.by)} ${m.th?'hat im Thread geantwortet':m.menAll?'hat @alle erwähnt':m.reply?.by===me?'hat dir geantwortet':'hat dich erwähnt'} in #${c?.name||ch}: ${m.text||'Bild'}`,go:`m:${ch}:${m.id}`,done:m.t<=(reads['ch:'+ch]||0)})}}
   for(const d of dms)if(d.to===me&&!isMutedU(d.from))out.push({k:'dm',t:d.t,txt:`Nachricht von ${nameOf(d.from)}: ${d.text||'📷 Bild'}`,go:'d:'+d.from,done:dmSeen(d)});
-  if(can('remove_members'))for(const d of Object.values(deletedMap))out.push({k:'del',t:d.t,txt:d.self?`${d.tag} hat das Konto mit allen Daten gelöscht`:`${d.tag} hat das Konto gelöscht – bitte über die Beiträge entscheiden`,go:'del',done:d.status!=='open'});
+  if(can('deleted_manage'))for(const d of Object.values(deletedMap))out.push({k:'del',t:d.t,txt:d.self?`${d.tag} hat das Konto mit allen Daten gelöscht`:`${d.tag} hat das Konto gelöscht – bitte über die Beiträge entscheiden`,go:'del',done:d.status!=='open'});
   for(const w of warns)if(w.target===me)out.push({k:'warn',t:w.t,txt:`Du hast eine Verwarnung bekommen: ${w.why||''}`,go:'warn'});
   for(const g of groups)if(g.last&&g.lastBy&&g.lastBy!==me)out.push({k:'dm',t:g.last,txt:`${nameOf(g.lastBy)} in „${g.name}“: ${g.lastText||''}`,go:'g:'+g.id,done:!gUnread(g)});
   if(can('forum_read'))for(const t of threads)if(t.by===me&&t.lastBy&&t.lastBy!==me)out.push({k:'forum',t:t.last,txt:`${nameOf(t.lastBy)} hat in deinem Thema „${t.title}“ geantwortet`,go:'t:'+t.id,done:!unreadTh(t)});

@@ -47,11 +47,34 @@ language sql stable security definer set search_path = public as $$
   select data from public.docs where path = p
 $$;
 
--- Owner-Rechte gibt es nur mit bestätigter Zwei-Faktor-Anmeldung (aal2)
-create or replace function private.is_admin() returns boolean
+-- „Dieses Gerät 30 Tage merken“: Ein gemerktes Gerät weist sich mit einem geheimen Schlüssel aus.
+-- Die Anmeldung (Session) gilt dann wie mit bestätigtem Code – nur für diese eine Session.
+create table if not exists private.mfa_devices (
+  id uuid primary key default gen_random_uuid(),
+  uid uuid not null references auth.users(id) on delete cascade,
+  token_hash text not null unique,
+  label text,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  last_used timestamptz
+);
+create table if not exists private.mfa_sessions (
+  session_id text primary key,
+  uid uuid not null references auth.users(id) on delete cascade,
+  device_id uuid references private.mfa_devices(id) on delete cascade,
+  expires_at timestamptz not null
+);
+revoke all on private.mfa_devices, private.mfa_sessions from public, anon, authenticated;
+create or replace function private.aal_ok() returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2'
-     and exists (select 1 from public.site_admins where uid = auth.uid())
+      or exists (select 1 from private.mfa_sessions s
+                  where s.session_id = auth.jwt()->>'session_id' and s.uid = auth.uid() and s.expires_at > now())
+$$;
+-- Owner-Rechte gibt es nur mit bestätigter Zwei-Faktor-Anmeldung (aal2 oder gemerktes Gerät)
+create or replace function private.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.site_admins where uid = auth.uid()) and private.aal_ok()
 $$;
 
 create or replace function private.is_banned() returns boolean
@@ -67,7 +90,7 @@ begin
   if private.is_banned() or not exists (select 1 from public.docs where path = 'assign/' || auth.uid()::text) then return false; end if;
   -- Wartungsmodus: nur wer das Recht „Zugang im Wartungsmodus“ hat
   -- Rolle verlangt Zwei-Faktor-Anmeldung
-  if coalesce((private.my_role()->'perms'->>'mfa_required')::boolean, false) and coalesce(auth.jwt()->>'aal', 'aal1') <> 'aal2' then
+  if coalesce((private.my_role()->'perms'->>'mfa_required')::boolean, false) and not private.aal_ok() then
     return false;
   end if;
   if coalesce((select (data->>'on')::boolean from public.docs where path = 'config/maint'), false) then
@@ -79,9 +102,9 @@ end $$;
 create or replace function private.sh_default_roles() returns jsonb
 language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
-    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
-    {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}}
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"slow_bypass":true,"polls_close":true,"events_edit":true,"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
+    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
+    {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_threads":true,"avatar":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}}
   ]}'::jsonb
 $$;
 
@@ -139,13 +162,15 @@ $$;
 create or replace function private.automod_ok(txt text) returns boolean
 language sql stable security definer set search_path = public as $$
   with c as (select coalesce((select data from public.docs where path = 'config/automod'), '{}'::jsonb) as d)
-  select private.is_admin() or private.has_perm('moderate') or coalesce(txt, '') = '' or (
+  -- Links brauchen das Recht „Links posten“; der Rest des Filters gilt nicht für „Automod ignorieren“
+  select (coalesce(txt, '') !~* '(https?://|www\.)' or private.is_admin() or private.has_perm('links'))
+     and (private.is_admin() or private.has_perm('automod_bypass') or coalesce(txt, '') = '' or (
     not exists (select 1 from c, jsonb_array_elements_text(case when jsonb_typeof(c.d->'words') = 'array' then c.d->'words' else '[]'::jsonb end) w
                 where length(trim(w)) > 0 and position(lower(trim(w)) in lower(txt)) > 0)
     and not (txt ~* '(https?://|www\.)'
              and coalesce((select (d->>'linkDays')::int from c), 0) > 0
              and coalesce((select created_at from public.docs where path = 'assign/' || auth.uid()::text), now())
-                 > now() - make_interval(days => coalesce((select (d->>'linkDays')::int from c), 0))))
+                 > now() - make_interval(days => coalesce((select (d->>'linkDays')::int from c), 0)))))
 $$;
 
 -- Rangordnung: Reihenfolge der Rollen (oben = höher). Owner steht über allen.
@@ -182,7 +207,7 @@ create or replace function private.slow_ok(ch text) returns boolean
 language plpgsql stable security definer set search_path = public as $$
 declare sec int := coalesce((private.ch_conf(ch)->>'slow')::int, 0);
 begin
-  if sec <= 0 or private.is_admin() or private.has_perm('moderate') then return true; end if;
+  if sec <= 0 or private.is_admin() or private.has_perm('slow_bypass') then return true; end if;
   return not exists (
     select 1 from public.docs
      where parent = 'chat' and data->>'by' = auth.uid()::text
@@ -232,7 +257,7 @@ begin
     when 'groups'  then return case when split_part(p, '/', 3) = '' then coalesce(d->'members' ? u, false) else private.in_group(s2) end;
     when 'invites' then return private.has_perm('invite');
     when 'timeouts' then return true;
-    when 'seen'     then return not coalesce((d->>'hide')::boolean, false) or s2 = u or private.is_admin();
+    when 'seen'     then return s2 = u or private.is_admin() or (private.has_perm('see_lastseen') and not coalesce((d->>'hide')::boolean, false));
     when 'deleted'  then return true;
     when 'lfg'      then return private.has_perm('lfg');
     when 'findtime' then return private.has_perm('events_view');
@@ -273,6 +298,7 @@ begin
     if op = 'insert' then
       return d->>'from' = u and private.has_perm('dm') and (s2 = u or d->>'to' = s2)
          and (s2 = u or private.automod_ok(d->>'text'))
+         and (d->>'gif' is null or private.has_perm('gifs'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
          and not private.timed_out();
@@ -295,16 +321,18 @@ begin
       when 'roles'    then private.has_perm('manage_roles') and (private.is_admin() or exists (select 1 from public.docs where path = 'config/roles'))
       when 'channels' then private.has_perm('manage_channels')
       when 'announce' then private.has_perm('announce')
-      when 'welcome'  then private.has_perm('announce')
+      when 'welcome'  then private.has_perm('manage_welcome')
       when 'rules'    then private.has_perm('manage_rules')
       when 'forumcats' then private.has_perm('manage_channels')
-      when 'autoroles' then private.has_perm('manage_roles') and (private.is_admin() or not exists (
+      when 'autoroles' then private.has_perm('manage_autoroles') and (private.is_admin() or not exists (
                               select 1 from jsonb_array_elements(case when jsonb_typeof(d->'rules') = 'array' then d->'rules' else '[]'::jsonb end) r
                                where private.role_rank(r->>'to') <= private.user_rank(u) or private.role_rank(r->>'from') <= private.user_rank(u)))
       when 'emojis'    then private.has_perm('emojis')
       when 'warncfg'   then private.has_perm('warn')
-      when 'automod'   then private.has_perm('warn')
-      when 'gameroles' then private.has_perm('manage_roles')
+      when 'automod'   then private.has_perm('automod_config')
+      when 'gameroles' then private.has_perm('manage_groles')
+      when 'maint'     then private.has_perm('maint_toggle')
+      when 'site'      then private.has_perm('site_settings')
       else private.is_admin() end;
   end if;
 
@@ -322,6 +350,7 @@ begin
   if s1 = 'seen' then return n = 2 and s2 = u; end if;
 
   if s1 = 'warns' then
+    if n = 2 and op = 'delete' then return private.has_perm('warns_delete') and private.outranks(d->>'target'); end if;
     if n <> 2 or not private.has_perm('warn') then return false; end if;
     if op = 'insert' then
       return d->>'by' = u and d->>'target' is distinct from u
@@ -343,6 +372,7 @@ begin
   if s1 = 'scheduled' then
     if n <> 2 or d->>'by' is distinct from u then return false; end if;
     if op in ('insert', 'update') then
+      if not private.has_perm('schedule') then return false; end if;
       return case d->>'kind'
         when 'ann' then private.has_perm('announce')
         when 'dm' then private.has_perm('dm') and d->>'to' is distinct from u and private.member_id(d->>'to')
@@ -360,6 +390,8 @@ begin
          and (d->'poll' is null or private.has_perm('polls'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
+         and (d->>'gif' is null or private.has_perm('gifs'))
+         and (d->>'th' is null or private.has_perm('chat_threads'))
          and not private.timed_out() and not private.ch_archived(d->>'ch') and private.slow_ok(d->>'ch')
          and private.automod_ok(d->>'text')
          and ((d->'menAll' is null and d->'menRoles' is null and coalesce(jsonb_array_length(case when jsonb_typeof(d->'men') = 'array' then d->'men' end), 0) <= 15)
@@ -378,7 +410,7 @@ begin
   if s1 = 'groups' then
     if n = 2 then
       if op = 'insert' then
-        return d->>'by' = u and private.has_perm('dm') and coalesce(d->'members' ? u, false);
+        return d->>'by' = u and private.has_perm('groups_create') and coalesce(d->'members' ? u, false);
       elsif op = 'delete' then
         return d->>'by' = u;
       end if;
@@ -388,6 +420,7 @@ begin
     if op = 'insert' then
       return d->>'from' = u and private.has_perm('dm') and private.in_group(s2)
          and private.automod_ok(d->>'text')
+         and (d->>'gif' is null or private.has_perm('gifs'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
          and not private.timed_out();
@@ -519,6 +552,15 @@ begin
     end if;
     return new;
   end if;
+  if s1 = 'profiles' then
+    if coalesce(old.data->>'tag', '') <> '' and new.data->>'tag' is distinct from old.data->>'tag' and not private.has_perm('nick_change') then
+      raise exception 'Du darfst deinen Gamertag nicht ändern';
+    end if;
+    if coalesce(new.data->>'avatar', '') <> '' and new.data->>'avatar' is distinct from old.data->>'avatar' and not private.has_perm('avatar') then
+      raise exception 'Du darfst kein Profilbild hochladen';
+    end if;
+    return new;
+  end if;
   if s1 in ('lfg', 'findtime') and old.data->>'by' = u
      and (new.data->>'game', new.data->>'text', new.data->>'title') is distinct from (old.data->>'game', old.data->>'text', old.data->>'title')
      and not private.automod_ok(concat_ws(' ', new.data->>'game', new.data->>'text', new.data->>'title')) then
@@ -591,7 +633,7 @@ begin
     raise exception 'Beiträge von Leuten mit gleicher oder höherer Rolle kannst du nicht bearbeiten';
   end if;
 
-  if s1 = 'events' and private.has_perm('edit_others')
+  if s1 = 'events' and private.has_perm('events_edit')
      and changed <@ array['title', 'game', 'desc', 'start', 'repeat', 'limit', 'rsvp', 'rs', 'edited', 'editedBy', 'changed', 'changedBy'] then
     if new.data->>'editedBy' is distinct from u then raise exception 'editedBy muss die eigene Kennung sein'; end if;
     return new;
@@ -616,7 +658,7 @@ begin
       if not private.has_perm('edit_others') then raise exception 'Keine Berechtigung, fremde Beiträge zu bearbeiten'; end if;
       if k = 'editedBy' and new.data->>'editedBy' is distinct from u then raise exception 'editedBy muss die eigene Kennung sein'; end if;
     elsif k = 'poll' then
-      if not private.has_perm('moderate')
+      if not private.has_perm('polls_close')
          or (new.data->'poll') - 'end' is distinct from (old.data->'poll') - 'end' then
         raise exception 'Keine Berechtigung für diese Umfrage';
       end if;
@@ -731,6 +773,50 @@ drop policy if exists sh_uploads_insert on storage.objects;
 drop policy if exists sh_uploads_delete on storage.objects;
 create policy sh_uploads_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'uploads' and (storage.foldername(name))[1] = auth.uid()::text and private.is_member());
+create or replace function public.trust_device(label text) returns text
+language plpgsql security definer set search_path = public as $$
+declare tok text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); did uuid;
+begin
+  if auth.uid() is null or coalesce(auth.jwt()->>'aal', 'aal1') <> 'aal2' then raise exception 'Nur direkt nach Eingabe des Codes möglich'; end if;
+  insert into private.mfa_devices (uid, token_hash, label, expires_at)
+  values (auth.uid(), encode(sha256(convert_to(tok, 'UTF8')), 'hex'), left(coalesce(label, 'Gerät'), 60), now() + interval '30 days')
+  returning id into did;
+  -- höchstens 10 gemerkte Geräte pro Konto
+  delete from private.mfa_devices where uid = auth.uid() and id not in (
+    select id from private.mfa_devices where uid = auth.uid() order by created_at desc limit 10);
+  insert into private.mfa_sessions (session_id, uid, device_id, expires_at)
+  values (auth.jwt()->>'session_id', auth.uid(), did, now() + interval '30 days')
+  on conflict (session_id) do update set device_id = excluded.device_id, expires_at = excluded.expires_at;
+  return tok;
+end $$;
+create or replace function public.device_login(token text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare dv private.mfa_devices;
+begin
+  if auth.uid() is null or coalesce(auth.jwt()->>'session_id', '') = '' or coalesce(token, '') = '' then return false; end if;
+  select * into dv from private.mfa_devices
+   where uid = auth.uid() and token_hash = encode(sha256(convert_to(token, 'UTF8')), 'hex') and expires_at > now();
+  if dv.id is null then return false; end if;
+  update private.mfa_devices set last_used = now() where id = dv.id;
+  insert into private.mfa_sessions (session_id, uid, device_id, expires_at)
+  values (auth.jwt()->>'session_id', auth.uid(), dv.id, dv.expires_at)
+  on conflict (session_id) do update set device_id = excluded.device_id, expires_at = excluded.expires_at;
+  return true;
+end $$;
+create or replace function public.my_devices() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'label', d.label, 'created', d.created_at, 'expires', d.expires_at, 'used', d.last_used,
+           'current', exists (select 1 from private.mfa_sessions s where s.device_id = d.id and s.session_id = auth.jwt()->>'session_id'))
+         order by d.created_at desc), '[]'::jsonb)
+    from private.mfa_devices d where d.uid = auth.uid() and d.expires_at > now()
+$$;
+create or replace function public.forget_device(dev uuid) returns boolean
+language sql security definer set search_path = public as $$
+  delete from private.mfa_devices where uid = auth.uid() and (dev is null or id = dev) returning true
+$$;
+revoke execute on function public.trust_device(text), public.device_login(text), public.my_devices(), public.forget_device(uuid) from public, anon;
+grant execute on function public.trust_device(text), public.device_login(text), public.my_devices(), public.forget_device(uuid) to authenticated;
+
 -- Muss dieses Konto die Zwei-Faktor-Anmeldung nutzen? (Owner immer, sonst per Rollenrecht)
 create or replace function public.mfa_needed() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -1289,7 +1375,7 @@ create or replace function public.resolve_deleted(target text, purge boolean) re
 language plpgsql security definer set search_path = public as $$
 declare n int := 0; d jsonb;
 begin
-  if auth.uid() is null or not private.has_perm('remove_members') then
+  if auth.uid() is null or not private.has_perm('deleted_manage') then
     raise exception 'Keine Berechtigung';
   end if;
   d := private.sh_doc('deleted/' || target);

@@ -33,7 +33,12 @@ const client={
       async unenroll({factorId}){const M=MF();M.f=M.f.filter(f=>f.id!==factorId);return{error:null}}},
     async resetPasswordForEmail(){return{error:null}},async updateUser(){return{error:null}},async signInWithOAuth(){return{error:{message:'Unsupported provider: provider is not enabled'}}}},
   from,
-  async rpc(n,a){if(n==='mfa_needed')return{data:!!MF().need||(!!MF().ownerNeed&&admins.includes(sess.user.id)),error:null}
+  async rpc(n,a){const DV=window.__dev||(window.__dev={list:[],cur:null});
+    if(n==='trust_device'){if(MF().aal!=='aal2')return{data:null,error:{message:'Nur direkt nach Eingabe des Codes möglich'}};const tok='tok'+Math.random().toString(36).slice(2);DV.list.unshift({id:'d'+DV.list.length,label:a.label,tok,created:new Date().toISOString(),expires:new Date(Date.now()+30*864e5).toISOString()});DV.cur=tok;return{data:tok,error:null}}
+    if(n==='device_login'){const d=DV.list.find(x=>x.tok===a.token);if(d){DV.cur=d.tok;return{data:true,error:null}}return{data:false,error:null}}
+    if(n==='my_devices')return{data:DV.list.map(d=>({id:d.id,label:d.label,created:d.created,expires:d.expires,current:d.tok===DV.cur})),error:null};
+    if(n==='forget_device'){DV.list=a.dev?DV.list.filter(d=>d.id!==a.dev):[];return{data:true,error:null}}
+    if(n==='mfa_needed')return{data:!!MF().need||(!!MF().ownerNeed&&admins.includes(sess.user.id)),error:null}
     if(n==='claim_owner'){if(!admins.length)admins.push(sess.user.id);return{data:admins.includes(sess.user.id)&&(!MF().ownerNeed||MF().aal==='aal2'),error:null}}
     if(n==='clear_chat'){let c=0;for(const k in store)if(k.startsWith('chat/')&&(store[k].data.ch||'allgemein')===a.ch){delete store[k];c++}return{data:c,error:null}}
     if(n==='clear_forum'){let c=0;const cat=a?.cat;const ids=Object.keys(store).filter(k=>k.startsWith('threads/')&&k.split('/').length===2&&(!cat||(store[k].data.cat||'')===cat)).map(k=>k.split('/')[1]);for(const k in store)if(ids.includes(k.split('/')[1])&&k.startsWith('threads/')){if(k.split('/').length===2)c++;delete store[k]}return{data:c,error:null}}
