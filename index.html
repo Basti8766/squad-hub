@@ -169,6 +169,9 @@ main section[hidden]{display:none}
 .chips button.chip{cursor:pointer;border:1px solid var(--line);font:inherit}.chips button.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .accs{display:flex;flex-wrap:wrap;gap:6px}.acc{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px}
 .acc button{min-height:26px;padding:0 9px;font-size:12px;border-radius:999px}
+.avgrid{display:grid;gap:6px;margin-top:6px}.avrow{display:grid;grid-template-columns:72px 1fr auto 1fr;gap:8px;align-items:center}
+.avrow label{display:flex;gap:6px;align-items:center;font-weight:700;font-size:14px}.avrow input[type=checkbox]{width:auto;min-height:0}
+.avrow input[type=time]{min-height:38px;padding:4px 8px}.avrow input:disabled{opacity:.45}
 .accgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:6px}
 .lvl{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,#e5a50a 22%,var(--panel));color:var(--ink);border:1px solid color-mix(in srgb,#e5a50a 55%,var(--line))}
 .xpbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.xpbar i{display:block;height:100%;background:linear-gradient(90deg,#e5a50a,#ff7a1a)}
@@ -482,6 +485,7 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
   <p class="card locked" id="lkMembers" hidden>Deine Rolle darf die Mitgliederliste nicht sehen.</p>
   <div id="membersWrap">
     <div class="fhead"><h2>Die Crew</h2><span class="meta" id="count"></span></div>
+    <div class="chips" id="memPF" style="margin-bottom:10px"><button type="button" class="chip on" data-mpf="">Alle</button><button type="button" class="chip" data-mpf="heute">🕗 Heute verfügbar</button></div>
     <div id="members"><p class="empty">Noch hat niemand ein Profil angelegt.</p></div>
   </div>
 </section>
@@ -591,6 +595,7 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
       <datalist id="gameNames"></datalist><input type="hidden" id="pGames"></div>
     <div><b style="font-size:15px">Plattformen</b><div class="plats" id="pPlats"></div></div>
     <div id="pGrWrap" hidden><b style="font-size:15px">Spiele-Rollen</b><p class="meta" style="margin:2px 0 6px">Wähle, bei welchen Spielen du per @Name gerufen werden willst.</p><div class="groles" id="pGroles"></div></div>
+    <div><b style="font-size:15px">Wann zockst du meistens?</b><p class="meta" style="margin:2px 0 0">Damit die anderen sehen, wer heute Abend wahrscheinlich Zeit hat.</p><div id="pAvail" class="avgrid"></div></div>
     <div><b style="font-size:15px">Gaming-Accounts</b><p class="meta" style="margin:2px 0 0">Damit dich andere schnell hinzufügen können. Alles optional.</p><div class="accgrid" id="pAccs"></div></div>
     <label>Sonstiges<input id="pHandle" maxlength="60" placeholder="z. B. weitere Accounts"></label>
     <label>Über mich<textarea id="pBio" rows="3" maxlength="400"></textarea></label>
@@ -813,12 +818,18 @@ details.rcard>summary .meta{font-weight:400}
         <div class="bar"><button type="button" id="siteSave">Speichern</button><span class="smsg" id="siteMsg"></span></div>
       </div>
     </div>
+    <div id="secLvl" data-tab="system" hidden>
+      <div class="fhead"><h3>Level-Aufstieg</h3></div>
+      <div class="card cbox" style="display:grid;gap:10px"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="lvlOn" style="width:auto;min-height:0"> Im Chat melden, wenn jemand ein neues Level erreicht</label>
+        <label>Kanal<select id="lvlCh"></select></label><div class="bar"><button type="button" id="lvlSave">Speichern</button><span class="smsg" id="lvlMsg"></span></div></div>
+    </div>
     <div id="secMaint" data-tab="system" hidden>
       <div class="fhead"><h3>Wartungsmodus <span class="tip" tabindex="0" title="Wenn eingeschaltet, sehen nur du und Rollen mit dem Recht „Zugang im Wartungsmodus“ die Seite. Alle anderen sehen nur deinen Hinweis, die Inhalte sind dann auch technisch gesperrt." aria-label="Wartungsmodus">?</span></h3><span class="smsg" id="mtMsg"></span></div>
       <div class="card cbox"><label class="chk"><input type="checkbox" id="mtOn">Wartungsmodus an</label><input id="mtText" maxlength="200" placeholder="Hinweis, z. B. „Wir bauen um, in 30 Minuten sind wir zurück!“" aria-label="Hinweis"><div class="bar"><button type="button" id="mtSave">Speichern</button></div></div>
     </div>
     <div id="secBackup" data-tab="system">
       <div class="fhead"><h3>Datensicherung</h3></div>
+      <div class="card cbox" style="margin-bottom:10px"><b>Automatische Sicherungen</b><p class="meta" style="margin:2px 0 6px">Jede Nacht um ca. 3 Uhr, die letzten 7 bleiben erhalten. Ohne Direktnachrichten, Gruppen, persönliche Einstellungen und Einladungslinks.</p><div id="autoBk"><p class="meta">Lädt …</p></div></div>
       <div class="card cbox"><p class="meta" style="margin:0">Lädt alles als Datei herunter: Profile, Rollen, Kanäle, Chat, Forum, Termine, Regeln, Meldungen und Protokoll. Direktnachrichten und Gruppen bleiben aus Datenschutzgründen draußen.</p><div class="bar"><button type="button" id="backupBtn">Sicherung herunterladen</button><span class="smsg" id="backupMsg"></span></div></div>
     </div>
     <div id="secLog" data-tab="protokoll">
@@ -900,7 +911,7 @@ let formDirty=false,pColor=COLORS[0],pAvatar=null,entered=false,profLoaded=false
 const files={chat:null,nt:null,rp:null,dm:null};
 const picked=new Set();
 let memF='alle',openCh=new Set(),openRoles=new Set(),admTab='';try{admTab=localStorage.getItem('sh-admtab')||''}catch(_){};if(['verwarnungen','meldungen'].includes(admTab))admTab='moderation';else if(['einladungen'].includes(admTab))admTab='mitglieder';else if(admTab==='daten')admTab='system';
-let gameRoles=[],lfgs=[],findtimes=[],badgeCache={},automod={},maint={},warnsLoaded=false,crewEmo=[],warns=[],warnCfg={},modnotes=[],lastSeen={},busySet=new Set(),peerRe={},thExtra={},curTh=null;
+let lvlCfg={},gameRoles=[],lfgs=[],findtimes=[],badgeCache={},automod={},maint={},warnsLoaded=false,crewEmo=[],warns=[],warnCfg={},modnotes=[],lastSeen={},busySet=new Set(),peerRe={},thExtra={},curTh=null;
 let timeouts={},scheds=[],autoRules=[],site={},showArch=false,openGames=new Set();try{site=JSON.parse(localStorage.getItem('sh-site')||'{}')}catch(_){}
 let gInvMsg='',profId=null,forumCats=[],curCat='',groups=[],dmGroup=null,invites=[];
 let prefs={mutedCh:[],mutedUsers:[]},revealed=new Set(),reports=[],repPath=null;
@@ -1211,7 +1222,7 @@ function gates(){
   $('#pAvCtl').hidden=!assets;
   $('#navAdmin').hidden=!canAdm();
   $('#secAnn').hidden=!can('announce');$('#secEmoji').hidden=!can('emojis');$('#secWarnCfg').hidden=!can('warn');$('#secSite').hidden=!can('site_settings');$('#secAuto').hidden=!can('manage_autoroles');$('#secCats').hidden=!can('manage_channels');$('#secInv').hidden=!can('invite');$('#secBackup').hidden=!can('backup');$('#secReports').hidden=!can('reports');$('#secWarns').hidden=!can('warn');$('#secCh').hidden=!can('manage_channels');$('#secRoles').hidden=!can('manage_roles');
-  $('#secDash').hidden=!can('dashboard_view');$('#secAssign').hidden=!can('assign_roles');$('#secBanned').hidden=!(can('remove_members')||can('purge_members'));$('#secLog').hidden=!can('view_log');
+  $('#secDash').hidden=!can('dashboard_view');$('#secLvl').hidden=!can('site_settings');$('#secAssign').hidden=!can('assign_roles');$('#secBanned').hidden=!(can('remove_members')||can('purge_members'));$('#secLog').hidden=!can('view_log');
   $('#pForm').hidden=!!(banned[me]&&!isAdmin);
   if(location.hash==='#verwaltung'&&!canAdm())location.hash='chat';
   renderAdmTabs();
@@ -1229,6 +1240,7 @@ function renderAdmTabs(){
   $('#admTabs').hidden=avail.length<2;
   for(const x of secs)x.classList.toggle('act',x.dataset.tab===admTab);
   if(admTab==='uebersicht')renderDash();
+  if(admTab==='system'){renderLvlCfg();loadAutoBk()}
 }
 function renderDash(){if(!$('#dashKpi')||!can('dashboard_view'))return;renderDash2();
   const memb=Object.keys(rawProfiles).filter(id=>(assigns[id]||adminIds.has(id))&&!banned[id]),on=memb.filter(id=>online.has(id)).length;
@@ -1407,6 +1419,7 @@ const mutedHTML=id=>`<div class="mutedmsg"><button type="button" data-reveal="${
 function msgHTML(m){
   if(isMutedU(m.by)&&!revealed.has(m.id))return mutedHTML(m.id);
   if(m.sys==='bday')return `<div class="sys" id="m-${esc(m.id)}">🎂 Heute hat <b>${esc(nameOf(m.by))}</b> Geburtstag! Alles Gute! 🎉<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
+  if(m.sys==='levelup')return `<div class="sys" id="m-${esc(m.id)}">🎉 <b>${esc(nameOf(m.by))}</b> hat <span class="lvl">Level ${esc(String(m.lvl||''))}</span> erreicht!<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
   if(m.sys==='welcome')return `<div class="sys" id="m-${esc(m.id)}">${esc((welcome?.text||WEL_DEF).split('{name}').join(nameOf(m.by)))}<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
   return `<div class="msg${m.by===me?' mine':''}${mentionsMe(m)?' mentme':''}" id="m-${esc(m.id)}">${av(m.by)}<div class="bub"><div class="meta">${m.pinned?'<span class="pintag">Angepinnt</span> · ':''}<span class="nml" data-prof="${esc(m.by)}">${esc(nameOf(m.by))}</span> ${badge(m.by)} · ${esc(when(m.t))}${editedTag(m)}${m.sched?' · <span class="edited">geplant</span>':''}</div>${m.fwd?`<div class="fwdl">↪ Weitergeleitet von ${esc(nameOf(m.fwd.by))}</div>`:''}${m.reply?`<button type="button" class="quote" data-jumpq="${esc(m.reply.id)}"><b>${esc(nameOf(m.reply.by))}</b> ${esc(m.reply.text)}</button>`:''}${m.text?`<div class="txt">${fmt(m.text)}</div>`:''}${m.poll?pollHTML(m):''}${media(m)}${linkCard(m.text)}${thSum(m)}${acts('chat/'+m.id,m,{pin:!m.th,edit:!m.poll&&!m.audio&&!m.gif,reply:!m.th,rep:true,fwd:true,bm:true,thread:!m.th})}</div></div>`}
 $('#log').addEventListener('click',e=>{const q=e.target.closest('[data-jumpq]');if(q)jump(q.dataset.jumpq)});
@@ -1760,12 +1773,16 @@ function card(id,p){
   ${isAway(p)?`<div class="away">${esc(awayTxt(p))}</div>`:p.playing?`<div class="playing">Spielt gerade: ${esc(p.playing)}</div>`:''}${toInfo(id)}
   ${games.length?`<div class="chips">${games.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>`:''}
   ${(p.plats||[]).length?`<div class="meta">${esc(p.plats.join(' · '))}</div>`:''}
-  ${accHTML(p)}${p.handle?`<div class="meta">${esc(p.handle)}</div>`:''}
+  ${availToday(p)?`<div class="meta">🕗 Heute: ${esc(availToday(p))}</div>`:''}${accHTML(p)}${p.handle?`<div class="meta">${esc(p.handle)}</div>`:''}
   ${p.bio?`<div>${esc(p.bio)}</div>`:''}
   <div class="bar">${id!==me&&me?`<button type="button" class="ghost" data-mute="${esc(id)}" style="min-height:38px">${isMutedU(id)?'Stumm aufheben':'Stummschalten'}</button>`:''}${can('dm')&&id!==me?`<button type="button" class="ghost" data-dmto="${esc(id)}" style="min-height:38px">Nachricht senden</button>`:''}${toBtn(id)}${warnBtn(id)}${rmBtn(id)}</div></div>`;
 }
+let memPF='';
 function renderMembers(){
-  const list=Object.entries(profiles).sort((a,b)=>(a[1].tag||'').localeCompare(b[1].tag||''));
+  let list=Object.entries(profiles).sort((a,b)=>(a[1].tag||'').localeCompare(b[1].tag||''));
+  for(const b of document.querySelectorAll('#memPF [data-mpf]')){b.classList.toggle('on',b.dataset.mpf===memPF);b.setAttribute('aria-pressed',b.dataset.mpf===memPF)}
+  if(memPF==='heute'){list=list.filter(([,p])=>availToday(p)).sort((a,b)=>(a[1].avail[new Date().getDay()][0]||'').localeCompare(b[1].avail[new Date().getDay()][0]||''));
+    if(!list.length){$('#count').textContent='';$('#members').innerHTML='<p class="empty">Für heute hat niemand eine Zeit eingetragen. Trag deine unter „Mein Profil“ ein!</p>';return}}
   const isOn=id=>online.has(id)||invOn(id),on=list.filter(([id])=>isOn(id)),off=list.filter(([id])=>!isOn(id));
   $('#count').textContent=list.length?`${list.length} ${list.length===1?'Mitglied':'Mitglieder'} · ${on.length} online`:'';
   $('#members').innerHTML=list.length?(on.length?`<h3 class="subh">Online – ${on.length}</h3><div class="grid">${on.map(([i,p])=>card(i,p)).join('')}</div>`:'')+(off.length?`<h3 class="subh">Offline – ${off.length}</h3><div class="grid">${off.map(([i,p])=>card(i,p)).join('')}</div>`:''):'<p class="empty">Noch hat niemand ein Profil angelegt.</p>';
@@ -1797,7 +1814,7 @@ function paintAv(){
 paintAv();
 function fillForm(){
   const p=rawProfiles[pid()];if(!p||formDirty)return;
-  renderAccEd(p.acc||{});$('#pTag').value=p.tag||'';{const lk=!!p.tag&&!can('nick_change')&&!isAdmin;$('#pTag').readOnly=lk;$('#pTag').title=lk?'Deine Rolle darf den Gamertag nicht ändern':''}$('#pName').value=p.name||'';$('#pGames').value=p.games||'';$('#pHandle').value=p.handle||'';$('#pBio').value=p.bio||'';$('#pPlaying').value=p.playing||'';$('#pAway').value=p.away||'';$('#pAwayUntil').value=p.awayUntil||'';
+  renderAccEd(p.acc||{});renderAvailEd(p.avail||{});$('#pTag').value=p.tag||'';{const lk=!!p.tag&&!can('nick_change')&&!isAdmin;$('#pTag').readOnly=lk;$('#pTag').title=lk?'Deine Rolle darf den Gamertag nicht ändern':''}$('#pName').value=p.name||'';$('#pGames').value=p.games||'';$('#pHandle').value=p.handle||'';$('#pBio').value=p.bio||'';$('#pPlaying').value=p.playing||'';$('#pAway').value=p.away||'';$('#pAwayUntil').value=p.awayUntil||'';
   {const sel=$('#pAwayDur');sel.querySelector('[value=keep]')?.remove();if(p.awayEnd&&p.awayEnd>Date.now()){sel.insertAdjacentHTML('afterbegin',`<option value="keep">bis ${esc(whenUntil(p.awayEnd))} (aktuell)</option>`);sel.value='keep'}else sel.value=p.awayUntil&&p.awayUntil>=dk(new Date())?'date':'';$('#pAwayUntilL').hidden=sel.value!=='date'}
   {const [bm,bd]=(p.bday||'-').split('-');$('#pBdD').value=bd?String(+bd):'';$('#pBdM').value=bm?String(+bm):''}
   pLib=libOf(p).map(g=>({...g}));renderLibEd();
@@ -1817,7 +1834,7 @@ $('#pForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||(
   const dur=$('#pAwayDur').value;let awayEnd=null,awayUntil='';
   if(dur==='date')awayUntil=$('#pAwayUntil').value;else if(dur==='keep')awayEnd=base.awayEnd||null;else if(dur==='morgen'){const d=new Date();d.setDate(d.getDate()+1);d.setHours(8,0,0,0);awayEnd=d.getTime()}else if(dur)awayEnd=Date.now()+(+dur)*60e3;
   const bD=+$('#pBdD').value,bM=+$('#pBdM').value;delete base.awayEnd;
-  const data={...base,tag,away:$('#pAway').value.trim(),awayUntil,...(awayEnd?{awayEnd}:{}),bday:bD&&bM?`${pad(bM)}-${pad(bD)}`:'',lib:pLib,name:$('#pName').value.trim(),playing:$('#pPlaying').value.trim(),games:pLib.map(g=>g.n).join(', '),handle:$('#pHandle').value.trim(),acc:Object.fromEntries([...$('#pAccs').querySelectorAll('[data-acc]')].map(i=>[i.dataset.acc,i.value.trim()]).filter(([,v])=>v)),bio:$('#pBio').value.trim(),color:pColor,plats:[...$('#pPlats').querySelectorAll('input:checked')].map(c=>c.value),groles:[...$('#pGroles').querySelectorAll('input:checked')].map(c=>c.value),t:Date.now(),...(pAvatar?{avatar:pAvatar}:{})};
+  const data={...base,tag,away:$('#pAway').value.trim(),awayUntil,...(awayEnd?{awayEnd}:{}),bday:bD&&bM?`${pad(bM)}-${pad(bD)}`:'',lib:pLib,name:$('#pName').value.trim(),playing:$('#pPlaying').value.trim(),games:pLib.map(g=>g.n).join(', '),handle:$('#pHandle').value.trim(),avail:readAvail(),acc:Object.fromEntries([...$('#pAccs').querySelectorAll('[data-acc]')].map(i=>[i.dataset.acc,i.value.trim()]).filter(([,v])=>v)),bio:$('#pBio').value.trim(),color:pColor,plats:[...$('#pPlats').querySelectorAll('input:checked')].map(c=>c.value),groles:[...$('#pGroles').querySelectorAll('input:checked')].map(c=>c.value),t:Date.now(),...(pAvatar?{avatar:pAvatar}:{})};
   try{await db.doc('profiles/'+target).set(data);formDirty=false;$('#saved').textContent='Gespeichert ✓';$('#pAvMsg').textContent='';if(target!==me)log('hat das Profil bearbeitet von',target)}catch(err){fail(err)}});
 
 /* ---------- Handy: Verlauf an Bildschirmhöhe anpassen ---------- */
@@ -2043,6 +2060,40 @@ function renderDash2(){if(!$('#dashAct'))return;if(!dashData||Date.now()-dashT>6
   $('#dashQuick').innerHTML=q.length?`<div class="bar">${q.join('')}</div>`:'<p class="meta" style="margin:0">Keine Schnellaktionen für deine Rolle.</p>'}
 document.addEventListener('click',async e=>{const b=e.target.closest('#dashMaint');if(!b||!can('maint_toggle'))return;if(!armed(b,b.textContent,maint.on?'Wirklich ausschalten?':'Wirklich einschalten?',3000))return;
   const v={on:!maint.on,text:maint.text||''};try{await db.doc('config/maint').set(v);maint=v;log(v.on?'hat den Wartungsmodus eingeschaltet':'hat den Wartungsmodus ausgeschaltet');renderMaint();renderDash()}catch(err){fail(err)}});
+
+
+/* ==================== Verfügbarkeit ==================== */
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'],WORD=[1,2,3,4,5,6,0];
+const hm=t=>String(t||'').replace(/:00$/,'');
+function renderAvailEd(a){const el=$('#pAvail');if(!el||el.contains(document.activeElement))return;
+  el.innerHTML=WORD.map(d=>{const v=a[d],on=Array.isArray(v);return `<div class="avrow"><label><input type="checkbox" data-avd="${d}"${on?' checked':''}> ${WD[d]}</label><input type="time" data-avf="${d}" value="${esc(on?v[0]:'20:00')}" aria-label="${WD[d]} von"${on?'':' disabled'}><span class="meta">bis</span><input type="time" data-avt="${d}" value="${esc(on?v[1]:'23:00')}" aria-label="${WD[d]} bis"${on?'':' disabled'}></div>`}).join('')}
+$('#pAvail').addEventListener('change',e=>{const c=e.target.closest('[data-avd]');if(!c)return;const d=c.dataset.avd;$(`[data-avf="${d}"]`).disabled=!c.checked;$(`[data-avt="${d}"]`).disabled=!c.checked});
+function readAvail(){const o={};for(const c of document.querySelectorAll('#pAvail [data-avd]'))if(c.checked){const d=c.dataset.avd,f=$(`[data-avf="${d}"]`).value,t=$(`[data-avt="${d}"]`).value;if(f&&t)o[d]=[f,t]}return o}
+const availToday=p=>{const v=p?.avail?.[new Date().getDay()];return Array.isArray(v)?`${hm(v[0])}–${hm(v[1])} Uhr`:''};
+function availSum(a){if(!a)return '';const parts=[];let run=null;
+  for(const d of WORD){const v=a[d],k=Array.isArray(v)?v.join('-'):'';
+    if(k&&run&&run.k===k)run.to=d;else{if(run)parts.push(run);run=k?{k,from:d,to:d,v}:null}}
+  if(run)parts.push(run);
+  return parts.map(r=>`${WD[r.from]}${r.to!==r.from?'–'+WD[r.to]:''} ${hm(r.v[0])}–${hm(r.v[1])}`).join(' · ')+(parts.length?' Uhr':'')}
+
+/* ==================== Level-Aufstieg: Einstellung ==================== */
+function renderLvlCfg(){if(!$('#lvlOn')||$('#secLvl').contains(document.activeElement))return;$('#lvlOn').checked=lvlCfg.on!==false;
+  const vis=channels.filter(c=>!c.archived&&!(c.roles||[]).length&&!(c.users||[]).length);
+  $('#lvlCh').innerHTML=`<option value="">Automatisch (erster öffentlicher Kanal)</option>`+vis.map(c=>`<option value="${esc(c.id)}"${lvlCfg.ch===c.id?' selected':''}># ${esc(c.name)}</option>`).join('')}
+$('#lvlSave').addEventListener('click',async()=>{if(!can('site_settings'))return;const v={on:$('#lvlOn').checked,ch:$('#lvlCh').value};
+  try{await db.doc('config/levelup').set(v);lvlCfg=v;$('#lvlMsg').textContent='Gespeichert ✓';log(v.on?'hat Level-Aufstiegsmeldungen eingeschaltet':'hat Level-Aufstiegsmeldungen ausgeschaltet')}catch(err){fail(err)}});
+
+/* ==================== Automatische Sicherungen ==================== */
+let autoBk=null,autoBkT=0;
+async function loadAutoBk(force){if(!can('backup')||!sb||(!force&&autoBk&&Date.now()-autoBkT<60e3)){renderAutoBk();return}
+  try{const {data,error}=await sb.rpc('list_backups');if(error)throw error;autoBk=data||[];autoBkT=Date.now()}catch(e){console.warn(e);autoBk=null}renderAutoBk()}
+function renderAutoBk(){const el=$('#autoBk');if(!el)return;if(autoBk===null){el.innerHTML='<p class="meta" style="margin:0">Konnte nicht geladen werden.</p>';return}
+  el.innerHTML=autoBk.length?autoBk.map(b=>`<div class="drow"><span class="dt">${esc(new Date(b.t).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}<span class="meta" style="display:block">${b.n} Einträge · ${fmtB(b.size)}</span></span><button type="button" class="ghost sm" data-bkdl="${b.id}">Herunterladen</button></div>`).join('')
+    :'<p class="meta" style="margin:0">Noch keine – die erste entsteht heute Nacht.</p>'}
+$('#autoBk').addEventListener('click',async e=>{const b=e.target.closest('[data-bkdl]');if(!b||!can('backup'))return;b.disabled=true;const t=b.textContent;b.textContent='Lädt …';
+  try{const {data,error}=await sb.rpc('get_backup',{bid:+b.dataset.bkdl});if(error)throw error;const info=autoBk.find(x=>x.id==b.dataset.bkdl);
+    const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`squad-hub-sicherung-${dk(new Date(info?.t||Date.now()))}-auto.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+    log('hat eine automatische Sicherung heruntergeladen')}catch(err){fail(err)}b.disabled=false;b.textContent=t});
 
 /* ---------- Konto löschen ---------- */
 $('#delForm').addEventListener('submit',async e=>{e.preventDefault();if(viewAs||isAdmin)return;const b=$('#delBtn'),msg=$('#delMsg'),tag=rawProfiles[me]?.tag||'';
@@ -2493,6 +2544,7 @@ function renderProfile(){
     ${games.length?`<div><div class="meta">Lieblingsspiele</div><div class="chips">${games.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div></div>`:''}
     ${(p.plats||[]).length?`<div><div class="meta">Plattformen</div>${esc(p.plats.join(' · '))}</div>`:''}
     ${xpBlock(id)}
+    ${availSum(p.avail)?`<div><div class="meta">Zockt meistens</div>${esc(availSum(p.avail))}</div>`:''}
     ${accHTML(p)?`<div><div class="meta">Gaming-Accounts</div>${accHTML(p)}</div>`:''}
     ${p.handle?`<div><div class="meta">Sonstiges</div>${esc(p.handle)}</div>`:''}
     <div class="kpis pk">${[[mc,'Nachrichten'],[rc,'Reaktionen bekommen'],[tc,'Forenthemen'],[ec,'Events dabei']].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
@@ -2686,6 +2738,7 @@ function renderGames(){if(curView()!=='spiele')return;const q=($('#gameSearch').
     return `<div class="card gcard"><button type="button" data-gopen="${esc(g.k)}" aria-expanded="${open}"><span aria-hidden="true">🎮</span><b>${esc(g.n)}</b><span class="meta">${g.pl.length} ${g.pl.length===1?'Spieler':'Spieler'}${on?` · <span class="playing">${on} online</span>`:''}</span><span class="avs">${ps.slice(0,5).map(x=>av(x.id)).join('')}</span></button>
     ${open?`<div class="gplayers">${ps.map(x=>`<div class="gp">${av(x.id)}<b class="nml" data-prof="${esc(x.id)}">${esc(nameOf(x.id))}</b>${x.pl?`<span class="meta">${esc(x.pl)}</span>`:''}${online.has(x.id)?'<span class="playing">● online</span>':''}${can('dm')&&x.id!==me?`<button type="button" class="ghost sm" data-dmto="${esc(x.id)}">Nachricht</button>`:''}</div>`).join('')}</div>`:''}</div>`}).join(''):`<p class="empty">${q?'Kein Spiel gefunden.':'Noch hat niemand Spiele eingetragen. Trag deine unter „Mein Profil“ ein.'}</p>`}
 $('#gameList').addEventListener('click',e=>{const b=e.target.closest('[data-gopen]');if(!b||e.target.closest('[data-prof]'))return;const k=b.dataset.gopen;openGames.has(k)?openGames.delete(k):openGames.add(k);renderGames()});
+$('#memPF').addEventListener('click',e=>{const b=e.target.closest('[data-mpf]');if(!b)return;memPF=b.dataset.mpf;renderMembers()});
 $('#gameSearch').addEventListener('input',renderGames);$('#gamePlat').addEventListener('change',renderGames);$('#gameMine').addEventListener('change',renderGames);
 
 /* ---------- Profil: Geburtstag & Abwesend-Dauer ---------- */
@@ -3104,6 +3157,7 @@ async function start(sess){
     sub(db.doc('config/gameroles'),s=>{gameRoles=s.exists?(s.data()?.list||[]):[];grDraft=null;renderGR();renderPGroles();renderProfile()});
     sub(db.doc('config/automod'),s=>{automod=s.exists?(s.data()||{}):{};renderAM()});
     sub(db.doc('config/maint'),s=>{maint=s.exists?(s.data()||{}):{};renderMaint()});
+    sub(db.doc('config/levelup'),s=>{lvlCfg=s.exists?(s.data()||{}):{};renderLvlCfg()});
     if(can('gallery_view'))sub(db.collection('gallery').orderBy('t','desc').limit(300),s=>{gallery=docs(s);renderGallery()});
     if(can('lfg')){let first=true;sub(db.collection('lfg').orderBy('t','desc').limit(200),s=>{const prev=new Map(lfgs.map(l=>[l.id,l.joined||[]]));lfgs=docs(s);
       if(!first)for(const l of lfgs)if(l.by===me&&prev.has(l.id))for(const u of l.joined||[])if(!prev.get(l.id).includes(u))alertUser(`🤝 ${nameOf(u)} ist bei deinem ${l.game}-Gesuch dabei!`);

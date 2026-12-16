@@ -333,6 +333,7 @@ begin
       when 'automod'   then private.has_perm('automod_config')
       when 'gameroles' then private.has_perm('manage_groles')
       when 'maint'     then private.has_perm('maint_toggle')
+      when 'levelup'   then private.has_perm('site_settings')
       when 'site'      then private.has_perm('site_settings')
       else private.is_admin() end;
   end if;
@@ -1319,19 +1320,110 @@ grant execute on function public.unused_uploads(int) to service_role;
 revoke execute on function private.birthday_run() from public, anon, authenticated;
 revoke execute on function private.autoroles_run() from public, anon, authenticated;
 
+
+-- =====================================================================
+--  Level-Aufstieg: Meldung im Chat, wenn jemand ein neues Level erreicht (config/levelup: on, ch)
+-- =====================================================================
+create index if not exists docs_by_idx on public.docs ((data->>'by'));
+create table if not exists private.levels (uid text primary key, lvl int not null);
+revoke all on private.levels from public, anon, authenticated;
+create or replace function private.xp_of(t text) returns int
+language sql stable security definer set search_path = public as $$
+  select coalesce(sum(case when parent = 'chat' then 1 when parent = 'threads' then 5 when parent = 'events' then 5
+                           when parent in ('lfg', 'findtime', 'gallery') then 3 else 2 end), 0)::int
+    from public.docs
+   where data->>'by' = t and data->>'sys' is null
+     and (parent in ('chat', 'threads', 'events', 'lfg', 'findtime', 'gallery') or parent like 'threads/%/replies')
+$$;
+create or replace function private.levelup_after_insert() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare t text := new.data->>'by'; l int; old_l int; cfg jsonb; ch text;
+begin
+  if not (new.parent in ('chat', 'threads', 'events', 'lfg', 'findtime', 'gallery') or new.parent like 'threads/%/replies') then return null; end if;
+  l := floor(sqrt(private.xp_of(t) / 50.0))::int + 1;
+  select lvl into old_l from private.levels where uid = t;
+  if old_l is null then insert into private.levels values (t, l) on conflict (uid) do nothing; return null; end if;
+  if l <= old_l then return null; end if;
+  update private.levels set lvl = l where uid = t;
+  cfg := coalesce(private.sh_doc('config/levelup'), '{}'::jsonb);
+  if not coalesce((cfg->>'on')::boolean, true) or not private.member_id(t) then return null; end if;
+  ch := nullif(cfg->>'ch', '');
+  if ch is null then
+    select e->>'id' into ch from jsonb_array_elements(coalesce(private.sh_doc('config/channels')->'list', '[]'::jsonb)) e
+     where coalesce(jsonb_array_length(e->'roles'), 0) = 0 and coalesce(jsonb_array_length(e->'users'), 0) = 0
+       and not coalesce((e->>'archived')::boolean, false) limit 1;
+  end if;
+  insert into public.docs (path, data) values ('chat/lvl-' || left(t, 8) || '-' || l,
+    jsonb_build_object('sys', 'levelup', 'text', '', 'by', t, 'lvl', l, 't', floor(extract(epoch from now()) * 1000), 'ch', coalesce(ch, 'allgemein')))
+  on conflict (path) do nothing;
+  return null;
+exception when others then
+  return null; -- darf das Speichern nie verhindern
+end $$;
+drop trigger if exists docs_levelup on public.docs;
+create trigger docs_levelup after insert on public.docs
+  for each row when (new.data ? 'by' and not (new.data ? 'sys')) execute function private.levelup_after_insert();
+-- Startwerte, damit beim Einführen keine Flut an Meldungen entsteht
+insert into private.levels (uid, lvl)
+select uid, floor(sqrt(private.xp_of(uid) / 50.0))::int + 1
+  from (select distinct data->>'by' uid from public.docs where data->>'by' is not null) u
+on conflict (uid) do nothing;
+
+-- =====================================================================
+--  Automatische Sicherung: jede Nacht, die letzten 7 bleiben (ohne DMs, Gruppen, Einstellungen, Einladungen)
+-- =====================================================================
+create table if not exists private.backups (
+  id bigserial primary key,
+  created_at timestamptz not null default now(),
+  n int not null,
+  data jsonb not null
+);
+revoke all on private.backups from public, anon, authenticated;
+create or replace function private.backup_run() returns int
+language plpgsql security definer set search_path = public as $$
+declare cnt int;
+begin
+  insert into private.backups (n, data)
+  select count(*), jsonb_build_object('app', 'Squad Hub', 'exportiert', now(), 'automatisch', true,
+           'hinweis', 'Direktnachrichten, Gruppen, persönliche Einstellungen und Einladungslinks sind nicht enthalten.',
+           'anzahl', count(*), 'admins', (select coalesce(jsonb_agg(uid), '[]'::jsonb) from public.site_admins),
+           'docs', coalesce(jsonb_agg(jsonb_build_object('path', path, 'data', data, 'created_at', created_at, 'updated_at', updated_at) order by path), '[]'::jsonb))
+    from public.docs where path !~ '^(inbox|data|groups|invites)/'
+  returning n into cnt;
+  delete from private.backups where id not in (select id from private.backups order by created_at desc limit 7);
+  return cnt;
+end $$;
+revoke execute on function private.backup_run() from public, anon, authenticated;
+create or replace function public.list_backups() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not private.has_perm('backup') then raise exception 'Keine Berechtigung'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 't', created_at, 'n', n, 'size', pg_column_size(data)) order by created_at desc), '[]'::jsonb)
+            from private.backups);
+end $$;
+create or replace function public.get_backup(bid bigint) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not private.has_perm('backup') then raise exception 'Keine Berechtigung'; end if;
+  return (select data from private.backups where id = bid);
+end $$;
+revoke execute on function public.list_backups(), public.get_backup(bigint) from public, anon;
+grant execute on function public.list_backups(), public.get_backup(bigint) to authenticated;
+
 -- =====================================================================
 --  Zeitpläne (pg_cron): geplante Nachrichten, Geburtstage, automatische Rollen
 -- =====================================================================
 do $$
 declare j text;
 begin
-  foreach j in array array['sh-scheduled', 'sh-birthdays', 'sh-autoroles', 'sh-cleanup'] loop
+  foreach j in array array['sh-scheduled', 'sh-birthdays', 'sh-autoroles', 'sh-cleanup', 'sh-backup'] loop
     if exists (select 1 from cron.job where jobname = j) then perform cron.unschedule(j); end if;
   end loop;
   perform cron.schedule('sh-scheduled', '* * * * *', 'select private.run_scheduled()');
   perform cron.schedule('sh-birthdays', '7 * * * *', 'select private.birthday_run()');
   perform cron.schedule('sh-autoroles', '17 3 * * *', 'select private.autoroles_run()');
   perform cron.schedule('sh-cleanup', '43 3 * * *', 'select private.push_call(''{"type":"cleanup"}''::jsonb)');
+  perform cron.schedule('sh-backup', '23 2 * * *', 'select private.backup_run()');
 end $$;
 
 -- =====================================================================
@@ -1446,6 +1538,7 @@ begin
   on conflict (path) do nothing;
   delete from public.push_subs where uid = u;
   delete from public.cal_tokens where uid = u;
+  delete from private.levels where uid = t;
   delete from auth.users where id = u;
   return true;
 end $$;
