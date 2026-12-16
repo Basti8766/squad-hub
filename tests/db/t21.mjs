@@ -1,0 +1,25 @@
+import {mk} from './load.mjs';
+const db=await mk();
+const O='11111111-1111-1111-1111-111111111111',ME='44444444-4444-4444-4444-444444444444',G='66666666-6666-6666-6666-666666666666';
+async function as(uid,sql,aal='aal2'){await db.exec(`reset role; select set_config('test.uid','${uid}',false); select set_config('test.aal','${aal}',false); set role authenticated;`);try{return JSON.stringify((await db.query(sql)).rows).slice(0,300)}catch(e){return 'ERR '+e.message.slice(0,90)}finally{await db.exec('reset role')}}
+const ins=(p,d)=>`insert into docs(path,data) values('${p}','${JSON.stringify(d).replace(/'/g,"''")}') on conflict (path) do update set data=excluded.data`;
+await db.exec('alter table storage.objects add column if not exists metadata jsonb');
+await db.query(`insert into auth.users values('${O}'),('${ME}'),('${G}') on conflict do nothing`);
+await as(O,'select claim_owner()');
+await as(O,ins('config/roles',{def:'guest',roles:[{id:'mod',perms:{chat_read:true,chat_write:true,moderate:true,gallery_view:true,gallery_post:true}},{id:'member',perms:{chat_read:true,chat_write:true,gallery_view:true,gallery_post:true,links:true}},{id:'guest',perms:{chat_read:true,chat_write:true}}]}));
+await as(O,ins('assign/'+ME,{role:'member'}));await as(O,ins('assign/'+G,{role:'guest'}));
+await as(O,ins('config/channels',{list:[{id:'allgemein',name:'a'}]}));
+console.log('Galerie Bild:',await as(ME,ins('gallery/a',{by:ME,t:1,img:ME+'/x.png',title:'Ace',game:'Valorant'})));
+console.log('Galerie Clip:',await as(ME,ins('gallery/b',{by:ME,t:2,url:'https://youtu.be/x',title:'Clip'})));
+console.log('Galerie http (ERR):',await as(ME,ins('gallery/c',{by:ME,t:3,url:'http://x.de/a'})));
+console.log('Galerie leer (ERR):',await as(ME,ins('gallery/d',{by:ME,t:3,title:'nix'})));
+console.log('Gast hochladen (ERR):',await as(G,ins('gallery/e',{by:G,t:3,url:'https://x.de/aaaa'})));
+console.log('Gast sieht nichts ([]):',await as(G,"select path from docs where parent='gallery'"));
+console.log('Owner sieht 2:',await as(O,"select count(*) n from docs where parent='gallery'"));
+console.log('Bild lesbar für Owner:',await as(O,`select private.upload_ok('${ME}/x.png') r`));
+await as(ME,ins('chat/1',{text:'a',by:ME,ch:'allgemein',t:1}));await as(ME,ins('chat/2',{text:'b',by:ME,ch:'allgemein',t:2}));
+console.log('XP (2 Chat + 2 Galerie = 8):',await as(ME,'select xp_board() r'));
+console.log('XP Gast ({}):',await as(G,'select xp_board() r'));
+console.log('Dashboard Mitglied (ERR):',await as(ME,'select dash_stats() r'));
+const d=await as(O,'select dash_stats() r');console.log('Dashboard Owner:',d.slice(0,260));
+console.log('Owner löscht fremden Galerie-Eintrag:',await as(O,"delete from docs where path='gallery/b' returning path"));

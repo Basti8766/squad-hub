@@ -1,6 +1,6 @@
 // Squad Hub – minimaler Service Worker (macht die Seite installierbar).
 // Daten kommen immer live aus dem Netz; nur das Grundgerüst wird für Offline zwischengespeichert.
-const CACHE = 'squadhub-v38';
+const CACHE = 'squadhub-v39';
 const SHELL = ['./', './index.html', './config.js?v=4', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -14,6 +14,8 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  // Punkt am App-Symbol; die genaue Zahl setzt die Seite beim Öffnen
+  try { if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {}); } catch (_) {}
   e.waitUntil(self.registration.showNotification(d.title || 'Squad Hub', {
     body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png',
     tag: d.tag || undefined, renotify: !!d.tag, data: { url: d.url || './' }

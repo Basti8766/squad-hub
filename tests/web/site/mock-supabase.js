@@ -34,6 +34,8 @@ const client={
     async resetPasswordForEmail(){return{error:null}},async updateUser(){return{error:null}},async signInWithOAuth(){return{error:{message:'Unsupported provider: provider is not enabled'}}}},
   from,
   async rpc(n,a){const DV=window.__dev||(window.__dev={list:[],cur:null});
+    if(n==='xp_board'){const m={};for(const d of Object.values(window.__store||{})){const b=d.data?.by;if(!b||d.data.sys)continue;const pa=d.parent;const v=pa==='chat'?1:pa==='threads'||pa==='events'?5:['lfg','findtime','gallery'].includes(pa)?3:/^threads\/.+\/replies$/.test(pa)?2:0;if(v)m[b]=(m[b]||0)+v}return{data:m,error:null}}
+    if(n==='dash_stats'){const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5);return{d:d.toISOString().slice(0,10),msg:i*3,forum:i%3,users:1+i%2}});return{data:{days,newMembers:2,deleted:1,topCh:[{ch:'allgemein',n:12}],topUsers:[{id:'u-max',n:9}],storage:{bytes:123456789,files:42},mfa:[{id:Object.keys(window.__store||{}).find(k=>k.startsWith('profiles/'))?.split('/')[1]||'x',on:true},{id:'u-max',on:false}]},error:null}}
     if(n==='trust_device'){if(MF().aal!=='aal2')return{data:null,error:{message:'Nur direkt nach Eingabe des Codes möglich'}};const tok='tok'+Math.random().toString(36).slice(2);DV.list.unshift({id:'d'+DV.list.length,label:a.label,tok,created:new Date().toISOString(),expires:new Date(Date.now()+30*864e5).toISOString()});DV.cur=tok;return{data:tok,error:null}}
     if(n==='device_login'){const d=DV.list.find(x=>x.tok===a.token);if(d){DV.cur=d.tok;return{data:true,error:null}}return{data:false,error:null}}
     if(n==='my_devices')return{data:DV.list.map(d=>({id:d.id,label:d.label,created:d.created,expires:d.expires,current:d.tok===DV.cur})),error:null};

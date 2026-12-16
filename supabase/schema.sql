@@ -102,8 +102,8 @@ end $$;
 create or replace function private.sh_default_roles() returns jsonb
 language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"slow_bypass":true,"polls_close":true,"events_edit":true,"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
-    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"slow_bypass":true,"polls_close":true,"events_edit":true,"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
+    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_threads":true,"avatar":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}}
   ]}'::jsonb
 $$;
@@ -260,6 +260,7 @@ begin
     when 'seen'     then return s2 = u or private.is_admin() or (private.has_perm('see_lastseen') and not coalesce((d->>'hide')::boolean, false));
     when 'deleted'  then return true;
     when 'lfg'      then return private.has_perm('lfg');
+    when 'gallery'  then return private.has_perm('gallery_view');
     when 'findtime' then return private.has_perm('events_view');
     when 'warns'    then return private.has_perm('warn') or d->>'target' = u;
     when 'modnotes' then return private.has_perm('modnotes');
@@ -465,6 +466,19 @@ begin
       return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by'));
     end if;
     return private.has_perm('lfg');
+  end if;
+
+  if s1 = 'gallery' then
+    if n <> 2 then return false; end if;
+    if op = 'insert' then
+      return d->>'by' = u and private.has_perm('gallery_post') and not private.timed_out()
+         and (d->>'img' is not null or coalesce(d->>'url', '') ~ '^https://')
+         and (d->>'url' is null or (d->>'url' ~ '^https://[^ ]+$' and length(d->>'url') between 12 and 500))
+         and private.automod_ok(concat_ws(' ', d->>'title', d->>'game'));
+    elsif op = 'delete' then
+      return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by'));
+    end if;
+    return d->>'by' = u and private.has_perm('gallery_post');
   end if;
 
   if s1 = 'findtime' then
@@ -816,6 +830,71 @@ language sql security definer set search_path = public as $$
 $$;
 revoke execute on function public.trust_device(text), public.device_login(text), public.my_devices(), public.forget_device(uuid) from public, anon;
 grant execute on function public.trust_device(text), public.device_login(text), public.my_devices(), public.forget_device(uuid) to authenticated;
+
+
+-- Aktivitätspunkte (XP) aller Mitglieder: Chat 1, Forenthema 5, Antwort 2, Termin 5, Gesuch 3, Terminfindung 3, Galerie 3
+create or replace function public.xp_board() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not private.is_member() then return '{}'::jsonb; end if;
+  return (select coalesce(jsonb_object_agg(uid, xp), '{}'::jsonb) from (
+    select data->>'by' uid,
+           sum(case when parent = 'chat' then 1 when parent = 'threads' then 5 when parent = 'events' then 5
+                    when parent in ('lfg', 'findtime', 'gallery') then 3 else 2 end) xp
+      from public.docs
+     where data->>'by' is not null and data->>'sys' is null
+       and (parent in ('chat', 'threads', 'events', 'lfg', 'findtime', 'gallery') or parent like 'threads/%/replies')
+     group by 1) x
+    where exists (select 1 from public.docs a where a.path = 'assign/' || x.uid)
+       or exists (select 1 from public.site_admins s where s.uid::text = x.uid));
+end $$;
+revoke execute on function public.xp_board() from public, anon;
+grant execute on function public.xp_board() to authenticated;
+
+-- Zahlen für das Admin-Dashboard (Recht „Admin-Dashboard sehen“)
+create or replace function public.dash_stats() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare since timestamptz := date_trunc('day', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin' - interval '6 days';
+begin
+  if auth.uid() is null or not private.has_perm('dashboard_view') then raise exception 'Keine Berechtigung'; end if;
+  return jsonb_build_object(
+    'days', (select jsonb_agg(jsonb_build_object('d', to_char(g.d, 'YYYY-MM-DD'),
+               'msg', coalesce(x.msg, 0), 'forum', coalesce(x.forum, 0), 'users', coalesce(x.users, 0)) order by g.d)
+               from (select gs::date d from generate_series(((now() at time zone 'Europe/Berlin')::date - 6)::timestamp,
+                                                            ((now() at time zone 'Europe/Berlin')::date)::timestamp, interval '1 day') gs) g
+               left join (select (created_at at time zone 'Europe/Berlin')::date dd,
+                                 count(*) filter (where parent = 'chat') msg,
+                                 count(*) filter (where parent <> 'chat') forum,
+                                 count(distinct data->>'by') users
+                            from public.docs
+                           where created_at >= since and data->>'sys' is null
+                             and (parent = 'chat' or parent = 'threads' or parent like 'threads/%/replies')
+                           group by 1) x on x.dd = g.d),
+    'newMembers', (select count(*) from public.docs where parent = 'assign' and created_at >= since),
+    'deleted', (select count(*) from public.docs where parent = 'deleted' and coalesce((data->>'t')::numeric, 0) >= extract(epoch from since) * 1000),
+    'topCh', (select coalesce(jsonb_agg(jsonb_build_object('ch', ch, 'n', n) order by n desc), '[]'::jsonb) from (
+                select coalesce(data->>'ch', 'allgemein') ch, count(*) n from public.docs
+                 where parent = 'chat' and created_at >= since and data->>'sys' is null group by 1 order by 2 desc limit 5) t),
+    'topUsers', (select coalesce(jsonb_agg(jsonb_build_object('id', uid, 'n', n) order by n desc), '[]'::jsonb) from (
+                select data->>'by' uid, count(*) n from public.docs
+                 where created_at >= since and data->>'sys' is null and data->>'by' is not null
+                   and (parent = 'chat' or parent = 'threads' or parent like 'threads/%/replies') group by 1 order by 2 desc limit 5) t),
+    'storage', (select jsonb_build_object('bytes', coalesce(sum((metadata->>'size')::bigint), 0), 'files', count(*))
+                  from storage.objects where bucket_id = 'uploads'),
+    'mfa', (select coalesce(jsonb_agg(jsonb_build_object('id', uid, 'on', on_) order by uid), '[]'::jsonb) from (
+              select u.uid::text uid, exists (select 1 from auth.mfa_factors f where f.user_id = u.uid and f.status = 'verified') on_
+                from (select uid from public.site_admins
+                      union
+                      select (split_part(a.path, '/', 2))::uuid from public.docs a
+                       cross join lateral (select r from jsonb_array_elements(coalesce(private.sh_doc('config/roles')->'roles', '[]'::jsonb)) r
+                                            where r->>'id' = a.data->>'role') rr
+                       where a.parent = 'assign' and (coalesce((rr.r->'perms'->>'moderate')::boolean, false)
+                                                      or coalesce((rr.r->'perms'->>'manage_roles')::boolean, false)
+                                                      or coalesce((rr.r->'perms'->>'assign_roles')::boolean, false))) u) m)
+  );
+end $$;
+revoke execute on function public.dash_stats() from public, anon;
+grant execute on function public.dash_stats() to authenticated;
 
 -- Muss dieses Konto die Zwei-Faktor-Anmeldung nutzen? (Owner immer, sonst per Rollenrecht)
 create or replace function public.mfa_needed() returns boolean
@@ -1338,7 +1417,7 @@ begin
         or parent like ('inbox/' || t || '/%')
         or (parent like 'inbox/%/m' and data->>'from' = t)
         or (parent like 'groups/%/m' and data->>'by' = t)
-        or (parent in ('chat', 'threads', 'lfg', 'findtime', 'events', 'scheduled', 'reports') and data->>'by' = t)
+        or (parent in ('chat', 'threads', 'lfg', 'findtime', 'events', 'scheduled', 'reports', 'gallery') and data->>'by' = t)
         or (parent like 'threads/%/replies' and data->>'by' = t)
         or (parent in ('warns', 'modnotes') and data->>'target' = t)
      returning 1)
