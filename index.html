@@ -2638,10 +2638,11 @@ const streakHTML=id=>{const d=dailyMap[id];if(!d)return '';const t=new Date();t.
 /* ==================== Profil-Rahmen ==================== */
 const FRAMES=[['bronze','Bronze',5],['silver','Silber',10],['gold','Gold',20],['dia','Diamant',35],['leg','Legendär',50]];
 const lvlOfId=id=>xpMap&&xpMap[id]?lvlOf(xpMap[id]):0;
-function frameOf(id){const p=rawProfiles[id],f=p?.frame||'auto';if(f==='none')return '';const l=lvlOfId(id),un=FRAMES.filter(x=>l>=x[2]);if(!un.length)return '';
+const frameLvl=id=>adminIds.has(id)?999:lvlOfId(id);
+function frameOf(id){const p=rawProfiles[id],f=p?.frame||'auto';if(f==='none')return '';const l=frameLvl(id),un=FRAMES.filter(x=>l>=x[2]);if(!un.length)return '';
   return f!=='auto'&&un.some(x=>x[0]===f)?f:un[un.length-1][0]}
-function paintFrameSel(){const s=$('#pFrame');if(!s)return;const id=pid?.()||me,l=lvlOfId(id),cur=rawProfiles[id]?.frame||'auto';
-  s.innerHTML=`<option value="auto">Automatisch (bester freigeschalteter)</option><option value="none">Kein Rahmen</option>`+FRAMES.map(([k,n,m])=>`<option value="${k}"${l<m?' disabled':''}>${n} ${l<m?'🔒 ab Level '+m:'✓'}</option>`).join('');s.value=cur;$('#pFrameInfo').textContent=xpMap?`Du bist Level ${l}. Rahmen schaltest du mit Level 5, 10, 20, 35 und 50 frei.`:''}
+function paintFrameSel(){const s=$('#pFrame');if(!s)return;const id=pid?.()||me,l=frameLvl(id),cur=rawProfiles[id]?.frame||'auto';
+  s.innerHTML=`<option value="auto">Automatisch (bester freigeschalteter)</option><option value="none">Kein Rahmen</option>`+FRAMES.map(([k,n,m])=>`<option value="${k}"${l<m?' disabled':''}>${n} ${l<m?'🔒 ab Level '+m:'✓'}</option>`).join('');s.value=cur;$('#pFrameInfo').textContent=adminIds.has(id)?'Als Owner hast du alle Rahmen freigeschaltet.':xpMap?`Du bist Level ${l}. Rahmen schaltest du mit Level 5, 10, 20, 35 und 50 frei.`:''}
 
 /* ==================== Aktivitäts-Heatmap ==================== */
 async function loadHeat(){const el=$('#heat');el.innerHTML='<p class="meta">Lädt …</p>';

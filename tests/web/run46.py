@@ -51,7 +51,7 @@ with sync_playwright() as p:
   ok('Vergleich',pg.locator('#profCmp table.cmp').count()==1 and 'Level' in pg.inner_text('#profCmp'))
   pg.evaluate("location.hash='spieler-u-owner'");pg.wait_for_timeout(500);ok('Login-Serie','in Folge' in pg.inner_text('#profView'),pg.inner_text('#profView')[:300])
   # Rahmen-Auswahl
-  pg.evaluate("location.hash='profil'");pg.wait_for_timeout(400);ok('Rahmen-Auswahl',pg.locator('#pFrame option').count()==7)
+  pg.evaluate("location.hash='profil'");pg.wait_for_timeout(400);ok('Rahmen-Auswahl',pg.locator('#pFrame option').count()==7);ok('Owner hat alle Rahmen',pg.locator('#pFrame option:disabled').count()==0 and 'alle Rahmen' in pg.inner_text('#pFrameInfo'),pg.inner_text('#pFrameInfo'))
   # Tour
   pg.evaluate("localStorage.removeItem('sh-tour-off')");pg.click('#tourAgain');pg.wait_for_timeout(300);ok('Tour offen',pg.is_visible('#tourDlg'))
   for i in range(5):pg.click('#tourNext');pg.wait_for_timeout(150)
