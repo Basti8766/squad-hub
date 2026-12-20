@@ -3394,7 +3394,8 @@ function checkNotifyDms(){if(seenDm===null){seenDm=new Set(dms.map(d=>d.id));ret
   for(const d of dms){if(seenDm.has(d.id))continue;seenDm.add(d.id);if(d.to===me&&!dmSeen(d)&&!(dmPeer===d.from&&curView()==='nachrichten'&&!document.hidden))alertUser(`Nachricht von ${nameOf(d.from)}: ${d.text||dmTxt(d)}`,'u:'+d.from)}}
 
 /* ---------- Alles zeichnen ---------- */
-let permSig=null,permReady=false;function permCheck(){if(!me)return;const k=PERMS.filter(([x])=>can(x)).map(x=>x[0]);const sg=k.join(',');if(permSig===null||!permReady){permSig=sg;return}if(sg===permSig)return;const old=permSig.split(',');permSig=sg;if(k.some(x=>!old.includes(x))){const b=$('#updBar');b.querySelector('span').textContent='Deine Rechte wurden erweitert – neu laden, um alles zu sehen';b.hidden=false}}
+let permSig=null,permReady=false,pendSubs=[];function permSub(k,f){if(can(k))f();else pendSubs.push([k,f])}
+function permCheck(){if(!me)return;if(pendSubs.length)pendSubs=pendSubs.filter(([k,f])=>{if(can(k)){f();return false}return true});const k=PERMS.filter(([x])=>can(x)).map(x=>x[0]);const sg=k.join(',');if(permSig===null||!permReady){permSig=sg;return}if(sg===permSig)return;const old=permSig.split(',');permSig=sg;if(k.some(x=>!old.includes(x))){const b=$('#updBar');b.querySelector('span').textContent='Deine Rechte wurden erweitert – neu laden, um alles zu sehen';b.hidden=false}}
 function renderAll(){permCheck();renderGR();renderGallery();renderStart();if(admTab==='uebersicht'&&canAdm())renderDash();renderAM();renderMaint();renderLfgDot();renderFT();renderPriv();renderDeleted();$('#delForm').hidden=isAdmin;renderWarnCfg();renderWarnAdmin();renderEmoAdmin();renderProfile();renderInvites();renderBookmarks();renderGames();renderSched();renderAuto();renderSiteForm();renderQuiet();updateGate();gates();renderWho();renderAnn();renderChannels();renderChat();renderThreads();renderThread();renderCal();renderMembers();renderDms();renderAdmin();renderDots();renderTyping();renderRemind();renderStats();renderRules();renderMute();renderReports()}
 renderCal();
 route();
@@ -3464,21 +3465,21 @@ async function start(sess){
     sub(db.doc('config/maint'),s=>{maint=s.exists?(s.data()||{}):{};renderMaint()});
     sub(db.doc('config/levelup'),s=>{lvlCfg=s.exists?(s.data()||{}):{};renderLvlCfg()});
     sub(db.doc('config/stickers'),s=>{stickers=s.exists?(s.data()?.list||[]):[];renderStickerAdm();if(!$('#emojiPanel').hidden)renderEmojiPanel()});
-    if(can('wiki_view'))sub(db.collection('wiki').orderBy('t','desc').limit(500),s=>{wikis=docs(s);renderWiki()});
-    if(can('releases_view'))sub(db.collection('releases').orderBy('date','asc').limit(300),s=>{releases=docs(s);renderReleases();checkRelRemind()});
-    if(can('sessions_view'))sub(db.collection('sessions').orderBy('t','desc').limit(500),s=>{sessions=docs(s);renderSessions()});
-    if(can('gallery_view'))sub(db.collection('gallery').orderBy('t','desc').limit(300),s=>{gallery=docs(s);renderGallery()});
+    pendSubs=[];permSub('wiki_view',()=>sub(db.collection('wiki').orderBy('t','desc').limit(500),s=>{wikis=docs(s);renderWiki()}));
+    permSub('releases_view',()=>sub(db.collection('releases').orderBy('date','asc').limit(300),s=>{releases=docs(s);renderReleases();checkRelRemind()}));
+    permSub('sessions_view',()=>sub(db.collection('sessions').orderBy('t','desc').limit(500),s=>{sessions=docs(s);renderSessions()}));
+    permSub('gallery_view',()=>sub(db.collection('gallery').orderBy('t','desc').limit(300),s=>{gallery=docs(s);renderGallery()}));
     if(can('lfg')){let first=true;sub(db.collection('lfg').orderBy('t','desc').limit(200),s=>{const prev=new Map(lfgs.map(l=>[l.id,l.joined||[]]));lfgs=docs(s);
       if(!first)for(const l of lfgs)if(l.by===me&&prev.has(l.id))for(const u of l.joined||[])if(!prev.get(l.id).includes(u))alertUser(`🤝 ${nameOf(u)} ist bei deinem ${l.game}-Gesuch dabei!`);
       first=false;renderLfg();renderLfgDot()})}
-    if(can('events_view'))sub(db.collection('findtime').orderBy('t','desc').limit(100),s=>{findtimes=docs(s);renderFT()});
+    permSub('events_view',()=>sub(db.collection('findtime').orderBy('t','desc').limit(100),s=>{findtimes=docs(s);renderFT()}));
     sb.from('docs').select('created_at').eq('path','assign/'+me).maybeSingle().then(({data})=>{if(data?.created_at)mySince=new Date(data.created_at).getTime()}).catch(()=>{});
     sub(db.collection('deleted').limit(500),s=>{const n={};for(const d of docs(s))n[d.id]=d;deletedMap=n;renderAll();renderNotif()});
     sub(db.doc('config/warncfg'),s=>{warnCfg=s.exists?(s.data()||{}):{};renderAll()});
     sub(db.collection('warns').orderBy('t','desc').limit(500),s=>{const prev=new Set(warns.map(w=>w.id)),first=!warnsLoaded;warns=docs(s);warnsLoaded=true;if(!first)for(const w of warns)if(w.target===me&&!prev.has(w.id))alertUser('Du hast eine Verwarnung bekommen: '+(w.why||''));renderAll();renderNotif()});
     sub(db.collection('seen').limit(1000),s=>{const n={};for(const d of docs(s))n[d.id]=d;lastSeen=n;renderMembers();renderProfile()});
-    if(can('modnotes'))sub(db.collection('modnotes').orderBy('t','desc').limit(1000),s=>{modnotes=docs(s);renderMembers();renderProfile()});
-    if(can('invite'))sub(db.collection('invites').limit(200),s=>{invites=docs(s);renderInvites()});
+    permSub('modnotes',()=>sub(db.collection('modnotes').orderBy('t','desc').limit(1000),s=>{modnotes=docs(s);renderMembers();renderProfile()}));
+    permSub('invite',()=>sub(db.collection('invites').limit(200),s=>{invites=docs(s);renderInvites()}));
     permSig=null;permReady=false;setTimeout(()=>{permSig=null;permCheck();permReady=true},8000);
     pushInit();
     if(curThread)openThread(curThread);
