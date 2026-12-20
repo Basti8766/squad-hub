@@ -3394,7 +3394,8 @@ function checkNotifyDms(){if(seenDm===null){seenDm=new Set(dms.map(d=>d.id));ret
   for(const d of dms){if(seenDm.has(d.id))continue;seenDm.add(d.id);if(d.to===me&&!dmSeen(d)&&!(dmPeer===d.from&&curView()==='nachrichten'&&!document.hidden))alertUser(`Nachricht von ${nameOf(d.from)}: ${d.text||dmTxt(d)}`,'u:'+d.from)}}
 
 /* ---------- Alles zeichnen ---------- */
-function renderAll(){renderGR();renderGallery();renderStart();if(admTab==='uebersicht'&&canAdm())renderDash();renderAM();renderMaint();renderLfgDot();renderFT();renderPriv();renderDeleted();$('#delForm').hidden=isAdmin;renderWarnCfg();renderWarnAdmin();renderEmoAdmin();renderProfile();renderInvites();renderBookmarks();renderGames();renderSched();renderAuto();renderSiteForm();renderQuiet();updateGate();gates();renderWho();renderAnn();renderChannels();renderChat();renderThreads();renderThread();renderCal();renderMembers();renderDms();renderAdmin();renderDots();renderTyping();renderRemind();renderStats();renderRules();renderMute();renderReports()}
+let permSig=null;function permCheck(){if(!me)return;const k=PERMS.filter(([x])=>can(x)).map(x=>x[0]);const sg=k.join(',');if(permSig===null){permSig=sg;return}if(sg===permSig)return;const old=permSig.split(',');permSig=sg;if(k.some(x=>!old.includes(x))){const b=$('#updBar');b.querySelector('span').textContent='Deine Rechte wurden erweitert – neu laden, um alles zu sehen';b.hidden=false}}
+function renderAll(){permCheck();renderGR();renderGallery();renderStart();if(admTab==='uebersicht'&&canAdm())renderDash();renderAM();renderMaint();renderLfgDot();renderFT();renderPriv();renderDeleted();$('#delForm').hidden=isAdmin;renderWarnCfg();renderWarnAdmin();renderEmoAdmin();renderProfile();renderInvites();renderBookmarks();renderGames();renderSched();renderAuto();renderSiteForm();renderQuiet();updateGate();gates();renderWho();renderAnn();renderChannels();renderChat();renderThreads();renderThread();renderCal();renderMembers();renderDms();renderAdmin();renderDots();renderTyping();renderRemind();renderStats();renderRules();renderMute();renderReports()}
 renderCal();
 route();
 
@@ -3478,6 +3479,7 @@ async function start(sess){
     sub(db.collection('seen').limit(1000),s=>{const n={};for(const d of docs(s))n[d.id]=d;lastSeen=n;renderMembers();renderProfile()});
     if(can('modnotes'))sub(db.collection('modnotes').orderBy('t','desc').limit(1000),s=>{modnotes=docs(s);renderMembers();renderProfile()});
     if(can('invite'))sub(db.collection('invites').limit(200),s=>{invites=docs(s);renderInvites()});
+    permSig=null;permCheck();
     pushInit();
     if(curThread)openThread(curThread);
   }catch(err){console.error(err);clearTimeout(timer);status('Die Lobby konnte nicht geladen werden.');setGate('err','<p>Die Lobby konnte nicht geladen werden.</p><button type="button" data-reload>Nochmal versuchen</button>')}

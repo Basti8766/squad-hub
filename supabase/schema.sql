@@ -255,7 +255,7 @@ begin
       return private.has_perm('forum_read') and private.cat_visible(th->>'cat')
          and (not coalesce((th->>'archived')::boolean, false) or private.has_perm('view_archive'));
     when 'groups'  then return case when split_part(p, '/', 3) = '' then coalesce(d->'members' ? u, false) else private.in_group(s2) end;
-    when 'invites' then return private.has_perm('invite');
+    when 'invites' then return private.has_perm('invite') and (private.is_admin() or d->>'by' = u or private.role_rank(d->>'role') > private.user_rank(u));
     when 'timeouts' then return true;
     when 'seen'     then return s2 = u or private.is_admin() or (private.has_perm('see_lastseen') and not coalesce((d->>'hide')::boolean, false));
     when 'deleted'  then return true;
