@@ -643,6 +643,7 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
   <button type="button" class="ghost backbtn" id="pBack" hidden>← Zurück</button>
   <div class="fhead"><h2 id="pHead">Mein Profil</h2></div>
   <form class="card pform" id="pForm">
+    <div class="pban" id="pBnPrev" hidden></div>
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
       <span id="pAv"></span>
       <div style="display:flex;gap:8px;flex-wrap:wrap" id="pAvCtl">
@@ -1857,7 +1858,8 @@ const toInfo=id=>timedOut(id)?`<div class="away">⏳ Timeout bis ${esc(whenUntil
 const rmBtn=id=>can('remove_members')&&id!==me&&!adminIds.has(id)&&outr(id)?`<button type="button" class="del" data-rm="${esc(id)}" style="justify-self:start">Mitglied entfernen</button>`:'';
 function card(id,p){
   const games=(p.games||'').split(',').map(s=>s.trim()).filter(Boolean);
-  return `<div class="card pcard" style="border-top:4px solid ${esc(p.color||'var(--line)')}"><div class="row">${av(id,true)}<div><h3 class="nml" data-prof="${esc(id)}">${esc(p.tag)}</h3>${badge(id)}${lvlChip(id)}${warnBadge(id)}${p.name?`<div class="meta">${esc(p.name)}</div>`:''}${invTxt(id)?`<div class="lastseen">${esc(invTxt(id))}</div>`:''}${lastTxt(id)?`<div class="lastseen">${esc(lastTxt(id))}</div>`:''}</div></div>
+  const bnU=p.banner?blobUrl(p.banner):'',bnC=bannerCss(p);
+  return `<div class="card pcard" style="border-top:4px solid ${esc(p.color||'var(--line)')}">${p.banner?`<div class="pban mban" ${bnU?`style="background-image:url('${esc(bnU)}')"`:''} data-bnblob="${esc(p.banner)}"></div>`:bnC?`<div class="pban mban" style="background:${bnC}"></div>`:''}<div class="row">${av(id,true)}<div><h3 class="nml" data-prof="${esc(id)}">${esc(p.tag)}</h3>${badge(id)}${lvlChip(id)}${warnBadge(id)}${p.name?`<div class="meta">${esc(p.name)}</div>`:''}${invTxt(id)?`<div class="lastseen">${esc(invTxt(id))}</div>`:''}${lastTxt(id)?`<div class="lastseen">${esc(lastTxt(id))}</div>`:''}</div></div>
   ${isAway(p)?`<div class="away">${esc(awayTxt(p))}</div>`:p.playing?`<div class="playing">Spielt gerade: ${esc(p.playing)}</div>`:''}${toInfo(id)}
   ${games.length?`<div class="chips">${games.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>`:''}
   ${(p.plats||[]).length?`<div class="meta">${esc(p.plats.join(' · '))}</div>`:''}
@@ -2288,7 +2290,7 @@ function achHTML(id){const st=badgeCache[id]?.s;if(!st)return '';const v=badgeVa
   return `<details><summary class="meta" style="cursor:pointer">🏅 Erfolge: ${got} von ${rows.length} freigeschaltet</summary><div class="ach">${rows.map(r=>`<div class="a${r.t?'':' off'}" title="${esc(r.b.d)}"><b>${r.b.e} ${esc(r.nm)}${r.b.lv.length>1&&r.t?` <span class="meta">Stufe ${r.t}/${r.b.lv.length}</span>`:''}</b><span class="meta">${esc(r.b.d)}</span>${r.b.flag?'':r.done?'<span class="meta">✓ Höchste Stufe</span>':`<div class="xpbar"><i style="width:${Math.min(100,Math.round(r.val/r.next*100))}%"></i></div><span class="meta">${r.val} / ${r.next}</span>`}</div>`).join('')}</div></details>`}
 
 /* ==================== Banner ==================== */
-function paintBnr(){const el=$('#pBnrs');if(!el)return;
+function paintBnr(){const el=$('#pBnrs');if(!el)return;{const pv=$('#pBnPrev');const u=pBanner?blobUrl(pBanner):'',c=!pBanner&&BANNERS[pBnr];pv.hidden=!(pBanner||c);pv.style.background=u?`center/cover url('${u.replace(/'/g,"%27")}')`:(c||'');if(pBanner&&!u)pv.dataset.bnblob=pBanner;else delete pv.dataset.bnblob}
   el.innerHTML=BANNERS.map((b,i)=>`<button type="button" data-bnr="${i}" aria-pressed="${!pBanner&&pBnr===i}" aria-label="${i?'Banner '+i:'Kein Banner'}" style="${b?'background:'+b:''}">${i?'':'—'}</button>`).join('')+(pBanner?`<button type="button" data-bnr="img" aria-pressed="true" aria-label="Eigenes Banner" ${blobUrl(pBanner)?`style="background-image:url('${esc(blobUrl(pBanner))}')"`:''}></button>`:'');
   $('#pBnUp').hidden=!can('avatar')}
 $('#pBnrs').addEventListener('click',e=>{const b=e.target.closest('[data-bnr]');if(!b||b.dataset.bnr==='img')return;pBnr=+b.dataset.bnr;pBanner=null;formDirty=true;paintBnr()});
@@ -3534,6 +3536,8 @@ details.ev.past{opacity:.7}
 [data-prof]{cursor:pointer}
 .nml:hover{text-decoration:underline}
 .pview{padding:16px;display:grid;gap:12px;max-width:720px;border-top:4px solid var(--pc,var(--acc));overflow:hidden}
+.pform{overflow:hidden}#pBnPrev{margin:-18px -18px 0;height:110px;border-radius:15px 15px 0 0}.pform input,.pform select{max-width:100%;min-width:0;box-sizing:border-box}.pform input[type=date]{-webkit-appearance:none;appearance:none;min-height:44px;width:100%}
+.pcard{overflow:hidden}.pcard .mban{margin:-16px -16px 0;height:64px}
 .pview .pban{margin:-16px -16px 0;height:120px;background-size:cover;background-position:center}
 .pview h2{color:var(--pc)}
 .bnrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:6px}
@@ -3833,7 +3837,7 @@ nav a svg{width:18px;height:18px}
 .calnav h3{font-size:18px}
 .calbox{padding:12px}
 .grid{gap:10px}
-.pcard{padding:12px;gap:8px}
+.pcard{padding:12px;gap:8px}.pcard .mban{margin:-12px -12px 0}
 .pcard h3{font-size:18px}
 .chip{font-size:12px;padding:2px 8px}
 .kpi{padding:10px 12px}
@@ -3841,7 +3845,7 @@ nav a svg{width:18px;height:18px}
 .sbox{padding:12px}
 .sbox h3{font-size:15px}
 .subh{font-size:13px;margin:14px 0 8px}
-.pform{padding:14px;gap:12px}
+.pform{padding:14px;gap:12px}#pBnPrev{margin:-14px -14px 0}
 .pform label{font-size:14px}
 .colors button{width:34px;height:34px}
 .plats label{min-height:36px;padding:4px 10px;font-size:14px}
