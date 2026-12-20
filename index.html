@@ -3442,6 +3442,10 @@ async function start(sess){
     sub(db.doc('config/announce'),s=>{ann=s.exists?s.data():null;renderAnn()});
     sub(db.collection('banned'),s=>{banned={};for(const d of s.docs)banned[d.id]=d.data();syncProfiles();permCheck();renderAll()});
     sub(db.collection('assign'),s=>{assigns={};for(const d of s.docs)assigns[d.id]=d.data();syncProfiles();permCheck();renderAll()});
+    // Rollen, Kanäle und eigene Zuweisung zuerst laden, damit Rechte stimmen, bevor der Rest startet
+    try{await Promise.race([sb.from('docs').select('path,data').in('path',['config/roles','config/channels','assign/'+me]).then(({data})=>{for(const r of data||[]){
+      if(r.path==='config/roles'&&r.data?.roles?.length)cfg=r.data;else if(r.path==='config/channels'&&r.data?.list?.length)channels=r.data.list;else if(r.path==='assign/'+me)assigns[me]=r.data}}),new Promise(r=>setTimeout(r,6000))])}catch(_){}
+    renderAll();
     db.collection('profiles').onSnapshot(s=>{rawProfiles={};for(const d of s.docs)rawProfiles[d.id]=d.data();profLoaded=true;syncProfiles();fillForm();renderAll();done()},()=>{clearTimeout(timer);status('Profile konnten nicht geladen werden.')});
     sub(db.doc('data/users/'+me+'/prefs'),s=>{if(s.exists){const d=s.data();prefs={...d,mutedCh:[...(d.mutedCh||[])],mutedUsers:[...(d.mutedUsers||[])],favDm:[...(d.favDm||[])],remEv:{...(d.remEv||{})}}}applyStatus();writeSeen();renderAll()});
     sub(db.collection('reports').orderBy('t','desc').limit(100),s=>{reports=docs(s);renderReports()});
