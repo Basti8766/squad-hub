@@ -34,6 +34,16 @@ const client={
     async resetPasswordForEmail(){return{error:null}},async updateUser(){return{error:null}},async signInWithOAuth(){return{error:{message:'Unsupported provider: provider is not enabled'}}}},
   from,
   async rpc(n,a){const DV=window.__dev||(window.__dev={list:[],cur:null});
+    if(n==='game_new'){const id='g'+Math.random().toString(36).slice(2),u=sess.user.id;const g=a.kind==='ttt'?{b:'.........',x:u,o:a.opp||null,turn:'x',st:'open'}:a.kind==='rps'?{p:a.opp?[u,a.opp]:[u],chose:[],st:'open'}:{q:'Welche Farbe hat Pac-Man?',opts:['Rot','Gelb','Blau','Grün'],wrong:[],st:'open'};(window.__sec=window.__sec||{})[id]={a:1};store['chat/'+id]={path:'chat/'+id,parent:'chat',id,data:{sys:'game',kind:a.kind,text:'',by:u,ch:a.ch,g,t:Date.now()}};return{data:id,error:null}}
+    if(n==='game_move'){const r=store['chat/'+a.gid],u=sess.user.id,d=r.data,g=d.g;if(g.st==='done')return{data:null,error:{message:'Das Spiel ist schon vorbei'}};
+      if(d.kind==='ttt'){let sym=u===g.x?'x':(!g.o||g.o===u)?'o':null;if(!sym)return{data:null,error:{message:'Du spielst hier nicht mit'}};if(sym==='o')g.o=u;if(g.turn!==sym)return{data:null,error:{message:'Du bist nicht dran'}};const b=[...g.b];b[+a.mv]=sym;g.b=b.join('');g.turn=sym==='x'?'o':'x';
+        for(const l of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(l.every(i=>g.b[i]===sym)){g.st='done';g.win=u}if(g.st!=='done'&&!g.b.includes('.')){g.st='done';g.win='draw'}}
+      else if(d.kind==='quiz'){if(+a.mv===1){g.st='done';g.win=u;g.ans=1}else g.wrong=[...g.wrong,u]}
+      else{if(!g.p.includes(u))g.p.push(u);g.chose.push(u);(g._s=g._s||{})[u]=a.mv;if(g.chose.length===2){g.st='done';g.pick={...g._s};g.win=g.pick[g.p[0]]===g.pick[g.p[1]]?'draw':g.p[0]}}
+      return{data:g,error:null}}
+    if(n==='daily_claim'){const u=sess.user.id,k='daily/'+u,t=new Date().toISOString().slice(0,10),o=store[k]?.data;if(o?.last===t)return{data:{...o,fresh:false},error:null};const d={last:t,streak:(o?.streak||0)+1,total:(o?.total||0)+1,best:Math.max(1,(o?.streak||0)+1)};store[k]={path:k,parent:'daily',id:u,data:d};return{data:{...d,fresh:true},error:null}}
+    if(n==='activity_heat')return{data:[[1,20,5],[5,21,9],[6,15,2]],error:null};
+    if(n==='burn_dm'){let c=0;for(const k in store)if(k.endsWith('/m/'+a.mid)&&store[k].data.burn){delete store[k];c++}return{data:c,error:null}}
     if(n==='bot_cmd'){const id='bot'+Math.random().toString(36).slice(2);const res=a.cmd==='dice'?(1+Math.floor(Math.random()*(+a.arg||6)))+'/'+(+a.arg||6):a.cmd==='coin'?'Kopf':sess.user.id;store['chat/'+id]={path:'chat/'+id,parent:'chat',id,data:{sys:'bot',text:'',by:sess.user.id,cmd:a.cmd,res,ch:a.ch,t:Date.now()}};return{data:res,error:null}}
     if(n==='poll_archive'){const out=Object.values(window.__store||{}).filter(d=>(d.parent==='chat'||d.parent==='threads')&&d.data?.poll&&d.data.poll.end&&d.data.poll.end<=Date.now()).map(d=>({path:d.path,data:d.data}));return{data:out,error:null}}
     if(n==='list_backups')return{data:[{id:2,t:new Date().toISOString(),n:321,size:2400000},{id:1,t:new Date(Date.now()-864e5).toISOString(),n:300,size:2300000}],error:null};

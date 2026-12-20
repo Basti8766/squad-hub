@@ -1,6 +1,6 @@
 // Squad Hub – minimaler Service Worker (macht die Seite installierbar).
 // Daten kommen immer live aus dem Netz; nur das Grundgerüst wird für Offline zwischengespeichert.
-const CACHE = 'squadhub-v51';
+const CACHE = 'squadhub-v52';
 const SHELL = ['./', './index.html', './config.js?v=4', './manifest.webmanifest', './icon-192.png', './icon-512.png', './sounds/quack.mp3'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

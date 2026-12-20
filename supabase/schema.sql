@@ -102,8 +102,8 @@ end $$;
 create or replace function private.sh_default_roles() returns jsonb
 language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"wall_view":true,"wall_post":true,"wish":true,"clips_view":true,"clips_post":true,"servers_view":true,"servers_edit":true,"todos":true,"countdown_edit":true,"bot":true,"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"slow_bypass":true,"polls_close":true,"events_edit":true,"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
-    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"wall_view":true,"wall_post":true,"wish":true,"clips_view":true,"clips_post":true,"servers_view":true,"todos":true,"bot":true,"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"wall_view":true,"wall_post":true,"wish":true,"clips_view":true,"clips_post":true,"servers_view":true,"servers_edit":true,"todos":true,"countdown_edit":true,"bot":true,"games_play":true,"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"slow_bypass":true,"polls_close":true,"events_edit":true,"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
+    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"wall_view":true,"wall_post":true,"wish":true,"clips_view":true,"clips_post":true,"servers_view":true,"todos":true,"bot":true,"games_play":true,"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"wall_view":true,"clips_view":true,"servers_view":true,"chat_threads":true,"avatar":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}}
   ]}'::jsonb
 $$;
@@ -268,6 +268,7 @@ begin
     when 'servers'  then return private.has_perm('servers_view');
     when 'todos'    then return private.has_perm('todos');
     when 'countdowns' then return true;
+    when 'daily'    then return true;
     when 'releases' then return private.has_perm('releases_view');
     when 'sessions' then return private.has_perm('sessions_view');
     when 'findtime' then return private.has_perm('events_view');
@@ -399,7 +400,7 @@ begin
     if n <> 2 then return false; end if;
     if op = 'insert' then
       if d->>'sys' = 'welcome' then return (d->>'by' = u or private.has_perm('assign_roles')) and coalesce(d->>'text', '') = '' and private.ch_visible(d->>'ch'); end if;
-      return d->>'by' = u and coalesce(d->>'sys', '') not in ('bot', 'anniv') and private.has_perm('chat_write') and private.ch_visible(d->>'ch')
+      return d->>'by' = u and coalesce(d->>'sys', '') not in ('bot', 'anniv', 'game') and private.has_perm('chat_write') and private.ch_visible(d->>'ch')
          and (d->'poll' is null or private.has_perm('polls'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
@@ -947,13 +948,17 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not private.is_member() then return '{}'::jsonb; end if;
   return (select coalesce(jsonb_object_agg(uid, xp), '{}'::jsonb) from (
+    select uid, sum(xp) xp from (
     select data->>'by' uid,
            sum(case when parent = 'chat' then 1 when parent = 'threads' then 5 when parent = 'events' then 5
                     when parent in ('lfg', 'findtime', 'gallery') then 3 else 2 end) xp
       from public.docs
      where data->>'by' is not null and data->>'sys' is null
        and (parent in ('chat', 'threads', 'events', 'lfg', 'findtime', 'gallery') or parent like 'threads/%/replies')
-     group by 1) x
+     group by 1
+    union all
+    select split_part(path, '/', 2), 2 * coalesce((data->>'total')::int, 0) from public.docs where parent = 'daily') x0
+    group by 1) x
     where exists (select 1 from public.docs a where a.path = 'assign/' || x.uid)
        or exists (select 1 from public.site_admins s where s.uid::text = x.uid));
 end $$;
@@ -1272,7 +1277,8 @@ begin
   if tg_op = 'INSERT' and new.parent = 'chat' and jsonb_typeof(new.data->'men') = 'array' and jsonb_array_length(new.data->'men') > 0 then
     perform private.push_call(jsonb_build_object('type', 'chat', 'path', new.path, 'data', new.data));
   elsif tg_op = 'INSERT' and new.parent ~ '^inbox/[^/]+/m$' and split_part(new.path, '/', 2) <> coalesce(new.data->>'from', '') then
-    perform private.push_call(jsonb_build_object('type', 'dm', 'path', new.path, 'data', new.data));
+    perform private.push_call(jsonb_build_object('type', 'dm', 'path', new.path, 'data',
+      case when coalesce((new.data->>'burn')::boolean, false) then new.data || '{"text":"🔥 Geheime Nachricht – öffne Squad Hub zum Lesen"}'::jsonb else new.data end));
   elsif tg_op = 'INSERT' and new.parent ~ '^groups/[^/]+/m$' then
     perform private.push_call(jsonb_build_object('type', 'group', 'path', new.path, 'data', new.data));
   elsif new.path = 'config/announce' and coalesce(new.data->>'text', '') <> ''
@@ -1669,7 +1675,7 @@ begin
    where th.parent = 'threads' and th.data->>'by' = t and d.parent like 'threads/' || th.id || '/%';
   with x as (
     delete from public.docs
-     where path in ('profiles/' || t, 'assign/' || t, 'seen/' || t, 'timeouts/' || t)
+     where path in ('profiles/' || t, 'assign/' || t, 'seen/' || t, 'timeouts/' || t, 'daily/' || t)
         or path like ('data/users/' || t || '/%')
         or parent like ('inbox/' || t || '/%')
         or (parent like 'inbox/%/m' and data->>'from' = t)
@@ -1828,3 +1834,170 @@ begin
 end $$;
 revoke execute on function public.bot_cmd(text, text, text) from public, anon;
 grant execute on function public.bot_cmd(text, text, text) to authenticated;
+
+-- ---------- Mini-Spiele im Chat (Tic-Tac-Toe, Schere-Stein-Papier, Quiz) ----------
+create table if not exists public.game_secret (path text primary key, data jsonb not null default '{}'::jsonb, t timestamptz not null default now());
+alter table public.game_secret enable row level security;
+revoke all on public.game_secret from anon, authenticated;
+
+create or replace function private.quiz_bank() returns jsonb
+language sql immutable set search_path = public as $$
+  select '[
+    {"q":"In welchem Jahr erschien Minecraft offiziell in Version 1.0?","o":["2011","2009","2013","2010"]},
+    {"q":"Wie heißt der Klempner-Held von Nintendo?","o":["Mario","Luigi","Wario","Link"]},
+    {"q":"Welches Studio entwickelt die GTA-Reihe?","o":["Rockstar Games","Ubisoft","EA","Bethesda"]},
+    {"q":"In welcher Stadt spielt GTA V hauptsächlich?","o":["Los Santos","Liberty City","Vice City","San Fierro"]},
+    {"q":"Wie viele Spieler hat ein Team in Valorant?","o":["5","4","6","3"]},
+    {"q":"Woraus baut man in Minecraft ein Nether-Portal?","o":["Obsidian","Bruchstein","Diamant","Glowstone"]},
+    {"q":"Welche Farbe hat Pac-Man?","o":["Gelb","Rot","Blau","Grün"]},
+    {"q":"Wie heißt der Held in The Legend of Zelda?","o":["Link","Zelda","Ganon","Epona"]},
+    {"q":"In welchem Spiel heißt der Sieg „Victory Royale“?","o":["Fortnite","PUBG","Apex Legends","Warzone"]},
+    {"q":"Welche Konsole hat Sony im Jahr 2020 veröffentlicht?","o":["PlayStation 5","PlayStation 4 Pro","PS Vita","PSP"]},
+    {"q":"Wie heißt der blaue Igel von SEGA?","o":["Sonic","Shadow","Knuckles","Tails"]},
+    {"q":"Wofür steht „LS“ bei Spielen wie LS 25?","o":["Landwirtschafts-Simulator","Lager-Simulator","Lauf-Spiel","Liga-Spiel"]},
+    {"q":"Wie heißt die Hauptfigur in Red Dead Redemption 2?","o":["Arthur Morgan","John Marston","Dutch van der Linde","Micah Bell"]},
+    {"q":"Welche Firma stellt die Xbox her?","o":["Microsoft","Sony","Nintendo","SEGA"]},
+    {"q":"Welches grüne Minecraft-Monster explodiert?","o":["Creeper","Zombie","Enderman","Slime"]},
+    {"q":"Welches Studio hat Minecraft entwickelt?","o":["Mojang","Re-Logic","Roblox Corporation","Epic Games"]},
+    {"q":"Welche Spielereihe hat den „Master Chief“ als Helden?","o":["Halo","Gears of War","Destiny","Doom"]},
+    {"q":"Wie heißt Marios grüner Dino-Freund?","o":["Yoshi","Bowser","Toad","Birdo"]},
+    {"q":"Welcher Taktik-Shooter stammt von Riot Games?","o":["Valorant","Overwatch","Counter-Strike 2","Rainbow Six Siege"]},
+    {"q":"Welches Pokémon ist das bekannteste Elektro-Pokémon?","o":["Pikachu","Glumanda","Bisasam","Schiggy"]},
+    {"q":"In welchem Jahr erschien die erste PlayStation in Japan?","o":["1994","1990","1998","2000"]},
+    {"q":"Welche Farbe hat der Geist Blinky in Pac-Man?","o":["Rot","Pink","Blau","Orange"]},
+    {"q":"Welches Battle Royale stammt von Respawn Entertainment?","o":["Apex Legends","Warzone","PUBG","Fortnite"]},
+    {"q":"Was sammelt Sonic in seinen Spielen?","o":["Ringe","Münzen","Sterne","Diamanten"]},
+    {"q":"Wie heißt der Erzfeind von Mario?","o":["Bowser","Ganon","Dr. Eggman","Ridley"]}
+  ]'::jsonb
+$$;
+
+create or replace function public.game_new(ch text, kind text, opp text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare u text := auth.uid()::text; gid text := 'g' || replace(gen_random_uuid()::text, '-', ''); g jsonb; q jsonb; o jsonb; a int;
+begin
+  if u is null or not private.has_perm('games_play') or not private.has_perm('chat_write') or not private.ch_visible(ch)
+     or private.timed_out() or private.ch_archived(ch) or not private.slow_ok(ch) then raise exception 'Keine Berechtigung'; end if;
+  if opp is not null and (opp = u or not private.member_id(opp)) then opp := null; end if;
+  if kind = 'ttt' then
+    g := jsonb_build_object('b', '.........', 'x', u, 'o', opp, 'turn', 'x', 'st', 'open');
+  elsif kind = 'rps' then
+    g := jsonb_build_object('p', case when opp is null then jsonb_build_array(u) else jsonb_build_array(u, opp) end, 'chose', '[]'::jsonb, 'st', 'open');
+  elsif kind = 'quiz' then
+    q := private.quiz_bank() -> floor(random() * jsonb_array_length(private.quiz_bank()))::int;
+    select jsonb_agg(x order by random()) into o from jsonb_array_elements_text(q->'o') x;
+    select (ord - 1)::int into a from jsonb_array_elements_text(o) with ordinality t(x, ord) where x = q->'o'->>0;
+    g := jsonb_build_object('q', q->>'q', 'opts', o, 'wrong', '[]'::jsonb, 'st', 'open');
+    insert into public.game_secret (path, data) values ('chat/' || gid, jsonb_build_object('a', a));
+  else raise exception 'Unbekanntes Spiel';
+  end if;
+  insert into public.docs (path, data) values ('chat/' || gid,
+    jsonb_build_object('sys', 'game', 'kind', kind, 'text', '', 'by', u, 'ch', ch, 'g', g, 't', floor(extract(epoch from now()) * 1000)));
+  return gid;
+end $$;
+
+create or replace function public.game_move(gid text, mv text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u text := auth.uid()::text; d jsonb; g jsonb; sym text; b text; i int; w text; ln int[]; sec jsonb; p jsonb; c jsonb; x text; y text;
+begin
+  if u is null or not private.has_perm('games_play') then raise exception 'Keine Berechtigung'; end if;
+  select data into d from public.docs where path = 'chat/' || gid for update;
+  if d is null or d->>'sys' is distinct from 'game' or not private.ch_visible(d->>'ch') then raise exception 'Spiel nicht gefunden'; end if;
+  g := d->'g';
+  if g->>'st' = 'done' then raise exception 'Das Spiel ist schon vorbei'; end if;
+  if d->>'kind' = 'ttt' then
+    if u = g->>'x' then sym := 'x';
+    elsif g->>'o' is null then g := jsonb_set(g, '{o}', to_jsonb(u)); sym := 'o';
+    elsif u = g->>'o' then sym := 'o';
+    else raise exception 'Du spielst hier nicht mit'; end if;
+    if g->>'turn' <> sym then raise exception 'Du bist nicht dran'; end if;
+    i := mv::int; b := g->>'b';
+    if i < 0 or i > 8 or substr(b, i + 1, 1) <> '.' then raise exception 'Feld ist belegt'; end if;
+    b := overlay(b placing sym from i + 1 for 1);
+    g := jsonb_set(jsonb_set(g, '{b}', to_jsonb(b)), '{turn}', to_jsonb(case when sym = 'x' then 'o' else 'x' end));
+    foreach ln slice 1 in array array[[1,2,3],[4,5,6],[7,8,9],[1,4,7],[2,5,8],[3,6,9],[1,5,9],[3,5,7]] loop
+      if substr(b, ln[1], 1) = sym and substr(b, ln[2], 1) = sym and substr(b, ln[3], 1) = sym then w := u; end if;
+    end loop;
+    if w is not null then g := g || jsonb_build_object('st', 'done', 'win', w);
+    elsif position('.' in b) = 0 then g := g || jsonb_build_object('st', 'done', 'win', 'draw'); end if;
+  elsif d->>'kind' = 'rps' then
+    if mv not in ('r', 'p', 's') then raise exception 'Ungültige Wahl'; end if;
+    p := g->'p';
+    if not p ? u then
+      if jsonb_array_length(p) >= 2 then raise exception 'Du spielst hier nicht mit'; end if;
+      p := p || to_jsonb(u); g := jsonb_set(g, '{p}', p);
+    end if;
+    if g->'chose' ? u then raise exception 'Du hast schon gewählt'; end if;
+    insert into public.game_secret (path, data) values ('chat/' || gid, jsonb_build_object(u, mv))
+      on conflict (path) do update set data = public.game_secret.data || excluded.data returning data into sec;
+    g := jsonb_set(g, '{chose}', (g->'chose') || to_jsonb(u));
+    if jsonb_array_length(g->'chose') = 2 and jsonb_array_length(p) = 2 then
+      x := p->>0; y := p->>1;
+      w := case when sec->>x = sec->>y then 'draw'
+                when (sec->>x, sec->>y) in (('r','s'), ('s','p'), ('p','r')) then x else y end;
+      g := g || jsonb_build_object('st', 'done', 'win', w, 'pick', jsonb_build_object(x, sec->>x, y, sec->>y));
+    end if;
+  elsif d->>'kind' = 'quiz' then
+    if g->'wrong' ? u then raise exception 'Du hast schon geraten'; end if;
+    select data into sec from public.game_secret where path = 'chat/' || gid;
+    if mv::int = (sec->>'a')::int then g := g || jsonb_build_object('st', 'done', 'win', u, 'ans', (sec->>'a')::int);
+    else g := jsonb_set(g, '{wrong}', (g->'wrong') || to_jsonb(u)); end if;
+  end if;
+  perform set_config('sh.sys', '1', true);
+  update public.docs set data = jsonb_set(data, '{g}', g) where path = 'chat/' || gid;
+  if g->>'st' = 'done' then delete from public.game_secret where path = 'chat/' || gid; end if;
+  return g;
+end $$;
+revoke execute on function public.game_new(text, text, text) from public, anon;
+revoke execute on function public.game_move(text, text) from public, anon;
+grant execute on function public.game_new(text, text, text) to authenticated;
+grant execute on function public.game_move(text, text) to authenticated;
+
+-- ---------- Täglicher Login-Bonus (Streak) ----------
+create or replace function public.daily_claim() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u text := auth.uid()::text; today date := (now() at time zone 'Europe/Berlin')::date; d jsonb; st int; tot int; fresh boolean := false;
+begin
+  if u is null or not private.is_member() then return null; end if;
+  select data into d from public.docs where path = 'daily/' || u for update;
+  if d is null or d->>'last' is distinct from today::text then
+    st := case when d->>'last' = (today - 1)::text then coalesce((d->>'streak')::int, 0) + 1 else 1 end;
+    tot := coalesce((d->>'total')::int, 0) + 1; fresh := true;
+    d := jsonb_build_object('last', today::text, 'streak', st, 'total', tot, 'best', greatest(st, coalesce((d->>'best')::int, 0)));
+    perform set_config('sh.sys', '1', true);
+    insert into public.docs (path, data) values ('daily/' || u, d) on conflict (path) do update set data = excluded.data;
+  end if;
+  return d || jsonb_build_object('fresh', fresh);
+end $$;
+revoke execute on function public.daily_claim() from public, anon;
+grant execute on function public.daily_claim() to authenticated;
+
+-- ---------- Aktivitäts-Heatmap (Wochentag × Stunde, letzte 60 Tage) ----------
+create or replace function public.activity_heat() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not private.has_perm('stats_view') then raise exception 'Keine Berechtigung'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_array(dw, hr, n)), '[]'::jsonb) from (
+    select extract(isodow from created_at at time zone 'Europe/Berlin')::int dw, extract(hour from created_at at time zone 'Europe/Berlin')::int hr, count(*) n
+      from public.docs
+     where created_at > now() - interval '60 days' and data->>'sys' is null
+       and (parent in ('chat', 'threads', 'lfg', 'sessions', 'gallery') or parent like 'threads/%/replies' or parent like 'groups/%/m')
+     group by 1, 2) x);
+end $$;
+revoke execute on function public.activity_heat() from public, anon;
+grant execute on function public.activity_heat() to authenticated;
+
+-- ---------- Geheime Nachrichten: nach dem Lesen auf beiden Seiten löschen ----------
+create or replace function public.burn_dm(mid text) returns integer
+language plpgsql security definer set search_path = public as $$
+declare u text := auth.uid()::text; d jsonb; n int;
+begin
+  if u is null then return 0; end if;
+  select data into d from public.docs where path = 'inbox/' || u || '/m/' || mid;
+  if d is null or d->>'to' is distinct from u or not coalesce((d->>'burn')::boolean, false) then return 0; end if;
+  delete from public.docs where path in ('inbox/' || u || '/m/' || mid, 'inbox/' || (d->>'from') || '/m/' || mid)
+     and coalesce((data->>'burn')::boolean, false) and data->>'to' = u;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke execute on function public.burn_dm(text) from public, anon;
+grant execute on function public.burn_dm(text) to authenticated;
