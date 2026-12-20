@@ -102,9 +102,9 @@ end $$;
 create or replace function private.sh_default_roles() returns jsonb
 language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"slow_bypass":true,"polls_close":true,"events_edit":true,"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
-    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
-    {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_threads":true,"avatar":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}}
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"wall_view":true,"wall_post":true,"wish":true,"clips_view":true,"clips_post":true,"servers_view":true,"servers_edit":true,"todos":true,"countdown_edit":true,"bot":true,"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"slow_bypass":true,"polls_close":true,"events_edit":true,"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
+    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"wall_view":true,"wall_post":true,"wish":true,"clips_view":true,"clips_post":true,"servers_view":true,"todos":true,"bot":true,"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
+    {"id":"guest","name":"Gast","color":"#6b8583","perms":{"wall_view":true,"clips_view":true,"servers_view":true,"chat_threads":true,"avatar":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}}
   ]}'::jsonb
 $$;
 
@@ -262,6 +262,12 @@ begin
     when 'lfg'      then return private.has_perm('lfg');
     when 'gallery'  then return private.has_perm('gallery_view');
     when 'wiki'     then return private.has_perm('wiki_view');
+    when 'wall'     then return private.has_perm('wall_view');
+    when 'wish'     then return private.has_perm('wish');
+    when 'clips'    then return private.has_perm('clips_view');
+    when 'servers'  then return private.has_perm('servers_view');
+    when 'todos'    then return private.has_perm('todos');
+    when 'countdowns' then return true;
     when 'releases' then return private.has_perm('releases_view');
     when 'sessions' then return private.has_perm('sessions_view');
     when 'findtime' then return private.has_perm('events_view');
@@ -393,7 +399,7 @@ begin
     if n <> 2 then return false; end if;
     if op = 'insert' then
       if d->>'sys' = 'welcome' then return (d->>'by' = u or private.has_perm('assign_roles')) and coalesce(d->>'text', '') = '' and private.ch_visible(d->>'ch'); end if;
-      return d->>'by' = u and private.has_perm('chat_write') and private.ch_visible(d->>'ch')
+      return d->>'by' = u and coalesce(d->>'sys', '') not in ('bot', 'anniv') and private.has_perm('chat_write') and private.ch_visible(d->>'ch')
          and (d->'poll' is null or private.has_perm('polls'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
@@ -474,6 +480,61 @@ begin
       return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by'));
     end if;
     return private.has_perm('lfg');
+  end if;
+
+  -- Profil-Pinnwand
+  if s1 = 'wall' then
+    if n <> 2 then return false; end if;
+    if op = 'insert' then
+      return d->>'by' = u and private.has_perm('wall_post') and not private.timed_out()
+         and exists (select 1 from public.docs pr where pr.path = 'profiles/' || (d->>'to'))
+         and length(coalesce(d->>'text', '')) between 1 and 500 and private.automod_ok(d->>'text');
+    elsif op = 'delete' then
+      return d->>'by' = u or d->>'to' = u or (private.has_perm('moderate') and private.outranks(d->>'by'));
+    end if;
+    return false;
+  end if;
+  -- Spiele-Wunschliste (jeder darf sich ein- und austragen)
+  if s1 = 'wish' then
+    if n <> 2 then return false; end if;
+    if op = 'delete' then return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by')); end if;
+    return private.has_perm('wish') and not private.timed_out() and (op <> 'insert' or d->>'by' = u)
+       and length(coalesce(d->>'game', '')) between 1 and 60 and jsonb_typeof(coalesce(d->'users', '[]'::jsonb)) = 'array'
+       and private.automod_ok(concat_ws(' ', d->>'game', d->>'note'));
+  end if;
+  -- Clip-Ecke (Bewertungen darf jeder abgeben)
+  if s1 = 'clips' then
+    if n <> 2 then return false; end if;
+    if op = 'delete' then return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by')); end if;
+    if op = 'insert' then
+      return d->>'by' = u and private.has_perm('clips_post') and not private.timed_out()
+         and coalesce(d->>'url', '') ~ '^https://[^ ]+$' and length(d->>'url') between 12 and 500
+         and length(coalesce(d->>'title', '')) <= 100 and private.automod_ok(concat_ws(' ', d->>'title', d->>'game'));
+    end if;
+    return private.has_perm('clips_view') and not private.timed_out();
+  end if;
+  -- Server-Infos
+  if s1 = 'servers' then
+    if n <> 2 then return false; end if;
+    if op = 'delete' then return private.has_perm('servers_edit'); end if;
+    return private.has_perm('servers_edit') and (op <> 'insert' or d->>'by' = u)
+       and length(coalesce(d->>'name', '')) between 1 and 60 and length(coalesce(d->>'info', '')) <= 4000;
+  end if;
+  -- To-dos pro Spiel
+  if s1 = 'todos' then
+    if n <> 2 then return false; end if;
+    if op = 'delete' then return private.has_perm('todos'); end if;
+    return private.has_perm('todos') and not private.timed_out() and (op <> 'insert' or d->>'by' = u)
+       and length(coalesce(d->>'game', '')) between 1 and 60 and length(coalesce(d->>'text', '')) between 1 and 200
+       and private.automod_ok(concat_ws(' ', d->>'game', d->>'text'));
+  end if;
+  -- Event-Countdowns (Startseite)
+  if s1 = 'countdowns' then
+    if n <> 2 then return false; end if;
+    if op = 'delete' then return d->>'by' = u or private.has_perm('countdown_edit'); end if;
+    return private.has_perm('countdown_edit') and (op <> 'insert' or d->>'by' = u)
+       and coalesce(d->>'at', '') ~ '^\d{4}-\d{2}-\d{2}' and length(coalesce(d->>'title', '')) between 1 and 80
+       and private.automod_ok(d->>'title');
   end if;
 
   -- Crew-Wiki: alle mit „Wiki bearbeiten“ dürfen Seiten anlegen und ändern
@@ -584,6 +645,17 @@ begin
     end if;
     if (coalesce(new.data->'seen', '{}'::jsonb) - u) is distinct from (coalesce(old.data->'seen', '{}'::jsonb) - u) then
       raise exception 'Nur der eigene Lesestand darf geändert werden';
+    end if;
+    return new;
+  end if;
+  if s1 in ('wish', 'clips') then
+    if new.data->>'by' is distinct from old.data->>'by' then raise exception 'Der Ersteller kann nicht geändert werden'; end if;
+    if old.data->>'by' is distinct from u then
+      if (new.data - 'users' - 'r') is distinct from (old.data - 'users' - 'r') then raise exception 'Nur die eigene Stimme darf geändert werden'; end if;
+      if (coalesce(new.data->'r', '{}'::jsonb) - u) is distinct from (coalesce(old.data->'r', '{}'::jsonb) - u) then raise exception 'Nur die eigene Bewertung darf geändert werden'; end if;
+      if (select coalesce(jsonb_agg(x order by x), '[]'::jsonb) from jsonb_array_elements_text(coalesce(new.data->'users', '[]'::jsonb)) x where x <> u)
+         is distinct from (select coalesce(jsonb_agg(x order by x), '[]'::jsonb) from jsonb_array_elements_text(coalesce(old.data->'users', '[]'::jsonb)) x where x <> u)
+      then raise exception 'Nur der eigene Eintrag darf geändert werden'; end if;
     end if;
     return new;
   end if;
@@ -1345,6 +1417,21 @@ begin
     perform private.push_call(jsonb_build_object('type', 'bday', 'uid', p.id));
     n := n + 1;
   end loop;
+  -- Mitglieds-Jubiläum (jedes volle Jahr seit Beitritt)
+  for p in select id, created_at from public.docs where parent = 'assign'
+            and to_char(created_at at time zone 'Europe/Berlin', 'MM-DD') = today
+            and (created_at at time zone 'Europe/Berlin')::date < loc::date loop
+    if not private.member_id(p.id) then continue; end if;
+    begin
+      insert into public.push_sent (key) values ('anniv:' || to_char(loc, 'YYYY-MM-DD') || ':' || p.id);
+    exception when unique_violation then continue;
+    end;
+    insert into public.docs (path, data) values ('chat/anniv-' || to_char(loc, 'YYYYMMDD') || '-' || left(p.id, 8),
+      jsonb_build_object('sys', 'anniv', 'text', '', 'by', p.id, 'years', extract(year from age(loc::date, (p.created_at at time zone 'Europe/Berlin')::date))::int,
+                         't', floor(extract(epoch from now()) * 1000), 'ch', coalesce(ch, 'allgemein')))
+      on conflict (path) do nothing;
+    n := n + 1;
+  end loop;
   return n;
 end $$;
 
@@ -1587,7 +1674,8 @@ begin
         or parent like ('inbox/' || t || '/%')
         or (parent like 'inbox/%/m' and data->>'from' = t)
         or (parent like 'groups/%/m' and data->>'by' = t)
-        or (parent in ('chat', 'threads', 'lfg', 'findtime', 'events', 'scheduled', 'reports', 'gallery', 'wiki', 'releases', 'sessions') and data->>'by' = t)
+        or (parent in ('chat', 'threads', 'lfg', 'findtime', 'events', 'scheduled', 'reports', 'gallery', 'wiki', 'releases', 'sessions', 'wall', 'wish', 'clips', 'todos', 'countdowns') and data->>'by' = t)
+        or (parent = 'wall' and data->>'to' = t)
         or (parent like 'threads/%/replies' and data->>'by' = t)
         or (parent in ('warns', 'modnotes') and data->>'target' = t)
      returning 1)
@@ -1598,6 +1686,9 @@ begin
         from jsonb_each(data->'re') e where jsonb_typeof(e.value) = 'array') q where jsonb_array_length(v2) > 0))
    where jsonb_typeof(data->'re') = 'object' and (data->'re')::text like '%' || t || '%';
   update public.docs set data = data #- array['votes', t] where jsonb_typeof(data->'votes') = 'object' and data->'votes' ? t;
+  update public.docs set data = data #- array['r', t] where parent = 'clips' and jsonb_typeof(data->'r') = 'object' and data->'r' ? t;
+  update public.docs set data = jsonb_set(data, '{users}', coalesce((select jsonb_agg(x) from jsonb_array_elements(data->'users') x where x <> to_jsonb(t)), '[]'::jsonb))
+   where parent = 'wish' and jsonb_typeof(data->'users') = 'array' and data->'users' ? t;
   update public.docs set data = data #- array['rsvp', t] where jsonb_typeof(data->'rsvp') = 'object' and data->'rsvp' ? t;
   update public.docs set data = jsonb_set(data, '{rs}', (select coalesce(jsonb_object_agg(e.key, case when jsonb_typeof(e.value) = 'object' then e.value - t else e.value end), '{}'::jsonb) from jsonb_each(data->'rs') e))
    where parent = 'events' and jsonb_typeof(data->'rs') = 'object' and (data->'rs')::text like '%' || t || '%';
@@ -1713,3 +1804,27 @@ revoke execute on function public.automod_hit(text) from public, anon;
 revoke execute on function public.badge_stats(text) from public, anon;
 grant execute on function public.automod_hit(text) to authenticated;
 grant execute on function public.badge_stats(text) to authenticated;
+
+-- ---------- Enten-Bot im Chat: der Zufall kommt vom Server ----------
+create or replace function public.bot_cmd(ch text, cmd text, arg text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare u text := auth.uid()::text; res text; sides int; pick text; nid text := replace(gen_random_uuid()::text, '-', '');
+begin
+  if u is null or not private.has_perm('bot') or not private.has_perm('chat_write') or not private.ch_visible(ch)
+     or private.timed_out() or private.ch_archived(ch) or not private.slow_ok(ch) then raise exception 'Keine Berechtigung'; end if;
+  if cmd = 'dice' then
+    sides := least(greatest(coalesce(nullif(regexp_replace(coalesce(arg, ''), '\D', '', 'g'), '')::int, 6), 2), 1000);
+    res := (1 + floor(random() * sides))::int::text || '/' || sides;
+  elsif cmd = 'coin' then
+    res := case when random() < 0.5 then 'Kopf' else 'Zahl' end;
+  elsif cmd = 'who' then
+    select a.id into pick from public.docs a where a.parent = 'assign' and private.member_id(a.id) order by random() limit 1;
+    res := coalesce(pick, u);
+  else raise exception 'Unbekannter Befehl';
+  end if;
+  insert into public.docs (path, data) values ('chat/' || nid,
+    jsonb_build_object('sys', 'bot', 'text', '', 'by', u, 'cmd', cmd, 'res', res, 'ch', ch, 't', floor(extract(epoch from now()) * 1000)));
+  return res;
+end $$;
+revoke execute on function public.bot_cmd(text, text, text) from public, anon;
+grant execute on function public.bot_cmd(text, text, text) to authenticated;

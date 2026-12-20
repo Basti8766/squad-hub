@@ -6,19 +6,19 @@ function exec(b){
   if(b.table==='site_admins')return{data:admins.map(uid=>({uid})),error:null};
   if(b.table!=='docs')return{data:null,error:{message:'no table'}};
   if(b.op==='insert'||b.op==='upsert'){const r=b.row;if(b.op==='insert'&&store[r.path])return{error:{message:'duplicate'}};store[r.path]={path:r.path,parent:parentOf(r.path),id:r.path.split('/').pop(),data:JSON.parse(JSON.stringify(r.data))};return{data:null,error:null}}
-  const fv=(r,c)=>c.startsWith('data->>')?(r.data[c.slice(7)]==null?null:String(r.data[c.slice(7)])):r[c];
+  const fv=(r,c)=>{if(c.startsWith('data->')){const ks=c.slice(6).split(/->>?/);let v=r.data;for(const k of ks)v=v==null?null:v[k];return c.includes('->>')&&v!=null&&typeof v!=='object'?String(v):v}return r[c]};
   let rows=Object.values(store).filter(r=>b.filters.every(([c,v])=>fv(r,c)===v)&&(b.preds||[]).every(f=>f(r,fv)));
   if(b.op==='delete'){rows.forEach(r=>delete store[r.path]);return{data:null,error:null}}
   if(b.ord){const f=b.ord[0].replace('data->','');rows.sort((x,y)=>((x.data[f]??0)-(y.data[f]??0))*(b.ord[1]?1:-1))}
   if(b.lim)rows=rows.slice(0,b.lim);
-  rows=rows.map(r=>({id:r.id,data:JSON.parse(JSON.stringify(r.data))}));
+  rows=rows.map(r=>({id:r.id,path:r.path,parent:r.parent,created_at:new Date(r.data?.t||Date.now()).toISOString(),data:JSON.parse(JSON.stringify(r.data))}));
   return{data:b.single?(rows[0]||null):rows,error:null};
 }
 function from(table){const b={table,op:'select',filters:[],ord:null,lim:0,single:false,
   select(){return b},eq(c,v){b.filters.push([c,String(v)===v||c.startsWith('data->>')?String(v):v]);return b},
   lt(c,v){(b.preds=b.preds||[]).push((r,fv)=>fv(r,c)!=null&&fv(r,c)<v);return b},gte(c,v){(b.preds=b.preds||[]).push((r,fv)=>fv(r,c)!=null&&fv(r,c)>=v);return b},
   ilike(c,v){const re=new RegExp('^'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*')+'$','i');(b.preds=b.preds||[]).push((r,fv)=>re.test(fv(r,c)||''));return b},
-  or(expr){(b.preds=b.preds||[]).push((r,fv)=>expr.split(',').some(t=>{const [c,op,...v]=t.split('.');const val=fv(r,c);return op==='eq'?val===v.join('.'):op==='is'?val==null:false}));return b},order(c,o){b.ord=[c,o?.ascending!==false];return b},limit(n){b.lim=n;return b},range(a,z){b.lim=z-a+1;return b},maybeSingle(){b.single=true;return b},
+  or(expr){const parts=expr.match(/[^,\[]+(\[[^\]]*\])?/g);(b.preds=b.preds||[]).push((r,fv)=>parts.some(t=>{const i1=t.indexOf('.'),i2=t.indexOf('.',i1+1);const c=t.slice(0,i1),op=t.slice(i1+1,i2),v=t.slice(i2+1);const val=fv(r,c);return op==='eq'?String(val)===v:op==='is'?val==null:op==='like'?new RegExp('^'+v.replace(/[.+?^${}()|\\]/g,'\\$&').replace(/\*/g,'.*')+'$').test(val||''):op==='cs'?Array.isArray(val)&&JSON.parse(v).every(x=>val.includes(x)):false}));return b},order(c,o){b.ord=[c,o?.ascending!==false];return b},limit(n){b.lim=n;return b},range(a,z){b.lim=z-a+1;return b},maybeSingle(){b.single=true;return b},
   insert(r){b.op='insert';b.row=r;return b},upsert(r){b.op='upsert';b.row=r;return b},delete(){b.op='delete';return b},
   then(res,rej){return Promise.resolve(exec(b)).then(res,rej)}};return b}
 const MF=()=>window.__mfa||(window.__mfa={f:[],aal:'aal1',need:false});
@@ -34,6 +34,7 @@ const client={
     async resetPasswordForEmail(){return{error:null}},async updateUser(){return{error:null}},async signInWithOAuth(){return{error:{message:'Unsupported provider: provider is not enabled'}}}},
   from,
   async rpc(n,a){const DV=window.__dev||(window.__dev={list:[],cur:null});
+    if(n==='bot_cmd'){const id='bot'+Math.random().toString(36).slice(2);const res=a.cmd==='dice'?(1+Math.floor(Math.random()*(+a.arg||6)))+'/'+(+a.arg||6):a.cmd==='coin'?'Kopf':sess.user.id;store['chat/'+id]={path:'chat/'+id,parent:'chat',id,data:{sys:'bot',text:'',by:sess.user.id,cmd:a.cmd,res,ch:a.ch,t:Date.now()}};return{data:res,error:null}}
     if(n==='poll_archive'){const out=Object.values(window.__store||{}).filter(d=>(d.parent==='chat'||d.parent==='threads')&&d.data?.poll&&d.data.poll.end&&d.data.poll.end<=Date.now()).map(d=>({path:d.path,data:d.data}));return{data:out,error:null}}
     if(n==='list_backups')return{data:[{id:2,t:new Date().toISOString(),n:321,size:2400000},{id:1,t:new Date(Date.now()-864e5).toISOString(),n:300,size:2300000}],error:null};
     if(n==='get_backup'){window.__bkGot=a.bid;return{data:{app:'Squad Hub',anzahl:321,docs:[]},error:null}}

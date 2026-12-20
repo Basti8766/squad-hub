@@ -131,6 +131,7 @@ nav a[hidden]{display:none}
     <a href="#nachrichten"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Nachrichten<span class="ndot n" id="dmDot" hidden></span></a>
     <a href="#benachrichtigungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Benachrichtigungen<span class="ndot n" id="notifDot" hidden></span></a>
     <a href="#lesezeichen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Lesezeichen</a>
+    <a href="#erwaehnungen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg>Erwähnungen</a>
     <a href="#kalender"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalender</a>
     <a href="#mitspieler"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M17 8v6M14 11h6"/></svg>Mitspieler<span class="ndot" id="lfgDot" hidden></span></a>
     <a href="#spiele"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".6"/><circle cx="18" cy="13.5" r=".6"/></svg>Spiele</a>
@@ -147,6 +148,7 @@ nav a[hidden]{display:none}
     <a class="onl" href="#mitglieder" id="onl">1 online</a>
     <button type="button" class="hbtn" data-qs aria-label="Alles durchsuchen" title="Suchen (Strg+K)"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
     <button type="button" class="hbtn" id="themeBtn" aria-label="Design wechseln"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>Design: <span id="themeL">Auto</span></button>
+    <button type="button" class="hbtn" id="seasonBtn" hidden>Deko</button>
     <button type="button" class="hbtn" id="installBtn" hidden>Als App installieren</button>
     <button type="button" class="hbtn" id="logoutBtn" hidden>Abmelden</button>
   </div>
@@ -273,6 +275,19 @@ img.stk{width:140px;height:140px;object-fit:contain;display:block;margin-top:4px
 .rep.done{opacity:.6}
 .rep q{display:block;background:var(--bg);border-radius:8px;padding:8px 10px;quotes:none;overflow-wrap:anywhere}
 .sys{align-self:center;text-align:center;background:color-mix(in srgb,var(--on) 18%,var(--panel));border-radius:12px;padding:8px 14px;font-weight:600;max-width:100%}
+form[hidden],div[hidden].card{display:none!important}
+.clipgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.clip{display:grid;gap:8px;padding:10px}.clip .th{position:relative;display:block;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--acc) 18%,var(--panel));text-decoration:none}
+.clip .th img{width:100%;height:100%;object-fit:cover;display:block}.clip .th span{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:#fff;text-shadow:0 2px 8px #000a}
+.stars{display:flex;gap:2px;align-items:center}.stars button{background:none;border:0;padding:2px;min-height:0;font-size:20px;line-height:1;color:var(--mut);cursor:pointer}.stars button.on{color:#f5b301}
+.wishi,.todoi,.srvi,.walli{display:flex;gap:10px;align-items:flex-start;padding:12px;margin-bottom:8px}.wishi .t,.todoi .t,.srvi .t,.walli .t{flex:1;min-width:0}
+.todoi.done .tx{text-decoration:line-through;opacity:.6}.todoi input[type=checkbox]{width:22px;height:22px;min-height:0;margin-top:2px}
+.srvi pre{white-space:pre-wrap;margin:6px 0 0;font:inherit}.cpy{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cdown{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.cdown:last-child{border-bottom:0}.cdown b.n{font-size:28px;line-height:1;color:var(--acc);min-width:56px;text-align:center}
+.annv{display:inline-block;background:color-mix(in srgb,#f5b301 25%,var(--panel));border-radius:999px;padding:2px 10px;font-weight:700;font-size:13px}
+#season{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}#season i{position:absolute;top:-40px;font-style:normal;opacity:.55;animation:sfall linear infinite}
+@keyframes sfall{to{transform:translateY(110vh) rotate(360deg)}}@media (prefers-reduced-motion:reduce){#season{display:none}}
+.pwblur{filter:blur(5px);transition:filter .2s;cursor:pointer}.pwblur:hover,.pwblur:focus{filter:none}
 .sys .acts{justify-content:center}
 #replyBar{flex-basis:100%;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);border-left:3px solid var(--acc);padding-left:8px}
 #replyBar[hidden]{display:none}
@@ -546,6 +561,11 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
   <div class="bmf" id="bmFolders"></div>
   <div class="nlist" id="bmList"></div>
 </section>
+<section id="v-erwaehnungen" hidden>
+  <div class="fhead"><h2>Erwähnungen</h2><button type="button" class="ghost sm" id="menReload">Aktualisieren</button></div>
+  <p class="meta" style="margin-top:-4px">Nachrichten aus Chat und Forum, in denen du erwähnt wurdest oder auf die jemand geantwortet hat.</p>
+  <div class="nlist" id="menList"></div>
+</section>
 <section id="v-mitspieler" hidden>
   <div class="fhead"><h2>Suche Mitspieler</h2><button id="lfgNew">+ Gesuch</button></div>
   <form class="card evf" id="lfgForm" hidden>
@@ -559,7 +579,7 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
 </section>
 <section id="v-spiele" hidden>
   <div class="fhead"><h2>Spiele</h2></div>
-  <div class="chips" id="gTabs" style="margin-bottom:12px"><button type="button" class="chip on" data-gtab="lib">🎮 Crew-Spiele</button><button type="button" class="chip" data-gtab="rel">📆 Releases</button><button type="button" class="chip" data-gtab="ses">🕹️ Session-Log</button></div>
+  <div class="chips" id="gTabs" style="margin-bottom:12px"><button type="button" class="chip on" data-gtab="lib">🎮 Crew-Spiele</button><button type="button" class="chip" data-gtab="rel">📆 Releases</button><button type="button" class="chip" data-gtab="ses">🕹️ Session-Log</button><button type="button" class="chip" data-gtab="wish">⭐ Wunschliste</button><button type="button" class="chip" data-gtab="clips">🎬 Clips</button><button type="button" class="chip" data-gtab="todo">✅ To-dos</button><button type="button" class="chip" data-gtab="srv">🖥️ Server</button></div>
   <div id="gtLib">
   <div class="bar" style="margin-bottom:10px"><input type="search" id="gameSearch" placeholder="Spiel suchen …" aria-label="Spiel suchen" style="flex:1 1 220px;max-width:420px;width:auto">
     <select id="gamePlat" aria-label="Plattform" style="width:auto"><option value="">Alle Plattformen</option></select>
@@ -586,6 +606,43 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
     </form>
     <div class="dgrid" style="margin:0 0 14px"><div><div class="fhead"><h3>Meistgespielt (30 Tage)</h3></div><div class="card cbox" id="sesTop"></div></div><div><div class="fhead"><h3>Fleißigste Zocker (30 Tage)</h3></div><div class="card cbox" id="sesWho"></div></div></div>
     <div class="fhead"><h3>Letzte Sessions</h3></div><div id="sesList"></div>
+  </div>
+  <div id="gtWish" hidden>
+    <form class="card newt" id="wishForm" style="display:grid;gap:10px;margin-bottom:14px;max-width:640px">
+      <b>Spiel wünschen</b>
+      <div class="bar"><input id="wishGame" maxlength="60" required placeholder="Spiel, z. B. Helldivers 2" aria-label="Spiel" list="gameNames" style="flex:2 1 200px;width:auto"><input id="wishNote" maxlength="120" placeholder="Notiz (optional), z. B. „im Sale holen“" aria-label="Notiz" style="flex:2 1 200px;width:auto"><button>Hinzufügen</button></div>
+      <span class="smsg" id="wishMsg"></span>
+    </form>
+    <div id="wishList"></div>
+  </div>
+  <div id="gtClips" hidden>
+    <form class="card newt" id="clipForm" style="display:grid;gap:10px;margin-bottom:14px;max-width:640px">
+      <b>Clip posten</b>
+      <input id="clipUrl" type="url" maxlength="500" required placeholder="Link zu YouTube, Twitch, Medal …" aria-label="Link">
+      <div class="bar"><input id="clipTitle" maxlength="100" placeholder="Titel, z. B. „1v4 Clutch“" aria-label="Titel" style="flex:2 1 200px;width:auto"><input id="clipGame" maxlength="60" placeholder="Spiel (optional)" aria-label="Spiel" list="gameNames" style="flex:1 1 140px;width:auto"><button>Posten</button></div>
+      <span class="smsg" id="clipMsg"></span>
+    </form>
+    <div class="chips" id="clipSort" style="margin-bottom:10px"><button type="button" class="chip on" data-csort="new">Neueste</button><button type="button" class="chip" data-csort="top">Beste</button></div>
+    <div class="clipgrid" id="clipList"></div>
+  </div>
+  <div id="gtTodo" hidden>
+    <form class="card newt" id="todoForm" style="display:grid;gap:10px;margin-bottom:14px;max-width:640px">
+      <b>Aufgabe hinzufügen</b>
+      <div class="bar"><input id="todoGame" maxlength="60" required placeholder="Spiel, z. B. Minecraft" aria-label="Spiel" list="gameNames" style="flex:1 1 150px;width:auto"><input id="todoText" maxlength="200" required placeholder="Aufgabe, z. B. Nether-Portal bauen" aria-label="Aufgabe" style="flex:2 1 220px;width:auto"></div>
+      <div class="bar"><select id="todoWho" aria-label="Zuständig" style="width:auto"></select><button>Hinzufügen</button><span class="smsg" id="todoMsg"></span></div>
+    </form>
+    <div class="bar" style="margin-bottom:10px"><select id="todoFilter" aria-label="Spiel filtern" style="width:auto"></select><label class="chk"><input type="checkbox" id="todoDone">Erledigte zeigen</label></div>
+    <div id="todoList"></div>
+  </div>
+  <div id="gtSrv" hidden>
+    <form class="card newt" id="srvForm" style="display:grid;gap:10px;margin-bottom:14px;max-width:640px" hidden>
+      <b id="srvFormT">Server hinzufügen</b>
+      <div class="bar"><input id="srvName" maxlength="60" required placeholder="Name, z. B. Minecraft Survival" aria-label="Name" style="flex:2 1 200px;width:auto"><input id="srvGame" maxlength="60" placeholder="Spiel" aria-label="Spiel" list="gameNames" style="flex:1 1 140px;width:auto"></div>
+      <div class="bar"><input id="srvAddr" maxlength="200" placeholder="IP / Adresse" aria-label="IP oder Adresse" style="flex:2 1 200px;width:auto"><input id="srvPw" maxlength="100" placeholder="Passwort (optional)" aria-label="Passwort" style="flex:1 1 140px;width:auto"></div>
+      <textarea id="srvInfo" maxlength="4000" rows="4" placeholder="Mods, Regeln, Version, Hinweise …" aria-label="Infos"></textarea>
+      <div class="bar"><button>Speichern</button><button type="button" class="ghost" id="srvCancel" hidden>Abbrechen</button><span class="smsg" id="srvMsg"></span></div>
+    </form>
+    <div id="srvList"></div>
   </div>
 </section>
 <section id="v-start" hidden>
@@ -621,6 +678,7 @@ button.danger{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,var
 <section id="v-spieler" hidden>
   <button type="button" class="ghost backbtn" id="profBack">← Zurück</button>
   <div id="profView"></div>
+  <div id="profWall"></div>
 </section>
 <section id="v-regeln" hidden>
   <div class="fhead"><h2>Crew-Regeln</h2></div>
@@ -973,8 +1031,8 @@ const bannerCss=p=>p?.banner?null:(BANNERS[+p?.bnr||0]||'');
 const PLATS=['PC','PlayStation','Xbox','Switch','Mobile'];
 const EMO=['👍','👎','❤️','😂','🤣','😮','😢','😡','🔥','🎉','💯','👀','🙏','💀','🤝','🎮','🦆'];
 const EMOJI_SET='🦆 😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 😎 🤓 🥳 😏 😒 🙄 😬 😌 😔 😪 😴 🤒 🤕 🤢 🤮 🥵 🥶 😵 🤯 🤠 😕 😟 🙁 😮 😯 😲 😳 🥺 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 💀 💩 🤡 👻 👽 🤖 👋 👌 ✌️ 🤞 🤟 🤘 👈 👉 👆 👇 👍 👎 👏 🙌 🤝 🙏 💪 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 💥 🔥 ✨ ⭐ 🎉 🎊 🏆 🥇 🎮 🕹️ 👾 🎯 🎲 ♟️ 🖥️ 🎧 🍕 🍔 🍟 🌭 🍿 🍺 🍻 ☕ 🥤 ⚽ 🏀 🚀 💤 👀 ✅ ❌ ❓ ❗'.split(' ');
-const PERMS=[['chat_read','Chat lesen'],['chat_write','Im Chat schreiben'],['polls','Abstimmungen erstellen'],['dm','Direktnachrichten schreiben'],['mention_all','@alle und @Rolle erwähnen'],['react','Reagieren'],['upload_images','Bilder hochladen'],['voice','Sprachnachrichten senden'],['forum_read','Forum lesen'],['forum_new','Neue Themen erstellen'],['forum_reply','Im Forum antworten'],['lfg','Mitspieler-Brett nutzen'],['games_view','Spiele ansehen'],['stats_view','Statistik ansehen'],['bookmarks','Lesezeichen nutzen'],['rules_view','Regeln ansehen'],['view_archive','Archive ansehen'],['events_view','Kalender sehen'],['events_create','Termine erstellen'],['members_view','Mitgliederliste sehen'],['pin','Beiträge anpinnen'],['edit_others','Beiträge anderer bearbeiten'],['moderate','Beiträge anderer löschen'],['timeout','Timeout vergeben'],['warn','Verwarnungen geben'],['modnotes','Mod-Notizen'],['clear_chat','Chat-Kanal leeren'],['clear_forum','Forum leeren'],['announce','Ankündigungen schreiben'],['manage_channels','Kanäle verwalten'],['assign_roles','Rollen zuweisen'],['manage_roles','Rollen & Rechte bearbeiten'],['remove_members','Mitglieder entfernen'],['purge_members','Mitglieder endgültig löschen'],['reports','Meldungen bearbeiten'],['manage_rules','Regeln bearbeiten'],['view_log','Protokoll sehen'],['invite','Einladungen erstellen'],['emojis','Crew-Emojis verwalten'],['backup','Datensicherung herunterladen'],['maint_access','Zugang im Wartungsmodus'],['mfa_required','Zwei-Faktor-Anmeldung ist Pflicht'],['groups_create','Gruppenchats erstellen'],['schedule','Nachrichten planen'],['links','Links posten'],['gifs','GIFs senden'],['chat_threads','Threads im Chat nutzen'],['nick_change','Gamertag ändern'],['avatar','Profilbild hochladen'],['see_lastseen','„Zuletzt online“ anderer sehen'],['slow_bypass','Slowmode ignorieren'],['automod_bypass','Automod ignorieren'],['automod_config','Automod einstellen'],['warns_delete','Verwarnungen löschen'],['polls_close','Fremde Umfragen beenden'],['events_edit','Fremde Termine bearbeiten'],['manage_groles','Spielrollen verwalten'],['manage_autoroles','Auto-Rollen verwalten'],['manage_welcome','Willkommensnachricht bearbeiten'],['maint_toggle','Wartungsmodus schalten'],['site_settings','Seiteneinstellungen (Name, Logo)'],['deleted_manage','Gelöschte Konten bearbeiten'],['gallery_view','Galerie ansehen'],['gallery_post','In die Galerie hochladen'],['dashboard_view','Admin-Dashboard sehen'],['wiki_view','Wiki lesen'],['wiki_edit','Wiki bearbeiten'],['releases_view','Release-Countdown sehen'],['releases_edit','Releases eintragen'],['sessions_view','Session-Log sehen'],['sessions_post','Sessions eintragen'],['stickers_use','Sticker senden'],['stickers_manage','Sticker verwalten']];
-const PGROUPS=[['Chat',['chat_read','chat_write','chat_threads','react','upload_images','gifs','stickers_use','voice','polls','links','schedule','dm','groups_create','mention_all']],['Profil',['nick_change','avatar','see_lastseen']],['Forum',['forum_read','forum_new','forum_reply']],['Bereiche',['events_view','events_create','members_view','lfg','games_view','gallery_view','gallery_post','wiki_view','wiki_edit','releases_view','releases_edit','sessions_view','sessions_post','stats_view','bookmarks','rules_view']],['Moderation',['pin','edit_others','events_edit','moderate','polls_close','timeout','warn','warns_delete','modnotes','clear_chat','clear_forum','reports','announce','view_archive','slow_bypass','automod_bypass','automod_config']],['Verwaltung',['dashboard_view','manage_channels','assign_roles','manage_roles','manage_groles','manage_autoroles','remove_members','purge_members','deleted_manage','manage_rules','manage_welcome','view_log','invite','emojis','stickers_manage','backup','maint_toggle','site_settings','maint_access','mfa_required']]];
+const PERMS=[['chat_read','Chat lesen'],['chat_write','Im Chat schreiben'],['polls','Abstimmungen erstellen'],['dm','Direktnachrichten schreiben'],['mention_all','@alle und @Rolle erwähnen'],['react','Reagieren'],['upload_images','Bilder hochladen'],['voice','Sprachnachrichten senden'],['forum_read','Forum lesen'],['forum_new','Neue Themen erstellen'],['forum_reply','Im Forum antworten'],['lfg','Mitspieler-Brett nutzen'],['games_view','Spiele ansehen'],['stats_view','Statistik ansehen'],['bookmarks','Lesezeichen nutzen'],['rules_view','Regeln ansehen'],['view_archive','Archive ansehen'],['events_view','Kalender sehen'],['events_create','Termine erstellen'],['members_view','Mitgliederliste sehen'],['pin','Beiträge anpinnen'],['edit_others','Beiträge anderer bearbeiten'],['moderate','Beiträge anderer löschen'],['timeout','Timeout vergeben'],['warn','Verwarnungen geben'],['modnotes','Mod-Notizen'],['clear_chat','Chat-Kanal leeren'],['clear_forum','Forum leeren'],['announce','Ankündigungen schreiben'],['manage_channels','Kanäle verwalten'],['assign_roles','Rollen zuweisen'],['manage_roles','Rollen & Rechte bearbeiten'],['remove_members','Mitglieder entfernen'],['purge_members','Mitglieder endgültig löschen'],['reports','Meldungen bearbeiten'],['manage_rules','Regeln bearbeiten'],['view_log','Protokoll sehen'],['invite','Einladungen erstellen'],['emojis','Crew-Emojis verwalten'],['backup','Datensicherung herunterladen'],['maint_access','Zugang im Wartungsmodus'],['mfa_required','Zwei-Faktor-Anmeldung ist Pflicht'],['groups_create','Gruppenchats erstellen'],['schedule','Nachrichten planen'],['links','Links posten'],['gifs','GIFs senden'],['chat_threads','Threads im Chat nutzen'],['nick_change','Gamertag ändern'],['avatar','Profilbild hochladen'],['see_lastseen','„Zuletzt online“ anderer sehen'],['slow_bypass','Slowmode ignorieren'],['automod_bypass','Automod ignorieren'],['automod_config','Automod einstellen'],['warns_delete','Verwarnungen löschen'],['polls_close','Fremde Umfragen beenden'],['events_edit','Fremde Termine bearbeiten'],['manage_groles','Spielrollen verwalten'],['manage_autoroles','Auto-Rollen verwalten'],['manage_welcome','Willkommensnachricht bearbeiten'],['maint_toggle','Wartungsmodus schalten'],['site_settings','Seiteneinstellungen (Name, Logo)'],['deleted_manage','Gelöschte Konten bearbeiten'],['gallery_view','Galerie ansehen'],['gallery_post','In die Galerie hochladen'],['dashboard_view','Admin-Dashboard sehen'],['wiki_view','Wiki lesen'],['wiki_edit','Wiki bearbeiten'],['releases_view','Release-Countdown sehen'],['releases_edit','Releases eintragen'],['sessions_view','Session-Log sehen'],['sessions_post','Sessions eintragen'],['stickers_use','Sticker senden'],['stickers_manage','Sticker verwalten'],['wall_view','Pinnwände ansehen'],['wall_post','Auf Pinnwände schreiben'],['wish','Wunschliste nutzen'],['clips_view','Clips ansehen'],['clips_post','Clips posten'],['servers_view','Server-Infos sehen'],['servers_edit','Server-Infos bearbeiten'],['todos','To-dos nutzen'],['countdown_edit','Event-Countdowns erstellen'],['bot','Enten-Bot nutzen']];
+const PGROUPS=[['Chat',['chat_read','chat_write','chat_threads','react','upload_images','gifs','stickers_use','voice','polls','links','schedule','dm','groups_create','mention_all','bot']],['Profil',['nick_change','avatar','see_lastseen','wall_view','wall_post']],['Forum',['forum_read','forum_new','forum_reply']],['Bereiche',['events_view','events_create','members_view','lfg','games_view','gallery_view','gallery_post','wiki_view','wiki_edit','releases_view','releases_edit','sessions_view','sessions_post','wish','clips_view','clips_post','todos','servers_view','servers_edit','countdown_edit','stats_view','bookmarks','rules_view']],['Moderation',['pin','edit_others','events_edit','moderate','polls_close','timeout','warn','warns_delete','modnotes','clear_chat','clear_forum','reports','announce','view_archive','slow_bypass','automod_bypass','automod_config']],['Verwaltung',['dashboard_view','manage_channels','assign_roles','manage_roles','manage_groles','manage_autoroles','remove_members','purge_members','deleted_manage','manage_rules','manage_welcome','view_log','invite','emojis','stickers_manage','backup','maint_toggle','site_settings','maint_access','mfa_required']]];
 const PNAME=Object.fromEntries(PERMS.map(([k,l])=>[k,l]));
 const ADMIN_PERMS=['reports','manage_rules','announce','manage_channels','assign_roles','manage_roles','remove_members','purge_members','view_log','invite','emojis','warn','backup'];
 const ALL=Object.fromEntries(PERMS.map(p=>[p[0],true]));
@@ -1240,11 +1298,11 @@ $('#gate').addEventListener('submit',async e=>{e.preventDefault();const f=e.targ
 /* ---------- Routing ---------- */
 const VIEW_PERM={mitspieler:'lfg',chat:'chat_read',forum:'forum_read',nachrichten:'dm',lesezeichen:'bookmarks',kalender:'events_view',mitglieder:'members_view',spieler:'members_view',spiele:'games_view',galerie:'gallery_view',wiki:'wiki_view',statistik:'stats_view',regeln:'rules_view'};
 const viewOk=v=>!VIEW_PERM[v]||can(VIEW_PERM[v]);
-const VIEW_ORDER=['start','chat','forum','mitspieler','nachrichten','kalender','mitglieder','spiele','galerie','wiki','statistik','lesezeichen','benachrichtigungen','profil'];
+const VIEW_ORDER=['start','chat','forum','mitspieler','nachrichten','kalender','mitglieder','spiele','galerie','wiki','statistik','lesezeichen','erwaehnungen','benachrichtigungen','profil'];
 function navGates(){for(const a of document.querySelectorAll('#nav a')){const v=a.getAttribute('href').slice(1);if(VIEW_PERM[v]&&v!=='regeln')a.hidden=!viewOk(v)}
   $('#onl').style.pointerEvents=viewOk('mitglieder')?'':'none';
   const want=wantedView();if(curView()&&curView()!==want)route()}
-const VIEWS=['start','chat','forum','mitspieler','nachrichten','benachrichtigungen','lesezeichen','spiele','galerie','wiki','spieler','kalender','mitglieder','statistik','profil','regeln','verwaltung'];
+const VIEWS=['start','chat','forum','mitspieler','nachrichten','benachrichtigungen','lesezeichen','erwaehnungen','spiele','galerie','wiki','spieler','kalender','mitglieder','statistik','profil','regeln','verwaltung'];
 function wantedView(){const h=location.hash.slice(1)||'start',th=h.startsWith('thread-'),pid=h.startsWith('spieler-');
   let v=th?'forum':pid?'spieler':(VIEWS.includes(h)&&h!=='spieler'?h:'chat');
   if(v==='verwaltung'&&!canAdm())v='chat';
@@ -1266,6 +1324,7 @@ function route(){
   if(v==='benachrichtigungen')renderNotif();
   if(v==='spieler')renderProfile();
   if(v==='lesezeichen')renderBookmarks();
+  if(v==='erwaehnungen'){mentions=null;renderMentions()}
   if(v==='spiele')renderGames();
   if(v==='galerie')renderGallery();
   if(v==='start')renderStart();
@@ -1504,11 +1563,13 @@ const editedTag=o=>o.edited?` · <span class="edited">bearbeitet${o.editedBy&&o.
 const mutedHTML=id=>`<div class="mutedmsg"><button type="button" data-reveal="${esc(id)}">Beitrag einer stummgeschalteten Person – anzeigen</button></div>`;
 function msgHTML(m){
   if(isMutedU(m.by)&&!revealed.has(m.id))return mutedHTML(m.id);
+  if(m.sys==='anniv')return `<div class="sys" id="m-${esc(m.id)}">🎉 <b>${esc(nameOf(m.by))}</b> ist heute seit ${+m.years===1?'einem Jahr':esc(String(m.years))+' Jahren'} in der Crew! Glückwunsch! 🦆<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
+  if(m.sys==='bot')return `<div class="sys" id="m-${esc(m.id)}">🦆 <b>${esc(nameOf(m.by))}</b> ${botText(m)}<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
   if(m.sys==='bday')return `<div class="sys" id="m-${esc(m.id)}">🎂 Heute hat <b>${esc(nameOf(m.by))}</b> Geburtstag! Alles Gute! 🎉<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
   if(m.sys==='release')return `<div class="sys" id="m-${esc(m.id)}">🎮 Heute erscheint <b>${esc(m.title||'')}</b>${m.pl?' ('+esc(m.pl)+')':''}! 🎉<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
   if(m.sys==='levelup')return `<div class="sys" id="m-${esc(m.id)}">🎉 <b>${esc(nameOf(m.by))}</b> hat <span class="lvl">Level ${esc(String(m.lvl||''))}</span> erreicht!<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
   if(m.sys==='welcome')return `<div class="sys" id="m-${esc(m.id)}">${esc((welcome?.text||WEL_DEF).split('{name}').join(nameOf(m.by)))}<div class="meta">${esc(when(m.t))}</div>${acts('chat/'+m.id,m)}</div>`;
-  return `<div class="msg${m.by===me?' mine':''}${mentionsMe(m)?' mentme':''}" id="m-${esc(m.id)}">${av(m.by)}<div class="bub"><div class="meta">${m.pinned?'<span class="pintag">Angepinnt</span> · ':''}<span class="nml" data-prof="${esc(m.by)}">${esc(nameOf(m.by))}</span> ${badge(m.by)} · ${esc(when(m.t))}${editedTag(m)}${m.sched?' · <span class="edited">geplant</span>':''}</div>${m.fwd?`<div class="fwdl">↪ Weitergeleitet von ${esc(nameOf(m.fwd.by))}</div>`:''}${m.reply?`<button type="button" class="quote" data-jumpq="${esc(m.reply.id)}"><b>${esc(nameOf(m.reply.by))}</b> ${esc(m.reply.text)}</button>`:''}${m.text?`<div class="txt">${fmt(m.text)}</div>`:''}${m.poll?pollHTML(m):''}${media(m)}${linkCard(m.text)}${thSum(m)}${acts('chat/'+m.id,m,{pin:!m.th,edit:!m.poll&&!m.audio&&!m.gif,reply:!m.th,rep:true,fwd:true,bm:true,thread:!m.th})}</div></div>`}
+  return `<div class="msg${m.by===me?' mine':''}${mentionsMe(m)?' mentme':''}" id="m-${esc(m.id)}">${av(m.by)}<div class="bub"><div class="meta">${m.pinned?'<span class="pintag">Angepinnt</span> · ':''}<span class="nml" data-prof="${esc(m.by)}"${roleOf(m.by)?.color?` style="color:${esc(roleOf(m.by).color)}"`:''}>${esc(nameOf(m.by))}</span> ${badge(m.by)} · ${esc(when(m.t))}${editedTag(m)}${m.sched?' · <span class="edited">geplant</span>':''}</div>${m.fwd?`<div class="fwdl">↪ Weitergeleitet von ${esc(nameOf(m.fwd.by))}</div>`:''}${m.reply?`<button type="button" class="quote" data-jumpq="${esc(m.reply.id)}"><b>${esc(nameOf(m.reply.by))}</b> ${esc(m.reply.text)}</button>`:''}${m.text?`<div class="txt">${fmt(m.text)}</div>`:''}${m.poll?pollHTML(m):''}${media(m)}${linkCard(m.text)}${thSum(m)}${acts('chat/'+m.id,m,{pin:!m.th,edit:!m.poll&&!m.audio&&!m.gif,reply:!m.th,rep:true,fwd:true,bm:true,thread:!m.th})}</div></div>`}
 $('#log').addEventListener('click',e=>{const q=e.target.closest('[data-jumpq]');if(q)jump(q.dataset.jumpq)});
 $('#replyX').addEventListener('click',()=>{replyTo=null;$('#replyBar').hidden=true});
 /* Erwähnungs-Vorschläge */
@@ -1704,6 +1765,7 @@ document.addEventListener('visibilitychange',markSeen);
 
 $('#pinned').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(b)jump(b.dataset.jump)});
 $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#chatIn').value.trim();if((!v&&!files.chat)||!need()||!can('chat_write')||!curCh)return;
+  if(!files.chat&&BOT_RE.test(v)){if(await botCmd(v)){$('#chatIn').value='';setDraft('ch:'+curCh,'')}return}
   const btn=$('#chatSend');btn.disabled=true;stopTyping();
   if(!$('#schedRow').hidden&&$('#schedAt').value){const at=new Date($('#schedAt').value).getTime();
     if(!(at>Date.now()+30e3)){status('Bitte wähle einen Zeitpunkt in der Zukunft.');btn.disabled=false;return}
@@ -2204,9 +2266,10 @@ $('#stkList').addEventListener('click',async e=>{const b=e.target.closest('[data
 
 /* ==================== Spiele: Unter-Reiter ==================== */
 let gTab='lib';
-function renderGTab(){const ok={lib:true,rel:can('releases_view'),ses:can('sessions_view')};if(!ok[gTab])gTab='lib';
+function renderGTab(){const ok={lib:true,rel:can('releases_view'),ses:can('sessions_view'),wish:can('wish'),clips:can('clips_view'),todo:can('todos'),srv:can('servers_view')};if(!ok[gTab])gTab='lib';
   for(const b of document.querySelectorAll('#gTabs [data-gtab]')){b.hidden=!ok[b.dataset.gtab];b.classList.toggle('on',b.dataset.gtab===gTab);b.setAttribute('aria-pressed',b.dataset.gtab===gTab)}
-  $('#gtLib').hidden=gTab!=='lib';$('#gtRel').hidden=gTab!=='rel';$('#gtSes').hidden=gTab!=='ses';
+  $('#gtLib').hidden=gTab!=='lib';$('#gtRel').hidden=gTab!=='rel';$('#gtSes').hidden=gTab!=='ses';$('#gtWish').hidden=gTab!=='wish';$('#gtClips').hidden=gTab!=='clips';$('#gtTodo').hidden=gTab!=='todo';$('#gtSrv').hidden=gTab!=='srv';
+  if(gTab==='wish')renderWish();if(gTab==='clips')renderClips();if(gTab==='todo')renderTodos();if(gTab==='srv')renderServers();
   if(gTab==='rel')renderReleases();if(gTab==='ses')renderSessions();if(gTab==='lib')renderGames()}
 $('#gTabs').addEventListener('click',e=>{const b=e.target.closest('[data-gtab]');if(!b)return;gTab=b.dataset.gtab;renderGTab()});
 
@@ -2324,7 +2387,7 @@ $('#wzList').addEventListener('click',e=>{const b=e.target.closest('[data-wzev]'
 /* ==================== Startseite ==================== */
 const chIdVis=id=>{const c=channels.find(x=>x.id===id);return !c||chVisible(c)};
 function renderStart(){if(curView()!=='start')return;const p=profiles[me]||rawProfiles[me];const h=new Date().getHours();
-  $('#stHello').textContent=`${h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend'}${p?.tag?', '+p.tag:''} 👋`;const cards=[];
+  $('#stHello').textContent=`${h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend'}${p?.tag?', '+p.tag:''} 👋`;const cards=[];{const c=cdCard();if(c)cards.push(c)}
   const onl=Object.keys(profiles).filter(id=>id!==me&&(online.has(id)||invOn(id)));
   cards.push(`<div class="card"><h3>Gerade online <a href="#mitglieder">Alle</a></h3>${onl.length?`<div style="display:flex;flex-wrap:wrap;gap:8px">${onl.map(id=>`<span style="display:inline-flex;gap:6px;align-items:center">${av(id)}<span class="nml" data-prof="${esc(id)}">${esc(nameOf(id))}</span>${profiles[id]?.playing?`<span class="meta">🎮 ${esc(profiles[id].playing)}</span>`:''}</span>`).join('')}</div>`:'<p class="meta" style="margin:0">Gerade ist niemand sonst online.</p>'}
     ${(()=>{const d=new Date().getDay(),l=Object.entries(profiles).filter(([id,x])=>id!==me&&Array.isArray(x.avail?.[d]));return l.length?`<div class="meta">🕗 Heute verfügbar: ${l.map(([id,x])=>esc(x.tag)+' ('+esc(hm(x.avail[d][0]))+'–'+esc(hm(x.avail[d][1]))+')').join(', ')}</div>`:''})()}</div>`);
@@ -2344,6 +2407,134 @@ function renderStart(){if(curView()!=='start')return;const p=profiles[me]||rawPr
 $('#stGrid').addEventListener('click',e=>{const m=e.target.closest('[data-stmsg]');if(m){const x=msgs.find(y=>y.id===m.dataset.stmsg);if(x)goToMsg(x.id,x.ch,x.t);return}
   const w=e.target.closest('[data-stwiki]');if(w){wikiCur=w.dataset.stwiki;wikiEdit=null;location.hash='wiki';return}
   const g=e.target.closest('[data-gtgo]');if(g){gTab=g.dataset.gtgo}});
+
+/* ==================== Wunschliste, Clips, To-dos, Server ==================== */
+let wishes=[],clips=[],todos=[],servers=[],walls=[],countdowns=[],sinceMap={},clipSort='new',srvEdit=null,mentions=null,mentLoading=false;
+function renderWish(){if(curView()!=='spiele'||gTab!=='wish')return;
+  const l=[...wishes].sort((a,b)=>(b.users||[]).length-(a.users||[]).length||(b.t||0)-(a.t||0));
+  $('#wishList').innerHTML=l.length?l.map(w=>{const u=(w.users||[]).filter(x=>profiles[x]),mine=u.includes(me),del=w.by===me||(can('moderate')&&outr(w.by));
+    return `<div class="card wishi"><span style="font-size:22px">⭐</span><span class="t"><b>${esc(w.game)}</b> <span class="meta">· ${u.length} ${u.length===1?'will':'wollen'} es</span>${w.note?`<div class="meta">${esc(w.note)}</div>`:''}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${u.map(id=>`<span style="display:inline-flex;gap:4px;align-items:center">${av(id)}<span class="meta">${esc(nameOf(id))}</span></span>`).join('')}</div></span>
+      <span style="display:grid;gap:6px"><button type="button" class="${mine?'ghost ':''}sm" data-wish="${esc(w.id)}">${mine?'Doch nicht':'Ich auch!'}</button>${del?`<button type="button" class="ghost sm" data-wishdel="${esc(w.id)}">Löschen</button>`:''}</span></div>`}).join(''):'<p class="empty">Noch keine Wünsche. Trag ein Spiel ein, das du gern mit der Crew spielen würdest!</p>'}
+$('#wishForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||!can('wish'))return;const game=$('#wishGame').value.trim(),note=$('#wishNote').value.trim();if(!game)return;
+  const ex=wishes.find(w=>w.game.toLowerCase()===game.toLowerCase());
+  try{if(ex){if(!(ex.users||[]).includes(me))await db.doc('wish/'+ex.id).update({users:[...(ex.users||[]),me]});$('#wishMsg').textContent='Gibt es schon – du bist jetzt dabei ✓'}
+    else{await db.doc('wish/'+newId()).set({by:me,t:Date.now(),game,note,users:[me]});$('#wishMsg').textContent='Hinzugefügt ✓'}
+    e.target.reset();setTimeout(()=>$('#wishMsg').textContent='',2500)}catch(err){fail(err)}});
+$('#wishList').addEventListener('click',async e=>{const b=e.target.closest('[data-wish]');if(b){const w=wishes.find(x=>x.id===b.dataset.wish);if(!w||!need())return;const u=w.users||[];
+    const nu=u.includes(me)?u.filter(x=>x!==me):[...u,me];try{await db.doc('wish/'+w.id).update({users:nu});w.users=nu;renderWish()}catch(err){fail(err)}return}
+  const d=e.target.closest('[data-wishdel]');if(d){if(!armed(d,'Löschen','Wirklich?',3000))return;try{await db.doc('wish/'+d.dataset.wishdel).delete();wishes=wishes.filter(x=>x.id!==d.dataset.wishdel);renderWish()}catch(err){fail(err)}}});
+
+const ytId=u=>{const m=String(u).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);return m?m[1]:null};
+const clipSrc=u=>/youtu\.?be/.test(u)?'YouTube':/twitch\.tv/.test(u)?'Twitch':/medal\.tv/.test(u)?'Medal':/tiktok\.com/.test(u)?'TikTok':(()=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(_){return 'Link'}})();
+const clipAvg=c=>{const v=Object.values(c.r||{}).filter(n=>n>=1&&n<=5);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+function renderClips(){if(curView()!=='spiele'||gTab!=='clips')return;$('#clipForm').hidden=!can('clips_post');
+  for(const b of document.querySelectorAll('#clipSort [data-csort]'))b.classList.toggle('on',b.dataset.csort===clipSort);
+  const l=[...clips].sort(clipSort==='top'?(a,b)=>clipAvg(b)-clipAvg(a)||Object.keys(b.r||{}).length-Object.keys(a.r||{}).length:(a,b)=>(b.t||0)-(a.t||0));
+  $('#clipList').innerHTML=l.length?l.map(c=>{const y=ytId(c.url),my=(c.r||{})[me]||0,n=Object.keys(c.r||{}).length,avg=clipAvg(c),del=c.by===me||(can('moderate')&&outr(c.by));
+    return `<div class="card clip"><a class="th" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${y?`<img src="https://i.ytimg.com/vi/${y}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span>▶</span></a>
+      <div><b>${esc(c.title||'Clip')}</b><div class="meta">${esc(clipSrc(c.url))}${c.game?' · '+esc(c.game):''} · ${esc(nameOf(c.by))} · ${esc(when(c.t))}</div></div>
+      <div class="bar" style="justify-content:space-between"><span class="stars" role="group" aria-label="Bewerten">${[1,2,3,4,5].map(i=>`<button type="button" class="${i<=my?'on':''}" data-crate="${esc(c.id)}" data-v="${i}" aria-label="${i} Sterne">★</button>`).join('')}<span class="meta" style="margin-left:6px">${n?avg.toFixed(1)+' ('+n+')':'noch keine'}</span></span>${del?`<button type="button" class="ghost sm" data-clipdel="${esc(c.id)}">Löschen</button>`:''}</div></div>`}).join(''):'<p class="empty">Noch keine Clips. Poste deinen besten Moment!</p>'}
+$('#clipForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||!can('clips_post'))return;const url=$('#clipUrl').value.trim();
+  if(!/^https:\/\/\S+$/.test(url)){$('#clipMsg').textContent='Bitte einen Link mit https:// einfügen.';return}
+  try{await db.doc('clips/'+newId()).set({by:me,t:Date.now(),url,title:$('#clipTitle').value.trim(),game:$('#clipGame').value.trim(),r:{}});e.target.reset();$('#clipMsg').textContent='Gepostet ✓';setTimeout(()=>$('#clipMsg').textContent='',2500)}catch(err){fail(err)}});
+$('#clipSort').addEventListener('click',e=>{const b=e.target.closest('[data-csort]');if(!b)return;clipSort=b.dataset.csort;renderClips()});
+$('#clipList').addEventListener('click',async e=>{const s=e.target.closest('[data-crate]');if(s){const c=clips.find(x=>x.id===s.dataset.crate);if(!c||!need())return;const v=+s.dataset.v,r={...(c.r||{})};
+    if(r[me]===v)delete r[me];else r[me]=v;try{await db.doc('clips/'+c.id).update({r});c.r=r;renderClips()}catch(err){fail(err)}return}
+  const d=e.target.closest('[data-clipdel]');if(d){if(!armed(d,'Löschen','Wirklich?',3000))return;try{await db.doc('clips/'+d.dataset.clipdel).delete();clips=clips.filter(x=>x.id!==d.dataset.clipdel);renderClips()}catch(err){fail(err)}}});
+
+function renderTodos(){if(curView()!=='spiele'||gTab!=='todo')return;
+  const games=[...new Set(todos.map(t=>t.game))].sort((a,b)=>a.localeCompare(b,'de'));const f=$('#todoFilter'),fv=f.value;
+  f.innerHTML='<option value="">Alle Spiele</option>'+games.map(g=>`<option${g===fv?' selected':''}>${esc(g)}</option>`).join('');
+  const w=$('#todoWho');if(document.activeElement!==w){const wv=w.value;w.innerHTML='<option value="">Niemand zuständig</option>'+Object.keys(profiles).sort((a,b)=>nameOf(a).localeCompare(nameOf(b),'de')).map(id=>`<option value="${esc(id)}"${id===wv?' selected':''}>${esc(nameOf(id))}</option>`).join('')}
+  const showDone=$('#todoDone').checked,l=todos.filter(t=>(!fv||t.game===fv)&&(showDone||!t.done));
+  const by={};for(const t of l)(by[t.game]=by[t.game]||[]).push(t);
+  const ks=Object.keys(by).sort((a,b)=>a.localeCompare(b,'de'));
+  $('#todoList').innerHTML=ks.length?ks.map(g=>`<h3 class="subh">${esc(g)} <span class="meta">${todos.filter(t=>t.game===g&&t.done).length}/${todos.filter(t=>t.game===g).length} erledigt</span></h3>`+by[g].sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.t||0)-(b.t||0)).map(t=>`<div class="card todoi${t.done?' done':''}"><input type="checkbox" data-todo="${esc(t.id)}"${t.done?' checked':''} aria-label="Erledigt"><span class="t"><span class="tx">${esc(t.text)}</span><div class="meta">${t.who?'👤 '+esc(nameOf(t.who))+' · ':''}${t.done&&t.doneBy?'✓ '+esc(nameOf(t.doneBy))+' · ':''}von ${esc(nameOf(t.by))}</div></span>${t.who!==me&&!t.done?`<button type="button" class="ghost sm" data-todome="${esc(t.id)}">Übernehmen</button>`:''}<button type="button" class="ghost sm" data-tododel="${esc(t.id)}" aria-label="Löschen">✕</button></div>`).join('')).join(''):'<p class="empty">Keine offenen Aufgaben. 🎉</p>'}
+$('#todoForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||!can('todos'))return;const game=$('#todoGame').value.trim(),text=$('#todoText').value.trim();if(!game||!text)return;
+  try{await db.doc('todos/'+newId()).set({by:me,t:Date.now(),game,text,who:$('#todoWho').value||null,done:false});$('#todoText').value='';$('#todoMsg').textContent='Hinzugefügt ✓';setTimeout(()=>$('#todoMsg').textContent='',2000)}catch(err){fail(err)}});
+$('#todoFilter').addEventListener('change',renderTodos);$('#todoDone').addEventListener('change',renderTodos);
+$('#todoList').addEventListener('change',async e=>{const c=e.target.closest('[data-todo]');if(!c)return;const t=todos.find(x=>x.id===c.dataset.todo);if(!t)return;
+  const p={done:c.checked,doneBy:c.checked?me:null};try{await db.doc('todos/'+t.id).update(p);Object.assign(t,p);renderTodos()}catch(err){c.checked=!c.checked;fail(err)}});
+$('#todoList').addEventListener('click',async e=>{const m=e.target.closest('[data-todome]');if(m){try{await db.doc('todos/'+m.dataset.todome).update({who:me});const t=todos.find(x=>x.id===m.dataset.todome);if(t)t.who=me;renderTodos()}catch(err){fail(err)}return}
+  const d=e.target.closest('[data-tododel]');if(d){if(!armed(d,'✕','Löschen?',3000))return;try{await db.doc('todos/'+d.dataset.tododel).delete();todos=todos.filter(x=>x.id!==d.dataset.tododel);renderTodos()}catch(err){fail(err)}}});
+
+function renderServers(){if(curView()!=='spiele'||gTab!=='srv')return;const ed=can('servers_edit');$('#srvForm').hidden=!ed;
+  $('#srvList').innerHTML=servers.length?[...servers].sort((a,b)=>a.name.localeCompare(b.name,'de')).map(s=>`<div class="card srvi"><span style="font-size:22px">🖥️</span><span class="t"><b>${esc(s.name)}</b>${s.game?` <span class="meta">· ${esc(s.game)}</span>`:''}
+    ${s.addr?`<div class="cpy"><span class="meta">Adresse</span> <code>${esc(s.addr)}</code><button type="button" class="ghost sm" data-copy="${esc(s.addr)}">Kopieren</button></div>`:''}
+    ${s.pw?`<div class="cpy"><span class="meta">Passwort</span> <code class="pwblur" tabindex="0" title="Antippen zum Anzeigen">${esc(s.pw)}</code><button type="button" class="ghost sm" data-copy="${esc(s.pw)}">Kopieren</button></div>`:''}
+    ${s.info?`<pre>${esc(s.info)}</pre>`:''}<div class="meta">Zuletzt geändert von ${esc(nameOf(s.editedBy||s.by))}</div></span>
+    ${ed?`<span style="display:grid;gap:6px"><button type="button" class="ghost sm" data-srved="${esc(s.id)}">Bearbeiten</button><button type="button" class="ghost sm" data-srvdel="${esc(s.id)}">Löschen</button></span>`:''}</div>`).join(''):`<p class="empty">Noch keine Server eingetragen.${ed?'':' Wer „Server-Infos bearbeiten“ darf, kann hier IP, Passwort und Mods hinterlegen.'}</p>`}
+function srvReset(){srvEdit=null;$('#srvForm').reset();$('#srvFormT').textContent='Server hinzufügen';$('#srvCancel').hidden=true}
+$('#srvCancel').addEventListener('click',srvReset);
+$('#srvForm').addEventListener('submit',async e=>{e.preventDefault();if(!need()||!can('servers_edit'))return;const d={name:$('#srvName').value.trim(),game:$('#srvGame').value.trim(),addr:$('#srvAddr').value.trim(),pw:$('#srvPw').value.trim(),info:$('#srvInfo').value.trim(),editedBy:me,edT:Date.now()};if(!d.name)return;
+  try{if(srvEdit){await db.doc('servers/'+srvEdit).update(d)}else await db.doc('servers/'+newId()).set({by:me,t:Date.now(),...d});srvReset();$('#srvMsg').textContent='Gespeichert ✓';setTimeout(()=>$('#srvMsg').textContent='',2000)}catch(err){fail(err)}});
+$('#srvList').addEventListener('click',async e=>{const ed=e.target.closest('[data-srved]');if(ed){const s=servers.find(x=>x.id===ed.dataset.srved);if(!s)return;srvEdit=s.id;
+    $('#srvName').value=s.name||'';$('#srvGame').value=s.game||'';$('#srvAddr').value=s.addr||'';$('#srvPw').value=s.pw||'';$('#srvInfo').value=s.info||'';$('#srvFormT').textContent='Server bearbeiten';$('#srvCancel').hidden=false;$('#srvForm').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const d=e.target.closest('[data-srvdel]');if(d){if(!armed(d,'Löschen','Wirklich?',3000))return;try{await db.doc('servers/'+d.dataset.srvdel).delete();servers=servers.filter(x=>x.id!==d.dataset.srvdel);renderServers()}catch(err){fail(err)}}});
+
+/* ==================== Profil-Pinnwand & Jubiläum ==================== */
+const yearsIn=id=>{const s=sinceMap[id];if(!s)return 0;const a=new Date(s),n=new Date();let y=n.getFullYear()-a.getFullYear();if(n.getMonth()<a.getMonth()||(n.getMonth()===a.getMonth()&&n.getDate()<a.getDate()))y--;return Math.max(0,y)};
+const annivToday=id=>{const s=sinceMap[id];if(!s)return false;const a=new Date(s),n=new Date();return a.getMonth()===n.getMonth()&&a.getDate()===n.getDate()&&n.getFullYear()>a.getFullYear()};
+const sinceHTML=id=>{const s=sinceMap[id];if(!s)return '';const y=yearsIn(id);return `<div><div class="meta">Dabei seit</div>${esc(new Date(s).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}))}${y?` <span class="annv">🎉 ${y} ${y===1?'Jahr':'Jahre'} dabei</span>`:''}${annivToday(id)?' <span class="annv">🥳 Heute Jubiläum!</span>':''}</div>`};
+async function loadSince(){try{const {data}=await sb.from('docs').select('path,created_at').eq('parent','assign').limit(1000);sinceMap={};for(const r of data||[])sinceMap[r.path.split('/')[1]]=r.created_at;renderProfile();renderMembers()}catch(_){}}
+function renderWall(id){const el=$('#profWall');if(!el)return;if(!can('wall_view')||!rawProfiles[id]){el.innerHTML='';return}
+  const l=walls.filter(w=>w.to===id).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,100);
+  el.innerHTML=`<div class="fhead" style="margin-top:16px"><h3>📌 Pinnwand</h3></div>${can('wall_post')?`<form class="card newt" id="wallForm" style="display:grid;gap:8px;margin-bottom:10px"><textarea id="wallText" maxlength="500" rows="2" required placeholder="${id===me?'Schreib dir selbst etwas …':'Schreib '+esc(nameOf(id))+' etwas auf die Pinnwand …'}" aria-label="Pinnwand-Eintrag"></textarea><div class="bar"><button>Anpinnen</button><span class="smsg" id="wallMsg"></span></div></form>`:''}
+    ${l.length?l.map(w=>`<div class="card walli">${av(w.by)}<span class="t"><b class="nml" data-prof="${esc(w.by)}">${esc(nameOf(w.by))}</b> <span class="meta">· ${esc(when(w.t))}</span><div class="body">${fmt(w.text)}</div></span>${w.by===me||w.to===me||(can('moderate')&&outr(w.by))?`<button type="button" class="ghost sm" data-walldel="${esc(w.id)}" aria-label="Eintrag löschen">✕</button>`:''}</div>`).join(''):'<p class="meta">Noch keine Einträge.</p>'}`}
+document.addEventListener('submit',async e=>{if(e.target.id!=='wallForm')return;e.preventDefault();if(!need()||!can('wall_post')||!profId)return;const text=$('#wallText').value.trim();if(!text)return;
+  const to=profId;try{await db.doc('wall/'+newId()).set({by:me,to,text,t:Date.now()});$('#wallText').value=''}catch(err){fail(err)}});
+document.addEventListener('click',async e=>{const d=e.target.closest('[data-walldel]');if(!d)return;if(!armed(d,'✕','Löschen?',3000))return;try{await db.doc('wall/'+d.dataset.walldel).delete();walls=walls.filter(x=>x.id!==d.dataset.walldel);renderWall(profId)}catch(err){fail(err)}});
+
+/* ==================== Event-Countdowns (Startseite) ==================== */
+const cdLeft=at=>{const ms=new Date(at)-Date.now();if(ms<=0)return null;const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d>0?[d,d===1?'Tag':'Tage',`${h} Std.`]:h>0?[h,'Std.',`${m} Min.`]:[m,'Min.','']};
+function cdCard(){const l=countdowns.filter(c=>cdLeft(c.at)).sort((a,b)=>String(a.at).localeCompare(String(b.at)));const ed=can('countdown_edit');if(!l.length&&!ed)return '';
+  return `<div class="card"><h3>⏳ Countdown${ed?' <button type="button" class="ghost sm" id="cdAddBtn">+ Event</button>':''}</h3>
+    <form id="cdForm" hidden style="display:grid;gap:8px;margin-bottom:8px"><input id="cdTitle" maxlength="80" required placeholder="z. B. LAN-Party" aria-label="Event"><input type="datetime-local" id="cdAt" required aria-label="Datum und Uhrzeit"><div class="bar"><button>Speichern</button><button type="button" class="ghost" id="cdCancel">Abbrechen</button></div></form>
+    ${l.length?l.map(c=>{const [n,u,r]=cdLeft(c.at);return `<div class="cdown"><b class="n">${n}</b><span class="t"><span class="meta">${u}${r?' · '+r:''}</span><br><b>${esc(c.title)}</b><br><span class="meta">${esc(new Date(c.at).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}))}</span></span>${c.by===me||ed?`<button type="button" class="ghost sm" data-cddel="${esc(c.id)}" aria-label="Countdown löschen">✕</button>`:''}</div>`}).join(''):'<p class="meta" style="margin:0">Noch kein Event. Lege eins an, z. B. eure nächste LAN-Party.</p>'}</div>`}
+document.addEventListener('click',async e=>{if(e.target.id==='cdAddBtn'){$('#cdForm').hidden=false;$('#cdTitle').focus();return}if(e.target.id==='cdCancel'){$('#cdForm').hidden=true;return}
+  const d=e.target.closest('[data-cddel]');if(d){if(!armed(d,'✕','Löschen?',3000))return;try{await db.doc('countdowns/'+d.dataset.cddel).delete();countdowns=countdowns.filter(x=>x.id!==d.dataset.cddel);renderStart()}catch(err){fail(err)}}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='cdForm')return;e.preventDefault();if(!need()||!can('countdown_edit'))return;const title=$('#cdTitle').value.trim(),v=$('#cdAt').value;if(!title||!v)return;
+  const at=new Date(v);if(!(at>Date.now())){status('Bitte einen Zeitpunkt in der Zukunft wählen.');return}
+  try{await db.doc('countdowns/'+newId()).set({by:me,t:Date.now(),title,at:at.toISOString()});renderStart()}catch(err){fail(err)}});
+setInterval(()=>{if(curView()==='start'&&countdowns.length&&!document.activeElement?.closest?.('#stGrid form'))renderStart()},60000);
+
+/* ==================== Erwähnungen ==================== */
+async function loadMentions(){if(mentLoading||!me)return;mentLoading=true;$('#menList').innerHTML='<p class="meta">Lädt …</p>';
+  try{const r=roleOf(me)?.id,ors=[`data->men.cs.${JSON.stringify([me])}`,`data->reply->>by.eq.${me}`,'data->>menAll.eq.true',...(r?[`data->menRoles.cs.${JSON.stringify([r])}`]:[])];
+    const {data,error}=await sb.from('docs').select('path,parent,data,created_at').or('parent.eq.chat,parent.like.threads/*/replies').or(ors.join(',')).order('created_at',{ascending:false}).limit(150);if(error)throw error;
+    mentions=(data||[]).map(x=>({path:x.path,parent:x.parent,...x.data})).filter(m=>m.by!==me&&!isMutedU(m.by))}catch(e){console.warn(e);mentions=mentions||[]}
+  mentLoading=false;renderMentions()}
+function renderMentions(){if(curView()!=='erwaehnungen')return;if(mentions===null){loadMentions();return}
+  $('#menList').innerHTML=mentions.length?mentions.map(m=>{const fo=m.parent!=='chat',tid=fo?m.parent.split('/')[1]:null,th=tid&&threads.find(t=>t.id===tid);const c=!fo&&channels.find(x=>x.id===(m.ch||'allgemein'));
+    const why=(m.men||[]).includes(me)?'@du':m.reply?.by===me?'Antwort':m.menAll?'@alle':'@Rolle';
+    return `<button type="button" class="card nitem" data-mengo="${esc(m.path)}"><span class="nic" aria-hidden="true">${fo?'💬':'@'}</span><span class="ntx"><b>${esc(nameOf(m.by))}</b>: ${esc((m.text||'').replace(/\|\|.+?\|\|/g,'▒▒▒').slice(0,200))}<span class="meta">${why} · ${fo?'Forum · '+esc(th?.title||'Thema'):'#'+esc(c?.name||m.ch||'chat')} · ${esc(when(m.t))}</span></span></button>`}).join(''):'<p class="empty">Noch keine Erwähnungen.</p>'}
+$('#menReload').addEventListener('click',()=>{mentions=null;renderMentions()});
+$('#menList').addEventListener('click',e=>{const b=e.target.closest('[data-mengo]');if(!b)return;const m=mentions.find(x=>x.path===b.dataset.mengo);if(!m)return;
+  if(m.parent==='chat'){goToMsg(m.path.split('/')[1],m.ch||'allgemein',m.t)}else location.hash='thread-'+m.parent.split('/')[1]});
+
+/* ==================== Saisonale Deko ==================== */
+function seasonNow(){const d=new Date(),m=d.getMonth()+1,day=d.getDate();
+  if((m===12&&day>=27)||(m===1&&day<=2))return['silvester','🎆',['🎆','✨','🎉','🥂']];
+  if(m===12)return['xmas','🎄',['❄️','❄','✨','❄️']];
+  if(m===10&&day>=20||(m===11&&day===1))return['halloween','🎃',['🍂','🎃','🦇','🍁']];
+  if(m===2&&day===14)return['valentin','💘',['💖','💕']];return null}
+let seasonOn=true;try{seasonOn=localStorage.getItem('sh-season')!=='off'}catch(_){}
+function applySeason(){const s=seasonNow(),b=$('#seasonBtn');let el=$('#season');b.hidden=!s;if(s)b.textContent=(seasonOn?s[1]:'🚫')+' Deko';
+  document.documentElement.dataset.season=s&&seasonOn?s[0]:'';
+  if(!s||!seasonOn){el?.remove();return}if(el)return;el=document.createElement('div');el.id='season';el.setAttribute('aria-hidden','true');
+  let h='';for(let i=0;i<14;i++)h+=`<i style="left:${Math.round(Math.random()*100)}%;font-size:${12+Math.round(Math.random()*14)}px;animation-duration:${9+Math.random()*12}s;animation-delay:-${Math.random()*20}s">${s[2][i%s[2].length]}</i>`;
+  el.innerHTML=h;document.body.appendChild(el)}
+$('#seasonBtn').addEventListener('click',()=>{seasonOn=!seasonOn;try{localStorage.setItem('sh-season',seasonOn?'on':'off')}catch(_){}applySeason()});
+applySeason();
+
+/* ==================== Enten-Bot ==================== */
+const BOT_RE=/^\/(w(?:ü|ue)rfeln|w|dice|m(?:ü|ue)nze|coin|wer|who|ente|hilfe)(?:\s+(\S+))?\s*$/i;
+async function botCmd(v){const m=v.match(BOT_RE);if(!m)return false;const c=m[1].toLowerCase();
+  if(c==='ente'||c==='hilfe'){status('🦆 Enten-Bot: /würfeln (oder /würfeln 20), /münze, /wer');setTimeout(()=>status(''),6000);return true}
+  if(!can('bot')){status('Du darfst den Enten-Bot nicht nutzen.');return true}
+  const cmd=/^(w|dice)/.test(c)&&c!=='wer'&&c!=='who'?'dice':/^(m|coin)/.test(c)?'coin':'who';
+  try{const {error}=await sb.rpc('bot_cmd',{ch:curCh,cmd,arg:m[2]||null});if(error)throw error;refreshAll()}catch(err){fail(err)}return true}
+const botText=m=>m.cmd==='dice'?`würfelt 🎲 <b>${esc(String(m.res).split('/')[0])}</b> <span class="meta">(W${esc(String(m.res).split('/')[1]||'6')})</span>`:m.cmd==='coin'?`wirft eine Münze 🪙 <b>${esc(m.res)}</b>`:`fragt „Wer?“ – die Ente wählt <b>${esc(nameOf(m.res))}</b> 👉`;
 
 /* ==================== Schnellsuche ==================== */
 let qsSel=0,qsItems=[];
@@ -2806,7 +2997,7 @@ $('#tOp').addEventListener('click',async e=>{const box=e.target.closest('[data-t
 
 /* ---------- Spieler-Profilseite ---------- */
 function renderProfile(){
-  if(curView()!=='spieler'||!profId)return;const id=profId,p=rawProfiles[id];
+  if(curView()!=='spieler'||!profId)return;queueMicrotask(()=>renderWall(profId));const id=profId,p=rawProfiles[id];
   if(!p){$('#profView').innerHTML=`<p class="card empty">${esc(nameOf(id))} hat kein Profil (mehr).</p>`;return}
   const games=(p.games||'').split(',').map(s=>s.trim()).filter(Boolean);
   let mc=0,rc=0;for(const m of msgs){if(m.by!==id||m.sys)continue;mc++;for(const k in (m.re||{}))rc+=(m.re[k]||[]).length}
@@ -2823,6 +3014,7 @@ function renderProfile(){
     ${xpBlock(id)}
     ${achHTML(id)}
     ${availSum(p.avail)?`<div><div class="meta">Zockt meistens</div>${esc(availSum(p.avail))}</div>`:''}
+    ${sinceHTML(id)}
     ${accHTML(p)?`<div><div class="meta">Gaming-Accounts</div>${accHTML(p)}</div>`:''}
     ${p.handle?`<div><div class="meta">Sonstiges</div>${esc(p.handle)}</div>`:''}
     <div class="kpis pk">${[[mc,'Nachrichten'],[rc,'Reaktionen bekommen'],[tc,'Forenthemen'],[ec,'Events dabei']].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
@@ -3446,6 +3638,7 @@ async function start(sess){
     try{await Promise.race([sb.from('docs').select('path,data').in('path',['config/roles','config/channels','assign/'+me]).then(({data})=>{for(const r of data||[]){
       if(r.path==='config/roles'&&r.data?.roles?.length)cfg=r.data;else if(r.path==='config/channels'&&r.data?.list?.length)channels=r.data.list;else if(r.path==='assign/'+me)assigns[me]=r.data}}),new Promise(r=>setTimeout(r,6000))])}catch(_){}
     renderAll();
+    loadSince();
     db.collection('profiles').onSnapshot(s=>{rawProfiles={};for(const d of s.docs)rawProfiles[d.id]=d.data();profLoaded=true;syncProfiles();fillForm();renderAll();done()},()=>{clearTimeout(timer);status('Profile konnten nicht geladen werden.')});
     sub(db.doc('data/users/'+me+'/prefs'),s=>{if(s.exists){const d=s.data();prefs={...d,mutedCh:[...(d.mutedCh||[])],mutedUsers:[...(d.mutedUsers||[])],favDm:[...(d.favDm||[])],remEv:{...(d.remEv||{})}}}applyStatus();writeSeen();renderAll()});
     sub(db.collection('reports').orderBy('t','desc').limit(100),s=>{reports=docs(s);renderReports()});
@@ -3470,6 +3663,12 @@ async function start(sess){
     sub(db.doc('config/levelup'),s=>{lvlCfg=s.exists?(s.data()||{}):{};renderLvlCfg()});
     sub(db.doc('config/stickers'),s=>{stickers=s.exists?(s.data()?.list||[]):[];renderStickerAdm();if(!$('#emojiPanel').hidden)renderEmojiPanel()});
     pendSubs=[];permSub('wiki_view',()=>sub(db.collection('wiki').orderBy('t','desc').limit(500),s=>{wikis=docs(s);renderWiki()}));
+    permSub('wish',()=>sub(db.collection('wish').limit(300),s=>{wishes=docs(s);renderWish()}));
+    permSub('clips_view',()=>sub(db.collection('clips').orderBy('t','desc').limit(300),s=>{clips=docs(s);renderClips()}));
+    permSub('todos',()=>sub(db.collection('todos').limit(1000),s=>{todos=docs(s);renderTodos()}));
+    permSub('servers_view',()=>sub(db.collection('servers').limit(100),s=>{servers=docs(s);renderServers()}));
+    permSub('wall_view',()=>sub(db.collection('wall').orderBy('t','desc').limit(1000),s=>{walls=docs(s);if(curView()==='spieler'&&profId)renderWall(profId)}));
+    sub(db.collection('countdowns').limit(100),s=>{countdowns=docs(s);renderStart()});
     permSub('releases_view',()=>sub(db.collection('releases').orderBy('date','asc').limit(300),s=>{releases=docs(s);renderReleases();checkRelRemind()}));
     permSub('sessions_view',()=>sub(db.collection('sessions').orderBy('t','desc').limit(500),s=>{sessions=docs(s);renderSessions()}));
     permSub('gallery_view',()=>sub(db.collection('gallery').orderBy('t','desc').limit(300),s=>{gallery=docs(s);renderGallery()}));

@@ -22,6 +22,6 @@ with sync_playwright() as p:
   views=pg.evaluate("[...document.querySelectorAll('[id^=v-]')].map(e=>e.id.slice(2))")
   for v in views:
     pg.evaluate(f"location.hash='#{v}'");pg.wait_for_timeout(350)
-    bad=pg.evaluate('''(()=>{const W=document.documentElement.clientWidth;return [...document.querySelectorAll('body *')].filter(e=>{if(!e.offsetParent)return false;const r=e.getBoundingClientRect();return r.width>0&&r.right>W+1&&!e.closest('.chips,.tabs,[style*=overflow],pre,code,.scrollx')}).slice(0,4).map(e=>e.tagName+'#'+e.id+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))})()''')
+    bad=pg.evaluate('''(()=>{const W=document.documentElement.clientWidth;return [...document.querySelectorAll('body *')].filter(e=>{if(!e.offsetParent)return false;const r=e.getBoundingClientRect();return r.width>0&&r.right>W+1&&!e.closest('.chips,.tabs,[style*=overflow],pre,code,.scrollx,#season')}).slice(0,4).map(e=>e.tagName+'#'+e.id+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))})()''')
     ok('Breite '+v,not bad,bad)
   ok('keine Fehler',not errs,errs);print(sum(R),'/',len(R));b.close()

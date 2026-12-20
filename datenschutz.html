@@ -48,6 +48,7 @@ a{color:var(--acc)}
 <li>Direktnachrichten sehen nur Absender und Empfänger, Gruppennachrichten nur die Mitglieder der Gruppe. Sie sind nicht Ende-zu-Ende-verschlüsselt; technisch liegen sie in der Datenbank beim Anbieter Supabase.</li>
 <li>Bilder und Sprachnachrichten liegen in einem nicht öffentlichen Speicher. Abrufen kann sie nur, wer den zugehörigen Beitrag sehen darf, und zwar über einen Link, der nach etwa einer Stunde abläuft. Ausnahme: das Logo der Seite ist öffentlich.</li>
 <li>Der Betreiber und berechtigte Moderatoren sehen zur Verwaltung u. a. Rollen, Verwarnungen, Meldungen, das Protokoll und wann Mitglieder zuletzt aktiv waren. Berechtigte können eine Sicherungskopie der Seite herunterladen; Direkt- und Gruppennachrichten sind darin nicht enthalten.</li>
+<li>Pinnwand-Einträge, Wunschliste, Clips, To-dos und Server-Infos (inklusive hinterlegter Server-Passwörter) sehen alle Mitglieder, deren Rolle das jeweilige Recht hat. Einträge auf deiner Pinnwand kannst du jederzeit selbst löschen.</li>
 <li>Abonnierst du den Kalender in einer Kalender-App, erhältst du einen persönlichen, geheimen Link. Wer diesen Link kennt, kann die Termine lesen – gib ihn also nicht weiter.</li>
 </ul>
 
@@ -59,7 +60,7 @@ a{color:var(--acc)}
 <li><b>Discord</b> und <b>Google</b>, nur wenn du dich darüber anmeldest.</li>
 <li><b>Push-Dienst deines Browsers</b> (z. B. Google, Mozilla oder Apple), nur wenn du Push-Meldungen einschaltest. Die Meldungen werden verschlüsselt übertragen.</li>
 <li><b>Have I Been Pwned</b>: Beim Registrieren und Ändern des Passworts prüfen wir, ob das Passwort aus bekannten Datenlecks stammt. Dabei werden nur die ersten 5 Zeichen eines Hash-Werts übermittelt, nie das Passwort selbst.</li>
-<li><b>YouTube</b>: Für geteilte YouTube-Links wird der Videotitel über noembed.com abgerufen. Das Video selbst wird erst nach einem Klick über youtube-nocookie.com geladen.</li>
+<li><b>YouTube</b>: Für geteilte YouTube-Links wird der Videotitel über noembed.com abgerufen. Das Video selbst wird erst nach einem Klick über youtube-nocookie.com geladen. In der Clip-Ecke wird bei YouTube-Clips das Vorschaubild von YouTube (i.ytimg.com) geladen; dabei erhält YouTube deine IP-Adresse.</li>
 <li><b>GIPHY</b>, nur wenn du die GIF-Suche benutzt; dabei wird dein Suchbegriff an GIPHY übermittelt.</li>
 </ul>
 
