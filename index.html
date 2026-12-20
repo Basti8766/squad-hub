@@ -1120,7 +1120,8 @@ const docs=s=>s.docs.map(d=>({id:d.id??d.ref?.id,...d.data()}));
 const need=()=>{if(!db||!me){status('Bitte melde dich zuerst an.');return false}return true};
 const fail=e=>{const m=String(e?.message||e||'');console.warn(e);status(/Failed to fetch|NetworkError|Load failed|network|ERR_INTERNET/i.test(m)||!navigator.onLine?'Keine Verbindung zum Server. Prüfe dein Internet und versuch es nochmal.':/JWT expired|refresh token|session/i.test(m)?'Deine Anmeldung ist abgelaufen. Lade die Seite neu.':/duplicate key|already exists/i.test(m)?'Das gibt es schon.':/unsupported_type|mime type|not supported/i.test(m)?'Dieses Dateiformat geht nicht. Erlaubt sind PNG, JPG, GIF und WebP.':/exceeded|too large|maximum allowed size/i.test(m)?'Die Datei ist zu groß (höchstens 10 MB).':/row-level security|permission|denied|forbid|JWT/i.test(m)?'Dafür fehlt dir die Berechtigung.':/[äöüß]|Keine Berechtigung|Nur die eigene|Fremde|Umfrage|Autor/.test(m)?m:'Das hat nicht geklappt. Versuch es nochmal.')};
 const log=(act,target,detail)=>{if(db&&me)db.doc('log/'+newId()).set({t:Date.now(),by:me,act,target:target||'',detail:detail||''}).catch(()=>{})};
-const chRestr=c=>!!(c?.roles?.length||c?.users?.length),chSees=(c,id)=>!chRestr(c)||adminIds.has(id)||(c.roles||[]).includes(roleOf(id)?.id)||(c.users||[]).includes(id);
+const chRestr=c=>!!(c?.roles?.length||c?.users?.length),chSees=(c,id)=>!chRestr(c)||adminIds.has(id)||rolesReach(c.roles,id)||(c.users||[]).includes(id);
+const rolesReach=(rs,id)=>{const ur=userRank(id);return (rs||[]).some(r=>{const k=roleRank(r);return k<999&&k>=ur})};
 const chVisible=c=>vAdmin()||chSees(c,viewAs||me);
 const canArch=()=>can('view_archive');
 const visCh=()=>channels.filter(c=>chVisible(c)&&(!c.archived||canArch()));
@@ -2861,7 +2862,7 @@ function renderChEdit(){
     <div class="meta">Zusätzlich einzelne Mitglieder</div>
     <div class="chips">${(c.users||[]).map(u=>`<span class="chip">${esc(nameOf(u))} <button type="button" class="ghost sm" data-urm="${esc(u)}" aria-label="${esc(nameOf(u))} entfernen" style="min-height:0;padding:0 4px">✕</button></span>`).join('')||'<span class="meta">Niemand einzeln freigegeben</span>'}</div>
     <select data-uadd style="width:auto" aria-label="Mitglied freigeben"><option value="">+ Mitglied freigeben …</option>${Object.entries(profiles).filter(([id])=>!(c.users||[]).includes(id)).sort((a,b)=>(a[1].tag||'').localeCompare(b[1].tag||'')).map(([id,p])=>`<option value="${esc(id)}">${esc(p.tag)}</option>`).join('')}</select>
-    <p class="meta" style="margin:0">Ohne Haken und ohne Mitglieder ist der Kanal für alle sichtbar.</p></div></details>`}).join('');
+    <p class="meta" style="margin:0">Ohne Haken und ohne Mitglieder ist der Kanal für alle sichtbar. Höhere Rollen sehen einen Kanal automatisch mit, wenn eine Rolle unter ihnen angehakt ist.</p></div></details>`}).join('');
 }
 function flashMoved(box,sel,id,dir,attr){const el=[...document.querySelectorAll(box+' '+sel)].find(x=>(x.dataset.c||x.dataset.k||x.dataset.r)===id);if(!el)return;el.classList.add('moved');setTimeout(()=>el.classList.remove('moved'),700);el.querySelector(`[${attr}="${dir}"]:not([disabled])`)?.focus()}
 function dragSort(box,sel,key,getArr,after){let from=null;const c=$(box);
@@ -3072,7 +3073,7 @@ function checkNotifyGroups(){if(gNotified===null){gNotified=Object.fromEntries(g
   for(const g of groups){if((g.last||0)>(gNotified[g.id]||0)){if(gUnread(g)&&!(dmGroup===g.id&&curView()==='nachrichten'&&!document.hidden))alertUser(`${nameOf(g.lastBy)} in „${g.name}“: ${g.lastText||''}`,'g:'+g.id)}gNotified[g.id]=g.last||0}}
 
 /* ---------- Forum-Kategorien ---------- */
-const visCats=()=>forumCats.filter(c=>vAdmin()||!c.roles?.length||c.roles.includes(roleOf(viewAs||me)?.id));
+const visCats=()=>forumCats.filter(c=>vAdmin()||!c.roles?.length||rolesReach(c.roles,viewAs||me));
 const catTag=id=>{const c=id&&forumCats.find(x=>x.id===id);return c?`<span class="ctag" style="--cc:${esc(c.color||'var(--field)')}">${esc(c.name)}</span> `:''};
 function renderCatbar(){const vc=visCats(),na=canArch()?threads.filter(t=>t.archived).length:0;if(curCat&&curCat!=='__arch'&&!vc.find(c=>c.id===curCat))curCat='';if(curCat==='__arch'&&!na)curCat='';
   $('#catbar').hidden=!vc.length&&!na;

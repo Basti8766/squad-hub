@@ -141,8 +141,10 @@ begin
   if c is null then return true; end if;
   if coalesce(jsonb_array_length(case when jsonb_typeof(c->'roles') = 'array' then c->'roles' end), 0) = 0
      and coalesce(jsonb_array_length(case when jsonb_typeof(c->'users') = 'array' then c->'users' end), 0) = 0 then return true; end if;
-  return coalesce(c->'roles' ? coalesce(private.my_role()->>'id', ''), false)
-      or coalesce(c->'users' ? coalesce(auth.uid()::text, ''), false);
+  -- Freigabe für eine Rolle gilt auch für alle höheren Rollen
+  return coalesce(c->'users' ? coalesce(auth.uid()::text, ''), false)
+      or exists (select 1 from jsonb_array_elements_text(case when jsonb_typeof(c->'roles') = 'array' then c->'roles' else '[]'::jsonb end) r
+                  where private.role_rank(r) < 999 and private.role_rank(r) >= private.user_rank(auth.uid()::text));
 end $$;
 
 create or replace function private.in_group(gid text) returns boolean
@@ -226,7 +228,8 @@ begin
   if cs is null or jsonb_typeof(cs) <> 'array' then return true; end if;
   select e into c from jsonb_array_elements(cs) e where e->>'id' = cat limit 1;
   if c is null or jsonb_typeof(c->'roles') <> 'array' or jsonb_array_length(c->'roles') = 0 then return true; end if;
-  return c->'roles' ? coalesce(private.my_role()->>'id', '');
+  return exists (select 1 from jsonb_array_elements_text(c->'roles') r
+                  where private.role_rank(r) < 999 and private.role_rank(r) >= private.user_rank(auth.uid()::text));
 end $$;
 
 -- ---------- Wer darf was lesen? ----------
