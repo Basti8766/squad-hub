@@ -3048,23 +3048,13 @@ let lastBeep=0;
 function alertUser(body,k1,k2){if(myStatus()==='busy')return;const sd=prefs.sound||{},map=prefs.snd||{};const tone=(k2&&map[k2])||(k1&&map[k1])||sd.tone||'ping';
   if(sd.on!==false&&tone!=='none'&&Date.now()-lastBeep>1500){lastBeep=Date.now();playTone(tone,sd.vol??0.5)}notify(body)}
 const TONES=[['ping','Ping (Standard)'],['pop','Plopp'],['chime','Glocke'],['blip','Retro-Blip'],['quack','Quak 🦆'],['none','Stumm']];
-/* Enten-Quaken: rauer, nasaler Klang (zwei Sägezähne + Formant-Filter + Rauheit), Tonhöhe kurz hoch, dann runter */
-function quack(ac,out,t0,v,p=1){const amp=ac.createGain(),mix=ac.createGain(),f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),trem=ac.createGain(),lfo=ac.createOscillator(),lfoG=ac.createGain();
-  f1.type='bandpass';f1.frequency.value=1050;f1.Q.value=4;f2.type='bandpass';f2.frequency.value=2500;f2.Q.value=7;lp.type='lowpass';lp.frequency.value=3800;
-  const f2g=ac.createGain();f2g.gain.value=0.6;mix.connect(f1);mix.connect(f2);f2.connect(f2g);f1.connect(lp);f2g.connect(lp);lp.connect(trem);trem.connect(amp);amp.connect(out);
-  lfo.frequency.value=34;lfoG.gain.value=0.35;trem.gain.value=0.65;lfo.connect(lfoG);lfoG.connect(trem.gain);
-  for(const [type,det,lv] of [['sawtooth',1,1],['sawtooth',1.012,0.8],['square',0.5,0.35]]){const o=ac.createOscillator(),og=ac.createGain();o.type=type;og.gain.value=lv;
-    o.frequency.setValueAtTime(300*p*det,t0);o.frequency.linearRampToValueAtTime(345*p*det,t0+0.045);o.frequency.exponentialRampToValueAtTime(225*p*det,t0+0.22);
-    o.connect(og);og.connect(mix);o.start(t0);o.stop(t0+0.25)}
-  amp.gain.setValueAtTime(0.0001,t0);amp.gain.exponentialRampToValueAtTime(Math.max(0.02,v)*1.6,t0+0.018);amp.gain.setValueAtTime(Math.max(0.02,v)*1.6,t0+0.12);amp.gain.exponentialRampToValueAtTime(0.0001,t0+0.23);
-  lfo.start(t0);lfo.stop(t0+0.25)}
 function playTone(tone,vol){if(tone==='ping')return beep(vol);try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,g=actx.createGain();g.connect(actx.destination);const v=Math.max(0.01,vol)*0.4;
   const env=(a,d)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+d)};
   const osc=(type,f,st,du,f2)=>{const o=actx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t+st);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+st+du);o.connect(g);o.start(t+st);o.stop(t+st+du)};
   if(tone==='pop'){env(0.005,0.18);osc('sine',600,0,0.15,180)}
   else if(tone==='chime'){env(0.01,1.1);osc('sine',1046,0,1);osc('sine',1568,0.08,0.9)}
   else if(tone==='blip'){env(0.005,0.3);osc('square',660,0,0.08);osc('square',990,0.1,0.12)}
-  else if(tone==='quack'){g.gain.setValueAtTime(1,t);quack(actx,g,t,v);quack(actx,g,t+0.27,v*0.85,0.9)}}catch(_){}}
+  else if(tone==='quack'){const a=new Audio('sounds/quack.mp3');a.volume=Math.min(1,Math.max(0.05,vol));a.play().catch(()=>{})}}catch(_){}}
 function renderPriv(){if($('#v-profil').contains(document.activeElement)&&document.activeElement.type!=='checkbox')return;
   $('#prRcpt').checked=!prefs.noRcpt;$('#prLast').checked=!prefs.hideLast;const sd=prefs.sound||{};$('#sndOn').checked=sd.on!==false;$('#sndVol').value=sd.vol??0.5;renderSndRules();renderMyWarns()}
 $('#prRcpt').addEventListener('change',e=>{prefs={...prefs,noRcpt:!e.target.checked};savePrefs();renderDms();if(e.target.checked)markSeen()});
