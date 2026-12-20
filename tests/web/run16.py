@@ -11,7 +11,7 @@ with sync_playwright() as p:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':860});errs=[]
   pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and 'net::' not in m.text and errs.append(m.text))
   pg.goto('http://127.0.0.1:8806/index.html');pg.wait_for_timeout(400)
-  pg.fill('#gMail','owner@x.de');pg.fill('#gPass','x');pg.click('#gAuth button');pg.wait_for_timeout(600);pg.fill('#gTag','Basti');pg.click('#gForm button');pg.wait_for_timeout(600);pg.click('#gEnter');pg.wait_for_timeout(300)
+  pg.fill('#gMail','owner@x.de');pg.fill('#gPass','x');pg.click('#gAuth button');pg.wait_for_timeout(600);pg.fill('#gTag','Basti');pg.click('#gForm button');pg.wait_for_timeout(600);pg.click('#gEnter');pg.wait_for_timeout(300);pg.evaluate("location.hash='chat'");pg.wait_for_timeout(300)
   now=int(time.time()*1000)
   put(pg,'chat/p1',{'text':'Wer ist heute dabei?','by':'u-max','t':now-120000,'ch':'allgemein'})
   put(pg,'chat/r1',{'text':'ich','by':'u-max','t':now-60000,'ch':'allgemein','th':'p1'})
@@ -92,7 +92,7 @@ with sync_playwright() as p:
   ok('DM-Reaktion',get(pg,'inbox/u-owner/m/d1').get('re')=={'👍':['u-owner']},get(pg,'inbox/u-owner/m/d1'))
   # Tastenkürzel
   pg.mouse.click(5,5);pg.keyboard.press('?');pg.wait_for_timeout(100);ok('? zeigt Kürzel',pg.is_visible('#keysDlg'));pg.keyboard.press('Escape')
-  pg.keyboard.press('Control+k');pg.wait_for_timeout(200);ok('Strg+K Suche',pg.evaluate("document.activeElement.id")=='chatSearch')
+  pg.keyboard.press('Control+k');pg.wait_for_timeout(200);ok('Strg+K Suche',pg.evaluate("document.activeElement.id")=='qsIn');pg.keyboard.press('Escape')
   pg.screenshot(path='b7-chat.png')
   print('errors',errs);print(sum(R),'/',len(R))
   b.close()

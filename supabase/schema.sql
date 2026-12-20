@@ -102,8 +102,8 @@ end $$;
 create or replace function private.sh_default_roles() returns jsonb
 language sql immutable set search_path = public as $$
   select '{"def":"member","roles":[
-    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"slow_bypass":true,"polls_close":true,"events_edit":true,"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
-    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
+    {"id":"mod","name":"Moderator","color":"#19b36b","perms":{"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"slow_bypass":true,"polls_close":true,"events_edit":true,"chat_read":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_read":true,"forum_new":true,"forum_reply":true,"events_view":true,"events_create":true,"members_view":true,"pin":true,"edit_others":true,"moderate":true,"announce":true,"manage_channels":true,"assign_roles":true,"manage_roles":true,"remove_members":true,"reports":true,"manage_rules":true,"view_log":true,"clear_chat":true,"clear_forum":true,"purge_members":true,"invite":true,"backup":true,"timeout":true,"voice":true,"view_archive":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true,"mention_all":true,"emojis":true,"warn":true,"modnotes":true,"maint_access":true}},
+    {"id":"member","name":"Mitglied","color":"#2e9cff","perms":{"wiki_view":true,"wiki_edit":true,"releases_view":true,"releases_edit":true,"sessions_view":true,"sessions_post":true,"stickers_use":true,"gallery_view":true,"gallery_post":true,"groups_create":true,"schedule":true,"links":true,"gifs":true,"chat_threads":true,"nick_change":true,"avatar":true,"see_lastseen":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true,"chat_write":true,"polls":true,"dm":true,"react":true,"upload_images":true,"forum_new":true,"forum_reply":true,"events_create":true,"voice":true,"lfg":true,"games_view":true,"stats_view":true,"bookmarks":true,"rules_view":true}},
     {"id":"guest","name":"Gast","color":"#6b8583","perms":{"chat_threads":true,"avatar":true,"chat_read":true,"forum_read":true,"events_view":true,"members_view":true}}
   ]}'::jsonb
 $$;
@@ -261,6 +261,9 @@ begin
     when 'deleted'  then return true;
     when 'lfg'      then return private.has_perm('lfg');
     when 'gallery'  then return private.has_perm('gallery_view');
+    when 'wiki'     then return private.has_perm('wiki_view');
+    when 'releases' then return private.has_perm('releases_view');
+    when 'sessions' then return private.has_perm('sessions_view');
     when 'findtime' then return private.has_perm('events_view');
     when 'warns'    then return private.has_perm('warn') or d->>'target' = u;
     when 'modnotes' then return private.has_perm('modnotes');
@@ -300,6 +303,7 @@ begin
       return d->>'from' = u and private.has_perm('dm') and (s2 = u or d->>'to' = s2)
          and (s2 = u or private.automod_ok(d->>'text'))
          and (d->>'gif' is null or private.has_perm('gifs'))
+         and (d->>'stk' is null or private.has_perm('stickers_use'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
          and not private.timed_out();
@@ -329,6 +333,7 @@ begin
                               select 1 from jsonb_array_elements(case when jsonb_typeof(d->'rules') = 'array' then d->'rules' else '[]'::jsonb end) r
                                where private.role_rank(r->>'to') <= private.user_rank(u) or private.role_rank(r->>'from') <= private.user_rank(u)))
       when 'emojis'    then private.has_perm('emojis')
+      when 'stickers'  then private.has_perm('stickers_manage')
       when 'warncfg'   then private.has_perm('warn')
       when 'automod'   then private.has_perm('automod_config')
       when 'gameroles' then private.has_perm('manage_groles')
@@ -393,6 +398,7 @@ begin
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
          and (d->>'gif' is null or private.has_perm('gifs'))
+         and (d->>'stk' is null or private.has_perm('stickers_use'))
          and (d->>'th' is null or private.has_perm('chat_threads'))
          and not private.timed_out() and not private.ch_archived(d->>'ch') and private.slow_ok(d->>'ch')
          and private.automod_ok(d->>'text')
@@ -423,6 +429,7 @@ begin
       return d->>'from' = u and private.has_perm('dm') and private.in_group(s2)
          and private.automod_ok(d->>'text')
          and (d->>'gif' is null or private.has_perm('gifs'))
+         and (d->>'stk' is null or private.has_perm('stickers_use'))
          and (d->>'img' is null or private.has_perm('upload_images'))
          and (d->>'audio' is null or private.has_perm('voice'))
          and not private.timed_out();
@@ -467,6 +474,32 @@ begin
       return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by'));
     end if;
     return private.has_perm('lfg');
+  end if;
+
+  -- Crew-Wiki: alle mit „Wiki bearbeiten“ dürfen Seiten anlegen und ändern
+  if s1 = 'wiki' then
+    if n <> 2 then return false; end if;
+    if op = 'delete' then return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by')); end if;
+    return private.has_perm('wiki_edit') and not private.timed_out()
+       and (op <> 'insert' or d->>'by' = u)
+       and length(coalesce(d->>'title', '')) between 1 and 120 and length(coalesce(d->>'body', '')) <= 40000
+       and private.automod_ok(concat_ws(' ', d->>'title', d->>'body'));
+  end if;
+  -- Release-Countdown
+  if s1 = 'releases' then
+    if n <> 2 then return false; end if;
+    if op = 'delete' then return d->>'by' = u or (private.has_perm('releases_edit') and private.outranks(d->>'by')); end if;
+    return private.has_perm('releases_edit') and (op <> 'insert' or d->>'by' = u)
+       and coalesce(d->>'date', '') ~ '^\d{4}-\d{2}-\d{2}$' and length(coalesce(d->>'title', '')) between 1 and 80
+       and private.automod_ok(d->>'title');
+  end if;
+  -- Session-Log
+  if s1 = 'sessions' then
+    if n <> 2 then return false; end if;
+    if op = 'delete' then return d->>'by' = u or (private.has_perm('moderate') and private.outranks(d->>'by')); end if;
+    return d->>'by' = u and private.has_perm('sessions_post') and not private.timed_out()
+       and length(coalesce(d->>'game', '')) between 1 and 60
+       and private.automod_ok(concat_ws(' ', d->>'game', d->>'note', d->>'result'));
   end if;
 
   if s1 = 'gallery' then
@@ -572,6 +605,9 @@ begin
       raise exception 'Du darfst deinen Gamertag nicht ändern';
     end if;
     if coalesce(new.data->>'avatar', '') <> '' and new.data->>'avatar' is distinct from old.data->>'avatar' and not private.has_perm('avatar') then
+      raise exception 'Du darfst kein Profilbild hochladen';
+    end if;
+    if coalesce(new.data->>'banner', '') <> '' and new.data->>'banner' is distinct from old.data->>'banner' and not private.has_perm('avatar') then
       raise exception 'Du darfst kein Profilbild hochladen';
     end if;
     return new;
@@ -897,6 +933,45 @@ end $$;
 revoke execute on function public.dash_stats() from public, anon;
 grant execute on function public.dash_stats() to authenticated;
 
+
+-- Umfrage-Archiv: alle beendeten Umfragen aus Chat und Forum, die man sehen darf
+create or replace function public.poll_archive() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not private.is_member() then return '[]'::jsonb; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('path', path, 'data', data) order by (data->'poll'->>'end')::numeric desc nulls last), '[]'::jsonb)
+            from (select path, data from public.docs
+                   where (parent = 'chat' or parent = 'threads') and jsonb_typeof(data->'poll') = 'object'
+                     and coalesce((data->'poll'->>'end')::numeric, 0) between 1 and extract(epoch from now()) * 1000
+                     and private.can_read(path, data)
+                   order by (data->'poll'->>'end')::numeric desc limit 200) x);
+end $$;
+revoke execute on function public.poll_archive() from public, anon;
+grant execute on function public.poll_archive() to authenticated;
+
+-- Release-Countdown: am Erscheinungstag (ab 9 Uhr) eine Meldung im Chat
+create or replace function private.release_run() returns integer
+language plpgsql security definer set search_path = public as $$
+declare loc timestamp := now() at time zone 'Europe/Berlin'; today text := to_char(loc, 'YYYY-MM-DD'); r record; ch text; n int := 0;
+begin
+  if extract(hour from loc) < 9 then return 0; end if;
+  select e->>'id' into ch from jsonb_array_elements(coalesce(private.sh_doc('config/channels')->'list', '[]'::jsonb)) e
+   where coalesce(jsonb_array_length(e->'roles'), 0) = 0 and coalesce(jsonb_array_length(e->'users'), 0) = 0 and not coalesce((e->>'archived')::boolean, false) limit 1;
+  for r in select id, data from public.docs where parent = 'releases' and data->>'date' = today loop
+    begin
+      insert into public.push_sent (key) values ('rel:' || today || ':' || r.id);
+    exception when unique_violation then continue;
+    end;
+    insert into public.docs (path, data) values ('chat/rel-' || replace(today, '-', '') || '-' || left(r.id, 12),
+      jsonb_build_object('sys', 'release', 'text', '', 'by', r.data->>'by', 'title', r.data->>'title', 'pl', r.data->>'pl', 'rid', r.id,
+                         't', floor(extract(epoch from now()) * 1000), 'ch', coalesce(ch, 'allgemein')))
+    on conflict (path) do nothing;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function private.release_run() from public, anon, authenticated;
+
 -- Muss dieses Konto die Zwei-Faktor-Anmeldung nutzen? (Owner immer, sonst per Rollenrecht)
 create or replace function public.mfa_needed() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -924,6 +999,8 @@ language sql stable security definer set search_path = public as $$
       or exists (select 1 from public.docs d where d.data ? 'audio' and d.data->>'audio' = n and private.can_read(d.path, d.data))
       or exists (select 1 from public.docs d where d.data ? 'avatar' and d.data->>'avatar' = n and d.parent = 'profiles')
       or coalesce(private.sh_doc('config/emojis')->'list', '[]'::jsonb) @> jsonb_build_array(jsonb_build_object('img', n))
+      or coalesce(private.sh_doc('config/stickers')->'list', '[]'::jsonb) @> jsonb_build_array(jsonb_build_object('img', n))
+      or exists (select 1 from public.docs d where d.parent = 'profiles' and d.data->>'banner' = n)
       or n = public.site_logo_path())))
 $$;
 drop policy if exists sh_uploads_select on storage.objects;
@@ -1416,7 +1493,7 @@ grant execute on function public.list_backups(), public.get_backup(bigint) to au
 do $$
 declare j text;
 begin
-  foreach j in array array['sh-scheduled', 'sh-birthdays', 'sh-autoroles', 'sh-cleanup', 'sh-backup'] loop
+  foreach j in array array['sh-scheduled', 'sh-birthdays', 'sh-autoroles', 'sh-cleanup', 'sh-backup', 'sh-releases'] loop
     if exists (select 1 from cron.job where jobname = j) then perform cron.unschedule(j); end if;
   end loop;
   perform cron.schedule('sh-scheduled', '* * * * *', 'select private.run_scheduled()');
@@ -1424,6 +1501,7 @@ begin
   perform cron.schedule('sh-autoroles', '17 3 * * *', 'select private.autoroles_run()');
   perform cron.schedule('sh-cleanup', '43 3 * * *', 'select private.push_call(''{"type":"cleanup"}''::jsonb)');
   perform cron.schedule('sh-backup', '23 2 * * *', 'select private.backup_run()');
+  perform cron.schedule('sh-releases', '11 * * * *', 'select private.release_run()');
 end $$;
 
 -- =====================================================================
@@ -1509,7 +1587,7 @@ begin
         or parent like ('inbox/' || t || '/%')
         or (parent like 'inbox/%/m' and data->>'from' = t)
         or (parent like 'groups/%/m' and data->>'by' = t)
-        or (parent in ('chat', 'threads', 'lfg', 'findtime', 'events', 'scheduled', 'reports', 'gallery') and data->>'by' = t)
+        or (parent in ('chat', 'threads', 'lfg', 'findtime', 'events', 'scheduled', 'reports', 'gallery', 'wiki', 'releases', 'sessions') and data->>'by' = t)
         or (parent like 'threads/%/replies' and data->>'by' = t)
         or (parent in ('warns', 'modnotes') and data->>'target' = t)
      returning 1)
@@ -1622,6 +1700,9 @@ begin
     'org',     (select count(*) from public.docs where parent in ('events', 'findtime') and data->>'by' = target),
     'days',    floor(extract(epoch from now() - since) / 86400),
     'rank',    rank,
+    'gallery',  (select count(*) from public.docs where parent = 'gallery' and data->>'by' = target),
+    'sessions', (select count(*) from public.docs where parent = 'sessions' and (data->>'by' = target or coalesce(data->'with' ? target, false))),
+    'wiki',     (select count(*) from public.docs where parent = 'wiki' and (data->>'by' = target or data->>'editedBy' = target)),
     'complete', pr is not null and coalesce(pr->>'avatar', '') <> '' and coalesce(pr->>'bio', '') <> ''
                 and jsonb_typeof(pr->'lib') = 'array' and jsonb_array_length(pr->'lib') > 0
                 and jsonb_typeof(pr->'plats') = 'array' and jsonb_array_length(pr->'plats') > 0);

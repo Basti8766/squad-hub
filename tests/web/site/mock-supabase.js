@@ -34,6 +34,7 @@ const client={
     async resetPasswordForEmail(){return{error:null}},async updateUser(){return{error:null}},async signInWithOAuth(){return{error:{message:'Unsupported provider: provider is not enabled'}}}},
   from,
   async rpc(n,a){const DV=window.__dev||(window.__dev={list:[],cur:null});
+    if(n==='poll_archive'){const out=Object.values(window.__store||{}).filter(d=>(d.parent==='chat'||d.parent==='threads')&&d.data?.poll&&d.data.poll.end&&d.data.poll.end<=Date.now()).map(d=>({path:d.path,data:d.data}));return{data:out,error:null}}
     if(n==='list_backups')return{data:[{id:2,t:new Date().toISOString(),n:321,size:2400000},{id:1,t:new Date(Date.now()-864e5).toISOString(),n:300,size:2300000}],error:null};
     if(n==='get_backup'){window.__bkGot=a.bid;return{data:{app:'Squad Hub',anzahl:321,docs:[]},error:null}}
     if(n==='xp_board'){const m={};for(const d of Object.values(window.__store||{})){const b=d.data?.by;if(!b||d.data.sys)continue;const pa=d.parent;const v=pa==='chat'?1:pa==='threads'||pa==='events'?5:['lfg','findtime','gallery'].includes(pa)?3:/^threads\/.+\/replies$/.test(pa)?2:0;if(v)m[b]=(m[b]||0)+v}return{data:m,error:null}}

@@ -19,7 +19,7 @@ with sync_playwright() as p:
   pg.route('https://www.youtube-nocookie.com/**',lambda r:r.fulfill(status=200,content_type='text/html',body='<p>yt</p>'))
   pg.goto('http://127.0.0.1:8802/index.html');pg.wait_for_timeout(500)
   pg.fill('#gMail','owner@x.de');pg.fill('#gPass','x');pg.click('#gAuth button');pg.wait_for_timeout(700)
-  pg.fill('#gTag','Basti');pg.click('#gForm button');pg.wait_for_timeout(700);pg.click('#gEnter');pg.wait_for_timeout(300)
+  pg.fill('#gTag','Basti');pg.click('#gForm button');pg.wait_for_timeout(700);pg.click('#gEnter');pg.wait_for_timeout(300);pg.evaluate("location.hash='chat'");pg.wait_for_timeout(300)
   now=int(time.time()*1000)
   put(pg,'chat/m1',{'text':'Hey @Basti schau https://youtu.be/dQw4w9WgXcQ','by':'u-max','t':now-60000,'ch':'allgemein','men':['u-owner']})
   put(pg,'config/announce',{'text':'Alt','by':'u-max','t':now-100000,'hist':[{'text':'Alt','by':'u-max','t':now-100000}]})
