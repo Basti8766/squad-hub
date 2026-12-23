@@ -2004,3 +2004,24 @@ begin
 end $$;
 revoke execute on function public.burn_dm(text) from public, anon;
 grant execute on function public.burn_dm(text) to authenticated;
+
+-- ---------- Gebündeltes Laden: mehrere Listen in einer Anfrage (Rechte wie bei normalen Abfragen) ----------
+create or replace function public.docs_batch(qs jsonb) returns jsonb
+language plpgsql stable security invoker set search_path = public as $$
+declare q jsonb; i int := 0; res jsonb := '[]'::jsonb; r jsonb;
+begin
+  if jsonb_typeof(qs) <> 'array' or jsonb_array_length(qs) > 60 then raise exception 'Ungültige Anfrage'; end if;
+  for q in select value from jsonb_array_elements(qs) loop
+    select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'data', x.data) order by x.rn), '[]'::jsonb) into r from (
+      select d.id, d.data, row_number() over (order by
+               case when q->>'d' = 'desc' then d.data -> (q->>'o') end desc nulls last,
+               case when coalesce(q->>'d', 'asc') <> 'desc' then d.data -> (q->>'o') end asc nulls last) rn
+        from public.docs d where d.parent = q->>'p'
+       order by rn
+       limit least(greatest(coalesce((q->>'l')::int, 1000), 1), 1000)) x;
+    res := res || jsonb_build_array(r);
+  end loop;
+  return res;
+end $$;
+revoke execute on function public.docs_batch(jsonb) from public, anon;
+grant execute on function public.docs_batch(jsonb) to authenticated;

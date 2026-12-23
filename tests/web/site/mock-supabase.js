@@ -15,7 +15,7 @@ function exec(b){
   return{data:b.single?(rows[0]||null):rows,error:null};
 }
 function from(table){const b={table,op:'select',filters:[],ord:null,lim:0,single:false,
-  select(){return b},eq(c,v){b.filters.push([c,String(v)===v||c.startsWith('data->>')?String(v):v]);return b},
+  select(){return b},eq(c,v){b.filters.push([c,String(v)===v||c.startsWith('data->>')?String(v):v]);return b},in(c,vs){(b.preds=b.preds||[]).push((r,fv)=>vs.map(String).includes(String(fv(r,c))));return b},
   lt(c,v){(b.preds=b.preds||[]).push((r,fv)=>fv(r,c)!=null&&fv(r,c)<v);return b},gte(c,v){(b.preds=b.preds||[]).push((r,fv)=>fv(r,c)!=null&&fv(r,c)>=v);return b},
   ilike(c,v){const re=new RegExp('^'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*')+'$','i');(b.preds=b.preds||[]).push((r,fv)=>re.test(fv(r,c)||''));return b},
   or(expr){const parts=expr.match(/[^,\[]+(\[[^\]]*\])?/g);(b.preds=b.preds||[]).push((r,fv)=>parts.some(t=>{const i1=t.indexOf('.'),i2=t.indexOf('.',i1+1);const c=t.slice(0,i1),op=t.slice(i1+1,i2),v=t.slice(i2+1);const val=fv(r,c);return op==='eq'?String(val)===v:op==='is'?val==null:op==='like'?new RegExp('^'+v.replace(/[.+?^${}()|\\]/g,'\\$&').replace(/\*/g,'.*')+'$').test(val||''):op==='cs'?Array.isArray(val)&&JSON.parse(v).every(x=>val.includes(x)):false}));return b},order(c,o){b.ord=[c,o?.ascending!==false];return b},limit(n){b.lim=n;return b},range(a,z){b.lim=z-a+1;return b},maybeSingle(){b.single=true;return b},
@@ -44,6 +44,7 @@ const client={
     if(n==='daily_claim'){const u=sess.user.id,k='daily/'+u,t=new Date().toISOString().slice(0,10),o=store[k]?.data;if(o?.last===t)return{data:{...o,fresh:false},error:null};const d={last:t,streak:(o?.streak||0)+1,total:(o?.total||0)+1,best:Math.max(1,(o?.streak||0)+1)};store[k]={path:k,parent:'daily',id:u,data:d};return{data:{...d,fresh:true},error:null}}
     if(n==='activity_heat')return{data:[[1,20,5],[5,21,9],[6,15,2]],error:null};
     if(n==='burn_dm'){let c=0;for(const k in store)if(k.endsWith('/m/'+a.mid)&&store[k].data.burn){delete store[k];c++}return{data:c,error:null}}
+    if(n==='docs_batch'){window.__batches=(window.__batches||0)+1;return{data:a.qs.map(q=>{let r=Object.values(store).filter(x=>x.parent===q.p);if(q.o){const v=x=>x.data?.[q.o]??null;r.sort((x,y)=>{const a=v(x),b=v(y);if(a===b)return 0;if(a===null)return 1;if(b===null)return -1;return (a<b?-1:1)*(q.d==='desc'?-1:1)})}return r.slice(0,q.l||1000).map(x=>({id:x.id,data:JSON.parse(JSON.stringify(x.data))}))}),error:null}}
     if(n==='bot_cmd'){const id='bot'+Math.random().toString(36).slice(2);const res=a.cmd==='dice'?(1+Math.floor(Math.random()*(+a.arg||6)))+'/'+(+a.arg||6):a.cmd==='coin'?'Kopf':sess.user.id;store['chat/'+id]={path:'chat/'+id,parent:'chat',id,data:{sys:'bot',text:'',by:sess.user.id,cmd:a.cmd,res,ch:a.ch,t:Date.now()}};return{data:res,error:null}}
     if(n==='poll_archive'){const out=Object.values(window.__store||{}).filter(d=>(d.parent==='chat'||d.parent==='threads')&&d.data?.poll&&d.data.poll.end&&d.data.poll.end<=Date.now()).map(d=>({path:d.path,data:d.data}));return{data:out,error:null}}
     if(n==='list_backups')return{data:[{id:2,t:new Date().toISOString(),n:321,size:2400000},{id:1,t:new Date(Date.now()-864e5).toISOString(),n:300,size:2300000}],error:null};

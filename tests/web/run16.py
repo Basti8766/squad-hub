@@ -70,7 +70,7 @@ with sync_playwright() as p:
   pg.click('[data-stmenu]');pg.click('[data-st="busy"]');pg.wait_for_timeout(300);ok('Beschäftigt','Beschäftigt' in pg.inner_text('#who'))
   pg.click('[data-stmenu]');pg.wait_for_timeout(100);pg.screenshot(path='b7-st.png');pg.click('[data-st="online"]');pg.wait_for_timeout(200)
   # Profil-Einstellungen
-  pg.evaluate("location.hash='profil'");pg.wait_for_timeout(300)
+  pg.evaluate("location.hash='einstellungen'");pg.wait_for_timeout(300)
   pg.uncheck('#prRcpt');pg.uncheck('#prLast');pg.wait_for_timeout(300)
   pr=get(pg,'data/users/u-owner/prefs');ok('Lesebestätigung/Zuletzt aus',pr.get('noRcpt') and pr.get('hideLast'),pr)
   ok('seen versteckt',(get(pg,'seen/u-owner') or {}).get('hide')==True,get(pg,'seen/u-owner'))

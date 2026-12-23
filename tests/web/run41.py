@@ -64,7 +64,7 @@ with sync_playwright() as p:
   print('QS sichtbar ohne Menü:',pg.evaluate("[...document.querySelectorAll('[data-qs]')].some(b=>b.offsetParent)"))
   ok('Thema Neon',pg.evaluate("document.documentElement.dataset.theme")=='neon',pg.evaluate("document.documentElement.dataset.theme"))
   # Töne
-  pg.evaluate("location.hash='profil'");pg.wait_for_timeout(400)
+  pg.evaluate("location.hash='einstellungen'");pg.wait_for_timeout(400)
   ok('Ton-Auswahl',pg.locator('#sndTone option').count()==6)
   pg.select_option('#sndKey','u:u-max');pg.select_option('#sndKeyTone','quack');pg.click('#sndAdd');pg.wait_for_timeout(300)
   ok('Eigener Ton für Max','Max' in pg.inner_text('#sndRules') and 'Quak' in pg.inner_text('#sndRules'))

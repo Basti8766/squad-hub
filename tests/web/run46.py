@@ -53,7 +53,7 @@ with sync_playwright() as p:
   # Rahmen-Auswahl
   pg.evaluate("location.hash='profil'");pg.wait_for_timeout(400);ok('Rahmen-Auswahl',pg.locator('#pFrame option').count()==7);ok('Owner hat alle Rahmen',pg.locator('#pFrame option:disabled').count()==0 and 'alle Rahmen' in pg.inner_text('#pFrameInfo'),pg.inner_text('#pFrameInfo'))
   # Tour
-  pg.evaluate("localStorage.removeItem('sh-tour-off')");pg.click('#tourAgain');pg.wait_for_timeout(300);ok('Tour offen',pg.is_visible('#tourDlg'))
+  pg.evaluate("localStorage.removeItem('sh-tour-off')");pg.evaluate("location.hash='einstellungen'");pg.wait_for_timeout(300);pg.click('#tourAgain');pg.wait_for_timeout(300);ok('Tour offen',pg.is_visible('#tourDlg'))
   for i in range(5):pg.click('#tourNext');pg.wait_for_timeout(150)
   ok('Tour letzter Schritt','Los geht' in pg.inner_text('#tourNext'));pg.click('#tourNext');pg.wait_for_timeout(200);ok('Tour zu',pg.is_hidden('#tourDlg'))
   ok('keine Fehler',not errs,errs);print(sum(R),'/',len(R));b.close()

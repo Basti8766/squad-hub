@@ -12,7 +12,7 @@ with sync_playwright() as p:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.goto('http://127.0.0.1:8812/index.html');pg.wait_for_timeout(400)
   pg.fill('#gMail','owner@x.de');pg.fill('#gPass','x');pg.click('#gAuth button');pg.wait_for_timeout(600);pg.fill('#gTag','Basti');pg.click('#gForm button');pg.wait_for_timeout(600);pg.click('#gEnter');pg.wait_for_timeout(300)
-  put(pg,'config/roles',{'def':'guest','roles':[{'id':'guest','name':'Gast','perms':{'chat_read':True,'forum_read':True}},{'id':'member','name':'Mitglied','perms':{'chat_read':True,'chat_write':True,'forum_read':True,'members_view':True,'games_view':True,'dm':True}}]})
+  put(pg,'config/roles',{'def':'guest','roles':[{'id':'member','name':'Mitglied','perms':{'chat_read':True,'chat_write':True,'forum_read':True,'members_view':True,'games_view':True,'dm':True}},{'id':'guest','name':'Gast','perms':{'chat_read':True,'forum_read':True}}]})
   put(pg,'config/channels',{'list':[{'id':'allgemein','name':'allgemein','roles':[]},{'id':'intern','name':'intern','roles':['member']}]})
   put(pg,'assign/u-max',{'role':'guest'});pg.evaluate('refreshAll()');pg.wait_for_timeout(700)
   n=nav(pg);ok('Admin sieht alles',all(x in ' '.join(n) for x in ['Spiele','Statistik','Lesezeichen','Kalender']),n)
