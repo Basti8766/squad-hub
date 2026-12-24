@@ -1,3 +1,4 @@
+import os
 from playwright.sync_api import sync_playwright
 import http.server,threading,functools,time
 class Q(http.server.SimpleHTTPRequestHandler):
