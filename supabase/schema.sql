@@ -1239,7 +1239,7 @@ create table if not exists public.push_subs (
 alter table public.push_subs enable row level security;
 drop policy if exists push_subs_own on public.push_subs;
 create policy push_subs_own on public.push_subs for all to authenticated
-  using (uid = auth.uid()) with check (uid = auth.uid() and private.is_member());
+  using (uid = (select auth.uid())) with check (uid = (select auth.uid()) and private.is_member());
 revoke all on public.push_subs from anon;
 grant select, insert, update, delete on public.push_subs to authenticated;
 
@@ -1589,7 +1589,7 @@ grant execute on function public.list_backups(), public.get_backup(bigint) to au
 do $$
 declare j text;
 begin
-  foreach j in array array['sh-scheduled', 'sh-birthdays', 'sh-autoroles', 'sh-cleanup', 'sh-backup', 'sh-releases'] loop
+  foreach j in array array['sh-scheduled', 'sh-birthdays', 'sh-autoroles', 'sh-cleanup', 'sh-backup', 'sh-releases', 'sh-tidy'] loop
     if exists (select 1 from cron.job where jobname = j) then perform cron.unschedule(j); end if;
   end loop;
   perform cron.schedule('sh-scheduled', '* * * * *', 'select private.run_scheduled()');
@@ -1598,6 +1598,7 @@ begin
   perform cron.schedule('sh-cleanup', '43 3 * * *', 'select private.push_call(''{"type":"cleanup"}''::jsonb)');
   perform cron.schedule('sh-backup', '23 2 * * *', 'select private.backup_run()');
   perform cron.schedule('sh-releases', '11 * * * *', 'select private.release_run()');
+  perform cron.schedule('sh-tidy', '37 4 * * *', 'select private.tidy_run()');
 end $$;
 
 -- =====================================================================
@@ -2025,3 +2026,34 @@ begin
 end $$;
 revoke execute on function public.docs_batch(jsonb) from public, anon;
 grant execute on function public.docs_batch(jsonb) to authenticated;
+
+-- ---------- Aufräumen: alte Mini-Spiele und abgelaufene Countdowns ----------
+create or replace function private.tidy_run() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare g int; c int; s int;
+begin
+  perform set_config('sh.sys', '1', true);
+  delete from public.docs where parent = 'chat' and data->>'sys' = 'game' and data->'g'->>'st' = 'done' and created_at < now() - interval '30 days';
+  get diagnostics g = row_count;
+  delete from public.game_secret where t < now() - interval '30 days';
+  get diagnostics s = row_count;
+  delete from public.docs where parent = 'countdowns' and coalesce(data->>'at', '') ~ '^\d{4}-\d{2}-\d{2}'
+     and (data->>'at')::timestamptz < now() - interval '7 days';
+  get diagnostics c = row_count;
+  return jsonb_build_object('games', g, 'countdowns', c, 'secrets', s);
+end $$;
+revoke execute on function private.tidy_run() from public, anon, authenticated;
+
+-- ---------- Hinweise der Supabase-Prüfung ----------
+-- Tabellen, die nur der Server über eigene Funktionen benutzt: ausdrücklich kein direkter Zugriff
+do $$ declare t text; begin
+  foreach t in array array['cal_tokens', 'push_sent', 'game_secret'] loop
+    if to_regclass('public.' || t) is not null and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = t and policyname = 'nur_server') then
+      execute format('create policy nur_server on public.%I for all to anon, authenticated using (false) with check (false)', t);
+    end if;
+  end loop;
+end $$;
+-- Indizes für Fremdschlüssel der Zwei-Faktor-Geräte
+create index if not exists mfa_devices_uid_idx on private.mfa_devices (uid);
+create index if not exists mfa_sessions_uid_idx on private.mfa_sessions (uid);
+create index if not exists mfa_sessions_device_idx on private.mfa_sessions (device_id);

@@ -1638,6 +1638,24 @@ function paintNavGroups(){const cur=location.hash.slice(1).split('-')[0];for(con
   const act=links.some(a=>a.getAttribute('aria-current')==='page');const cl=navClosed.includes(g.dataset.g)&&!act;g.classList.toggle('closed',cl);g.querySelector('.ngh').setAttribute('aria-expanded',String(!cl))}}
 document.addEventListener('click',e=>{const h=e.target.closest('.ngh');if(!h)return;const g=h.parentElement.dataset.g;navClosed=navClosed.includes(g)?navClosed.filter(x=>x!==g):[...navClosed,g];try{localStorage.setItem('sh-navc',JSON.stringify(navClosed))}catch(_){}paintNavGroups()});
 addEventListener('hashchange',()=>setTimeout(paintNavGroups,0));
+/* ==================== Aufräumen: alte ausgeblendete Benachrichtigungen ==================== */
+function pruneNotifPrefs(){const h=prefs.nHide||[];if(h.length<50)return;const old=Date.now()-60*864e5;const keep=h.filter(k=>{const t=+String(k).split('|').pop();return !t||t>old});if(keep.length!==h.length){prefs={...prefs,nHide:keep};savePrefs()}}
+setTimeout(()=>{try{pruneNotifPrefs()}catch(_){}},30000);
+
+/* ==================== Wischgesten (Handy) ==================== */
+(()=>{let sx=0,sy=0,el=null,mode='',st=0;const T=window.matchMedia('(pointer:coarse)');
+  addEventListener('touchstart',e=>{if(!T.matches||e.touches.length!==1)return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();mode='';el=null;
+    if(sx<28&&!$('#side').classList.contains('open'))mode='nav';
+    else{const m=e.target.closest('#log .msg, #log .sys');if(m&&!e.target.closest('button,a,input,textarea,select,.mmenu,.ttt,.qz'))el=m,mode='msg'}},{passive:true});
+  addEventListener('touchmove',e=>{if(mode!=='msg'||!el)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dy)>30&&Math.abs(dy)>Math.abs(dx)){el.style.transform='';mode='';return}
+    if(dx>0)el.style.transform=`translateX(${Math.min(dx,80)}px)`},{passive:true});
+  addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=Math.abs(t.clientY-sy),fast=Date.now()-st<700;
+    if(mode==='nav'&&dx>70&&dy<50&&fast)setMenu(true);
+    else if(mode==='msg'&&el){el.style.transition='transform .15s';el.style.transform='';const m=el;setTimeout(()=>m.style.transition='',160);
+      if(dx>65&&dy<40){const r=el.querySelector('[data-reply]');if(r){r.click();navigator.vibrate?.(10)}}}
+    else if($('#side').classList.contains('open')&&dx<-70&&dy<50&&fast)setMenu(false);
+    mode='';el=null},{passive:true});
+})();
 /* ==================== Schnellsuche ==================== */
 let qsSel=0,qsItems=[];
 function openQS(){$('#qsDlg').hidden=false;$('#qsIn').value='';renderQS();setTimeout(()=>$('#qsIn').focus(),30)}
@@ -2539,7 +2557,8 @@ function notifItems(){
   for(const e of events){const pr=e.pr?.[me];if(pr&&pr.t>now-30*86400e3)out.push({k:'ev',t:pr.t,txt:`Du bist bei „${e.title}“ von der Warteliste nachgerückt – du bist dabei!`,go:'e:'+(pr.occ||dk(new Date(e.start)))})}
   {const d0=new Date();d0.setHours(0,0,0,0);for(const id in profiles)if(id!==me&&isBday(id))out.push({k:'bd',t:d0.getTime(),key:`bd|${id}|${dk(d0)}`,txt:`Heute hat ${nameOf(id)} Geburtstag 🎂`,go:'c:'})}
   const hid=new Set(prefs.nHide||[]),clr=prefs.nClr||0;
-  return out.filter(x=>x.t&&x.t>clr&&!hid.has(nKey(x))).sort((a,b)=>b.t-a.t).slice(0,150).map(x=>({...x,unread:x.t>seen&&!x.done}));
+  const old=now-60*864e5;
+  return out.filter(x=>x.t&&x.t>clr&&!hid.has(nKey(x))&&!(x.t<old&&(x.t<=seen||x.done))).sort((a,b)=>b.t-a.t).slice(0,150).map(x=>({...x,unread:x.t>seen&&!x.done}));
 }
 function renderNotif(){
   const it=notifItems(),n=it.filter(x=>x.unread).length;
@@ -2670,7 +2689,14 @@ $('#installBtn').addEventListener('click',async()=>{if(!installEv)return;install
 if('serviceWorker' in navigator){const hadCtl=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg=>{setInterval(()=>reg.update().catch(()=>{}),30*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl)$('#updBar').hidden=false})}
-$('#updBtn').addEventListener('click',()=>location.reload());
+$('#updBtn').addEventListener('click',updateNow);
+const APP_V=(document.querySelector('script[src*="js/app.js"]')?.getAttribute('src').match(/v=(\d+)/)||[])[1]||'';
+async function updateNow(){const b=$('#updBtn');b.disabled=true;b.textContent='Lädt …';
+  try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(_){}
+  location.reload()}
+async function checkVersion(){if(!APP_V||document.hidden)return;try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});const t=await r.text();const v=(t.match(/js\/app\.js\?v=(\d+)/)||[])[1];
+  if(v&&v!==APP_V){$('#updBar span').textContent=`Neue Version ${v} verfügbar`;$('#updBar').hidden=false}}catch(_){}}
+window.checkVersion=checkVersion;setInterval(checkVersion,10*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkVersion,1500)});setTimeout(checkVersion,20000);
 /* Verbindungsstatus */
 let liveLost=false,liveWas=false,netT=0;
 function renderNet(){const b=$('#netBar');clearTimeout(netT);
