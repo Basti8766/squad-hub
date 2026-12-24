@@ -9,6 +9,7 @@ for t in db/t*.mjs; do
 done
 echo "== Oberflächen-Tests (Playwright) =="
 sh web/prepare.sh
+mkdir -p /tmp/websmoke
 # run12 braucht einen GIPHY-Schlüssel, run33 den echten Service Worker – beide nur lokal sinnvoll
 for t in $(ls web/run*.py | sort -V); do
   case "$t" in *run12.py|*run33.py) continue;; esac
